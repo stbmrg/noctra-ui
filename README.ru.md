@@ -98,6 +98,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/un
 ```
 
 Без параметров удаляются служба и бинарник; `/etc/noctra-ui` и mita сохраняются.
+Полное руководство: [Удаление](docs/ru/uninstall.md).
 
 ## Совместимость
 
@@ -117,6 +118,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/un
 |---|---|
 | [Оглавление документации](docs/ru/index.md) | [Documentation index](docs/en/index.md) |
 | [Установка](docs/ru/installation.md) | [Installation](docs/en/installation.md) |
+| [Удаление](docs/ru/uninstall.md) | [Uninstall](docs/en/uninstall.md) |
 | [Сервер и пользователи](docs/ru/configuration.md) | [Server and users](docs/en/configuration.md) |
 | [Клиенты](docs/ru/clients.md) | [Clients](docs/en/clients.md) |
 | [Подписки](docs/ru/subscriptions.md) | [Subscriptions](docs/en/subscriptions.md) |

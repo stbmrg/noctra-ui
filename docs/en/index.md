@@ -57,7 +57,8 @@ Browser → Noctra UI → mita daemon (TCP/UDP) → Internet
 
 | Document | Contents |
 |---|---|
-| [Installation](installation.md) | one-command install, flags, TLS, firewall, update, uninstall |
+| [Installation](installation.md) | one-command install, flags, TLS, firewall, update |
+| [Uninstall](uninstall.md) | one-command removal, data and mita cleanup, verification |
 | [Server and users](configuration.md) | transports, ports, MTU, DNS, traffic pattern, egress, users, quotas |
 | [Clients](clients.md) | Hiddify, Karing/Clash, official mieru, links and import steps |
 | [Subscriptions](subscriptions.md) | endpoints, formats, headers, tokens, expiry |
