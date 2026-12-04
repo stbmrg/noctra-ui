@@ -5,7 +5,7 @@ set -euo pipefail
 
 REPO="${NOCTRA_REPO:-stbmrg/noctra-ui}"
 REF="${NOCTRA_REF:-main}"
-VERSION="${NOCTRA_VERSION:-0.1.0}"
+PANEL_VERSION="${NOCTRA_VERSION:-0.1.0}"
 BIN_NAME="noctra-ui"
 PREFIX="/usr/local/bin"
 ETC_DIR="/etc/noctra-ui"
@@ -18,6 +18,7 @@ PANEL_URL=""
 BINARY=""
 FORCE="no"
 START="yes"
+DRY_RUN="no"
 WITH_MITA="no"
 MITA_VERSION=""
 
@@ -35,12 +36,13 @@ Options:
   --tls-cert PATH     TLS certificate (PEM) to serve the panel over HTTPS
   --tls-key PATH      TLS private key (PEM)
   --panel-url URL     public panel base URL used in subscription links
-  --version VERSION   panel version to download (default ${VERSION})
+  --version VERSION   panel version to download (default ${PANEL_VERSION})
   --ref REF           git ref for downloads: main, tag or commit (default ${REF})
   --repo OWNER/REPO   download source repository (default ${REPO})
   --binary PATH       install a local binary instead of downloading
   --with-mita         also install the official mita server package
   --mita-version V    mita version for --with-mita (default: latest)
+  --dry-run           download and verify everything, then exit without installing
   --no-start          install but do not start the service
   --force             skip the OS version check
   -h, --help          show this help
@@ -62,12 +64,13 @@ while [[ $# -gt 0 ]]; do
     --tls-cert) TLS_CERT="${2:?}"; shift 2 ;;
     --tls-key) TLS_KEY="${2:?}"; shift 2 ;;
     --panel-url) PANEL_URL="${2:?}"; shift 2 ;;
-    --version) VERSION="${2:?}"; shift 2 ;;
+    --version) PANEL_VERSION="${2:?}"; shift 2 ;;
     --ref) REF="${2:?}"; shift 2 ;;
     --repo) REPO="${2:?}"; shift 2 ;;
     --binary) BINARY="${2:?}"; shift 2 ;;
     --with-mita) WITH_MITA="yes"; shift ;;
     --mita-version) MITA_VERSION="${2:?}"; shift 2 ;;
+    --dry-run) DRY_RUN="yes"; shift ;;
     --no-start) START="no"; shift ;;
     --force) FORCE="yes"; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -75,7 +78,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ "${EUID}" -ne 0 ]]; then
+if [[ "${EUID}" -ne 0 && "$DRY_RUN" != "yes" ]]; then
   die "run as root:
   curl -fsSL https://raw.githubusercontent.com/${REPO}/${REF}/install.sh | sudo bash
 or, already root:
@@ -127,13 +130,13 @@ if [[ -n "$BINARY" ]]; then
   [[ -f "$BINARY" ]] || die "binary not found: $BINARY"
   SRC="$BINARY"
 else
-  VERSION="${VERSION#v}"
+  PANEL_VERSION="${PANEL_VERSION#v}"
   PKG="${BIN_NAME}-linux-${ARCH}.tar.gz"
-  BASE="https://raw.githubusercontent.com/${REPO}/${REF}/dist/v${VERSION}"
+  BASE="https://raw.githubusercontent.com/${REPO}/${REF}/dist/v${PANEL_VERSION}"
   log "Downloading ${BASE}/${PKG}"
   if ! curl -fsSL --retry 3 --connect-timeout 15 "$BASE/$PKG" -o "$TMP_DIR/$PKG"; then
     die "cannot download ${BASE}/${PKG}
-Check that version ${VERSION} exists; use --version/--ref, or install a local binary with --binary."
+Check that version ${PANEL_VERSION} exists; use --version/--ref, or install a local binary with --binary."
   fi
   if curl -fsSL --retry 2 "$BASE/$PKG.sha256" -o "$TMP_DIR/$PKG.sha256" 2>/dev/null; then
     if command -v sha256sum >/dev/null 2>&1; then
@@ -148,6 +151,17 @@ Check that version ${VERSION} exists; use --version/--ref, or install a local bi
   SRC="$TMP_DIR/${BIN_NAME}"
 fi
 [[ -f "$SRC" ]] || die "downloaded package does not contain ${BIN_NAME}"
+
+if [[ "$DRY_RUN" == "yes" ]]; then
+  log "Dry run: archive downloaded and verified successfully"
+  printf '  binary:  %s\n  target:  %s\n  data:    %s\n  service: %s (%s:%s)\n' \
+    "$SRC" "${PREFIX}/${BIN_NAME}" "$ETC_DIR" "$SERVICE" "$LISTEN" "$PORT"
+  if [[ "$WITH_MITA" == "yes" ]]; then
+    printf '  mita:    would install %s\n' "${MITA_VERSION:-latest}"
+  fi
+  exit 0
+fi
+
 install -m 0755 "$SRC" "${PREFIX}/${BIN_NAME}"
 log "Installed ${PREFIX}/${BIN_NAME}"
 install -d -m 0700 "$ETC_DIR"
