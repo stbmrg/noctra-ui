@@ -166,6 +166,33 @@
     });
   }
 
+  // traffic chart
+  const chart = $("[data-traffic-chart]");
+  if (chart) {
+    fetch("/api/traffic", { headers: { Accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((points) => {
+        if (!Array.isArray(points) || points.length < 2) return;
+        const vals = [];
+        for (let i = 1; i < points.length; i++) {
+          const d = Number(points[i].bytes) - Number(points[i - 1].bytes);
+          if (d >= 0) vals.push(d);
+        }
+        if (!vals.length) return;
+        const max = Math.max.apply(null, vals.concat([1]));
+        const W = 600, H = 150, P = 8;
+        const step = W / Math.max(vals.length - 1, 1);
+        const coords = vals.map((v, i) => [i * step, H - P - (v / max) * (H - 2 * P)]);
+        const line = coords.map((c, i) => (i ? "L" : "M") + c[0].toFixed(1) + " " + c[1].toFixed(1)).join(" ");
+        const area = line + " L " + W + " " + H + " L 0 " + H + " Z";
+        const svg = chart.querySelector("svg");
+        if (!svg) return;
+        svg.innerHTML = '<path class="area" d="' + area + '"></path><path class="line" d="' + line + '"></path>';
+        chart.classList.add("has-data");
+      })
+      .catch(() => {});
+  }
+
   // install job polling
   const job = $("[data-job]");
   if (job) {

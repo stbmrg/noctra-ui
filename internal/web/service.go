@@ -110,6 +110,18 @@ func networkFingerprint(c *mita.ServerConfig) string {
 	clone := *c
 	clone.Users = nil
 	clone.LoggingLevel = ""
+	if clone.DNS != nil && clone.DNS.DualStack == "" && len(clone.DNS.Hosts) == 0 {
+		clone.DNS = nil
+	}
+	if clone.Egress != nil && len(clone.Egress.Proxies) == 0 && len(clone.Egress.Rules) == 0 {
+		clone.Egress = nil
+	}
+	if adv := clone.AdvancedSettings; adv != nil && !adv.UserHintIsMandatory && adv.MetricsLoggingInterval == "" && adv.TCPIdleTimeout == "" {
+		clone.AdvancedSettings = nil
+	}
+	if tp := clone.TrafficPattern; tp != nil && tp.Seed == 0 && !tp.UnlockAll && tp.TCPFragment == nil && tp.Nonce == nil && tp.Padding == nil && tp.LowEntropy == nil {
+		clone.TrafficPattern = nil
+	}
 	b, _ := json.Marshal(clone)
 	return string(b)
 }

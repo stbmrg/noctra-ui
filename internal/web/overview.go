@@ -117,7 +117,7 @@ func (s *Server) warnings(ctx context.Context, lang string, o *overviewData) []w
 			}
 		}
 	}
-	if !isPublicHost(s.setting("public_host", "")) {
+	if !isPublicHost(effectiveHost(s)) {
 		add("warning", "warn.public_host")
 	}
 	if v := checkNTPSynced(ctx); v != "" && v != "yes" {
@@ -137,6 +137,13 @@ func isPublicHost(host string) bool {
 		return !ip.IsLoopback() && !ip.IsPrivate()
 	}
 	return true
+}
+
+func effectiveHost(s *Server) string {
+	if v := s.setting("public_host", ""); v != "" {
+		return v
+	}
+	return detectPublicIP()
 }
 
 func systemStats() (load string, memUsed, memTotal, diskUsed, diskTotal uint64, uptime string) {

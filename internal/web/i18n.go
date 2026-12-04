@@ -82,6 +82,8 @@ var messages = map[string][2]string{
 	"dash.ports":         {"Порты", "Ports"},
 	"dash.recent":        {"Последние события", "Recent events"},
 	"dash.no_events":     {"Событий пока нет", "No events yet"},
+	"dash.chart":         {"Динамика трафика", "Traffic trend"},
+	"dash.chart_empty":   {"Данных пока мало — история появится через несколько циклов опроса.", "Not enough data yet — the history appears after a few polling cycles."},
 
 	"users.title":               {"Пользователи", "Users"},
 	"users.new":                 {"Новый пользователь", "New user"},

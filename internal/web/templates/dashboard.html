@@ -25,6 +25,16 @@
   </div>
 </div>
 
+<section class="card chart-card">
+  <div class="card-head"><h2>{{.T "dash.chart"}}</h2><span class="badge badge-muted">{{.T "common.month"}}</span></div>
+  <div class="card-body">
+    <div class="chart" data-traffic-chart data-empty="{{.T "dash.chart_empty"}}">
+      <svg viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="chart-empty muted">{{.T "dash.chart_empty"}}</div>
+    </div>
+  </div>
+</section>
+
 <div class="grid grid-2">
   <section class="card">
     <div class="card-head"><h2>{{.T "dash.warnings"}}</h2></div>
