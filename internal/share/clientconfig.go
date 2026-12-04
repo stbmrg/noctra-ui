@@ -2,6 +2,7 @@ package share
 
 import (
 	"encoding/json"
+	"strings"
 
 	"github.com/stbmrg/noctra-ui/internal/mita"
 )
@@ -69,8 +70,21 @@ func (p Profile) ClientJSON() ([]byte, error) {
 // outbound is returned here. A full sing-box config can conflict with the
 // network extension on iOS.
 func (p Profile) SingBoxJSON() ([]byte, error) {
-	bindings := make([]map[string]any, 0, len(p.Ports))
-	for _, b := range p.Ports {
+	// Prefer TCP for Hiddify. Its iOS network extension has been observed to
+	// crash with a mieru UDP underlay; UDP remains available to other clients
+	// through the panel's port bindings.
+	ports := p.Ports
+	tcp := make([]mita.PortBinding, 0, len(ports))
+	for _, b := range ports {
+		if strings.EqualFold(b.Protocol, "TCP") {
+			tcp = append(tcp, b)
+		}
+	}
+	if len(tcp) > 0 {
+		ports = tcp
+	}
+	bindings := make([]map[string]any, 0, len(ports))
+	for _, b := range ports {
 		bindings = append(bindings, map[string]any{
 			"protocol":  b.Protocol,
 			"port":      b.Port,

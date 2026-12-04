@@ -86,8 +86,12 @@ func TestSingBoxJSON(t *testing.T) {
 		t.Fatalf("bad mieru outbound: %#v", o)
 	}
 	bindings, ok := o["portBindings"].([]any)
-	if !ok || len(bindings) != 2 {
+	if !ok || len(bindings) != 1 {
 		t.Fatalf("bad portBindings: %#v", o["portBindings"])
+	}
+	binding := bindings[0].(map[string]any)
+	if binding["protocol"] != "TCP" || binding["port"] != float64(42242) {
+		t.Fatalf("Hiddify should use TCP only, got %#v", binding)
 	}
 	var root map[string]json.RawMessage
 	if err := json.Unmarshal(b, &root); err != nil {
