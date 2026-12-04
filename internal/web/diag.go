@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os/exec"
@@ -114,21 +115,34 @@ func (s *Server) handleDiagAction(w http.ResponseWriter, r *http.Request) {
 	if admin != nil {
 		actor = admin.Username
 	}
+	lang := s.lang(r)
 	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 	defer cancel()
 	var err error
 	switch action {
 	case "reload":
-		err = s.mita.Reload(ctx)
+		if st, sterr := s.mita.Status(ctx); sterr == nil && st != "RUNNING" {
+			err = s.applyConfig(ctx)
+		} else {
+			err = s.mita.Reload(ctx)
+		}
 	case "restart":
-		err = s.mita.Stop(ctx)
+		// Apply the panel configuration first, then force a full restart.
+		err = s.applyConfig(ctx)
+		if err == nil {
+			err = s.mita.Stop(ctx)
+		}
 		if err == nil {
 			err = s.mita.Start(ctx)
 		}
 	case "start":
-		err = s.mita.Start(ctx)
+		// Writing the configuration also starts the proxy.
+		err = s.applyConfig(ctx)
 	case "stop":
 		err = s.mita.Stop(ctx)
+		if err != nil && (strings.Contains(strings.ToLower(err.Error()), "not running") || strings.Contains(err.Error(), "IDLE")) {
+			err = nil
+		}
 	case "check_update":
 		var out string
 		out, err = s.mita.CheckUpdate(ctx)
@@ -144,7 +158,17 @@ func (s *Server) handleDiagAction(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		_ = s.st.Audit(actor, "mita_"+action, err.Error(), s.clientIP(r))
-		http.Redirect(w, r, "/diagnostics?e=diag.install_error", http.StatusSeeOther)
+		msg := T(lang, "diag.action_failed") + ": " + err.Error()
+		if errors.Is(err, errNoActiveUsers) {
+			msg = T(lang, "errors.no_active_users")
+		}
+		dctx, dcancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer dcancel()
+		s.render(w, r, "diagnostics", pageData{
+			Title: T(lang, "diag.title"), Active: "diagnostics",
+			Error: msg,
+			Data:  s.diagnosticsData(dctx, lang, ""),
+		})
 		return
 	}
 	_ = s.st.Audit(actor, "mita_"+action, "", s.clientIP(r))
@@ -163,7 +187,19 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 	job := s.jobs.start("mita-install", func(logf func(string, ...any)) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 		defer cancel()
-		return mita.InstallMita(ctx, mita.InstallOptions{Version: version, Log: logf})
+		if err := mita.InstallMita(ctx, mita.InstallOptions{Version: version, Log: logf}); err != nil {
+			return err
+		}
+		logf("Applying the Noctra UI server configuration…")
+		if err := s.applyConfig(ctx); err != nil {
+			if errors.Is(err, errNoActiveUsers) {
+				logf("mita is installed. Create your first user — the proxy will start automatically.")
+				return nil
+			}
+			return fmt.Errorf("mita is installed, but applying the configuration failed: %w", err)
+		}
+		logf("mita started with the panel configuration")
+		return nil
 	})
 	http.Redirect(w, r, "/diagnostics?job="+job.ID, http.StatusSeeOther)
 }

@@ -24,19 +24,26 @@
   <section class="card">
     <div class="card-head"><h2>{{.T "diag.title"}}</h2></div>
     <div class="card-body stack">
+      {{if and $o.Installed (ne $o.Status "RUNNING")}}
+        {{if eq $o.UsersActive 0}}
+        <div class="banner banner-warn">{{template "i-alert"}} {{.T "diag.no_users_hint"}} <a class="link" href="/users">{{.T "users.new"}}</a></div>
+        {{else}}
+        <div class="banner banner-warn">{{template "i-alert"}} {{.T "diag.idle_hint"}}</div>
+        {{end}}
+      {{end}}
       <div class="actions">
-        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="reload"><button class="btn btn-ghost" type="submit">{{.T "diag.reload"}}</button></form>
-        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="restart"><button class="btn btn-ghost" type="submit" data-confirm="{{.T "diag.confirm_restart"}}">{{.T "diag.restart"}}</button></form>
-        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="stop"><button class="btn btn-ghost" type="submit">{{.T "diag.stop"}}</button></form>
-        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="start"><button class="btn btn-ghost" type="submit">{{.T "diag.start"}}</button></form>
-        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="sync"><button class="btn btn-ghost" type="submit">{{.T "server.apply"}}</button></form>
-        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="check_update"><button class="btn btn-ghost" type="submit">{{.T "diag.check_update"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="reload"><button class="btn {{if $o.Installed}}btn-accent{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.reload"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="restart"><button class="btn {{if $o.Installed}}btn-warn{{else}}btn-muted{{end}}" type="submit" data-confirm="{{.T "diag.confirm_restart"}}" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.restart"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="stop"><button class="btn {{if $o.Installed}}btn-danger{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.stop"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="start"><button class="btn {{if $o.Installed}}btn-ok{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.start"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="sync"><button class="btn {{if $o.Installed}}btn-primary{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "server.apply"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="check_update"><button class="btn {{if $o.Installed}}btn-accent{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.check_update"}}</button></form>
       </div>
       <div class="banner banner-info">{{template "i-info"}} {{.T "diag.install_hint"}}</div>
       <form method="post" action="/diagnostics/install" class="input-row">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         <input class="input mono" name="version" placeholder="latest / 3.40.0">
-        <button class="btn btn-primary" type="submit">{{.T "diag.reinstall"}}</button>
+        <button class="btn {{if $o.Installed}}btn-muted{{else}}btn-primary{{end}}" type="submit">{{if $o.Installed}}{{.T "diag.reinstall"}}{{else}}{{.T "diag.install"}}{{end}}</button>
       </form>
       {{if .Data.JobID}}
       <div class="job" data-job="{{.Data.JobID}}">

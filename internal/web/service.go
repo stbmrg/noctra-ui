@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -11,6 +12,8 @@ import (
 	"github.com/stbmrg/noctra-ui/internal/mita"
 	"github.com/stbmrg/noctra-ui/internal/store"
 )
+
+var errNoActiveUsers = errors.New("no active users")
 
 type userView struct {
 	User       *store.User
@@ -153,14 +156,29 @@ func (s *Server) applyConfig(ctx context.Context) error {
 	if err := s.mita.ReplaceConfig(ctx, desired); err != nil {
 		return err
 	}
+	if len(next.Users) == 0 {
+		// mita cannot serve without users. Stop a previously running proxy so
+		// that disabling the last user actually revokes access, then let the
+		// caller guide the admin to create a user.
+		if st, err := s.mita.Status(ctx); err == nil && st == "RUNNING" {
+			if err := s.mita.Stop(ctx); err != nil {
+				return err
+			}
+		}
+		return errNoActiveUsers
+	}
 	if restart {
-		if err := s.mita.Stop(ctx); err != nil {
-			return err
+		// mita returns an error when the proxy is already IDLE; only stop a running proxy.
+		if st, err := s.mita.Status(ctx); err == nil && st == "RUNNING" {
+			if err := s.mita.Stop(ctx); err != nil {
+				return err
+			}
 		}
 		if err := s.mita.Start(ctx); err != nil {
 			return err
 		}
-	} else {
+	} else if st, err := s.mita.Status(ctx); err == nil && st == "RUNNING" {
+		// Reload only works on a running proxy. If it is IDLE, start it below.
 		if err := s.mita.Reload(ctx); err != nil {
 			return err
 		}

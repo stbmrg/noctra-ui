@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -215,6 +216,9 @@ func (s *Server) applyAfterChange(ctx context.Context, actor string, r *http.Req
 	defer cancel()
 	if err := s.applyConfig(cctx); err != nil {
 		_ = s.st.Audit(actor, "apply_config_failed", err.Error(), s.clientIP(r))
+		if errors.Is(err, errNoActiveUsers) {
+			return "errors.no_active_users"
+		}
 		return "errors.internal"
 	}
 	return ""

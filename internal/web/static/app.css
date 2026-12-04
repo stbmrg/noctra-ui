@@ -172,6 +172,16 @@ ul { margin: 0; padding: 0; list-style: none; }
 .btn-primary:hover { filter: brightness(1.06); }
 .btn-danger { color: var(--err); border-color: color-mix(in srgb, var(--err) 45%, var(--line)); background: color-mix(in srgb, var(--err) 10%, var(--panel)); }
 .btn-danger:hover { background: color-mix(in srgb, var(--err) 18%, var(--panel)); }
+.btn-accent { color: var(--brand); border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); background: color-mix(in srgb, var(--brand) 10%, transparent); }
+.btn-accent:hover { background: color-mix(in srgb, var(--brand) 18%, transparent); }
+.btn-ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.btn-ok:hover { background: color-mix(in srgb, var(--ok) 18%, transparent); }
+.btn-warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.btn-warn:hover { background: color-mix(in srgb, var(--warn) 18%, transparent); }
+.btn-muted { color: var(--muted); border-color: var(--line); background: transparent; opacity: .7; }
+.btn-muted:hover { border-color: var(--line); background: color-mix(in srgb, var(--panel-2) 50%, transparent); }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.btn:disabled:hover { border-color: var(--line); background: transparent; }
 .btn-ghost { background: transparent; }
 .btn-ghost:hover { background: color-mix(in srgb, var(--panel-2) 70%, transparent); }
 .icon-btn {
