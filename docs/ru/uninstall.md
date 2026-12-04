@@ -85,7 +85,7 @@ sudo rm -rf /etc/noctra-ui            # только если данные бо�
 После удаления панель можно поставить заново одной командой:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash -s -- --with-mita
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash -s --
 ```
 
 Подробности — в [Установке](installation.md).

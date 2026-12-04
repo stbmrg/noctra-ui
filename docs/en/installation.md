@@ -25,7 +25,7 @@ Non-interactive with options:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
-  | sudo bash -s -- --port 2096 --with-mita
+  | sudo bash -s -- --port 2096
 ```
 
 Already root:
@@ -39,24 +39,30 @@ The script is also published as a file, so you can inspect it first:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh -o /tmp/noctra-install.sh
 less /tmp/noctra-install.sh
-sudo bash /tmp/noctra-install.sh --with-mita
+sudo bash /tmp/noctra-install.sh
 ```
 
 ## Options
 
 | Option | Default | Description |
 |---|---|---|
-| `--port N` | `2096` | panel HTTP/HTTPS port |
+| `--port N` | `2096` (interactive) | panel HTTPS/HTTP port; asked during a normal install |
 | `--listen ADDR` | `0.0.0.0` | listen address; use `127.0.0.1` behind a reverse proxy |
+| `--domain DOMAIN` | — | domain for the certificate / Let’s Encrypt |
+| `--email EMAIL` | — | Let’s Encrypt account email (optional) |
+| `--self-signed` | asked | generate a self-signed certificate without prompting |
+| `--letsencrypt` | asked | obtain a Let’s Encrypt certificate for `--domain` |
+| `--no-tls` | off | serve over HTTP only |
 | `--tls-cert PATH` / `--tls-key PATH` | — | serve the panel over HTTPS directly |
 | `--panel-url URL` | — | public base URL used in subscription links (e.g. `https://panel.example.com`) |
-| `--version V` | `0.1.5` | panel version to download |
+| `--version V` | `0.2.0` | panel version to download |
 | `--ref REF` | `refs/heads/main` | git ref (branch, tag, commit) for downloads |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | download source repository (forks) |
 | `--binary PATH` | — | install a local binary, skip download |
 | `--dry-run` | off | download and verify the archive, then exit without installing |
-| `--with-mita` | off | install the official `mita` package |
-| `--mita-version V` | latest | mita version for `--with-mita` |
+| `--no-mita` | off | skip the automatic `mita` install (advanced) |
+| `--mita-version V` | latest | mita/mieru version to install |
+| `--yes` | off | non-interactive defaults (self-signed certificate) |
 | `--no-start` | off | install without starting the service |
 | `--force` | off | bypass the OS version check |
 
@@ -66,36 +72,38 @@ sudo bash /tmp/noctra-install.sh --with-mita
 2. Downloads `dist/v<version>/noctra-ui-linux-<arch>.tar.gz` from GitHub and verifies its SHA256.
 3. Installs `/usr/local/bin/noctra-ui` (0755).
 4. Creates `/etc/noctra-ui` (0700) for the database, AES key and initial credentials.
-5. With `--with-mita`: installs the official `.deb`/`.rpm` and enables `mita`.
-6. Writes `/etc/systemd/system/noctra-ui.service`, enables and starts it.
-7. Waits for `/healthz`, prints the URL and the generated administrator credentials.
+5. Installs the official `mita`/mieru package automatically (unless `--no-mita`) and enables its service.
+6. Creates a self-signed certificate or obtains a Let’s Encrypt certificate, then writes `/etc/systemd/system/noctra-ui.service`.
+7. Starts the panel over HTTPS and waits for `/healthz` (the first login URL uses `https://`).
+8. Prints the URL and the generated administrator credentials.
 
 The panel generates a random administrator password on the first start and stores it in
 `/etc/noctra-ui/initial_admin.txt` (0600). The file is not recreated on later starts.
 
 ## First login
 
-1. Open `http://SERVER_IP:2096` (or your HTTPS URL).
+1. Open the HTTPS URL printed by the installer (for a self-signed certificate, confirm the browser warning).
 2. Log in with the credentials from the installer output or `initial_admin.txt`.
 3. Change the password — the panel requires it before any other page.
 4. Language (RU/EN) and theme are switched in the top bar and in **Settings**.
 
-## Install mita
+## HTTPS certificate
 
-**Option A — during installation:** add `--with-mita`.
+During an interactive install the script asks for the panel port and the certificate mode:
 
-**Option B — from the panel:** **Diagnostics → Install mita**. The panel downloads the official
-package, installs it, enables `systemctl` and shows the log. This is the recommended path for updates.
+1. **Self-signed** — works with an IP address; the browser shows a warning, like 3x-ui.
+2. **Let’s Encrypt** — needs a domain pointing to the server and a free port 80; if issuance fails,
+   the installer falls back to a self-signed certificate.
+3. **HTTP** — not recommended.
 
-**Option C — manually:**
+Existing certificates can be supplied with `--tls-cert` and `--tls-key`. The generated certificate
+lives in `/etc/noctra-ui/tls/`; Let’s Encrypt renewals are copied there by a deploy hook.
 
-```bash
-curl -fSsLO https://raw.githubusercontent.com/enfein/mieru/refs/heads/main/tools/setup.py
-sudo python3 setup.py
-```
+## mieru (mita)
 
-After installing mita, open **Server** and press **Save and apply** to write the panel configuration
-and start the proxy.
+The installer installs the official package automatically and enables `mita`. The proxy starts after
+the first user is created. Use **Diagnostics → Update mieru** for later updates; the panel also checks
+for a new release once a week. **Start / Stop / Restart / Reload** remain available in Diagnostics.
 
 ## Ports and firewall
 
@@ -166,7 +174,7 @@ restarts the panel:
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
 ```
 
-Update mita from **Diagnostics → Install mita** (latest version by default).
+Update mieru from **Diagnostics → Update mieru** (latest version by default).
 
 ## Uninstall
 

@@ -87,7 +87,7 @@ restarts the service:
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
 ```
 
-**mita** — **Diagnostics → Install mita** (latest by default) or install the official package manually.
+**mieru (mita)** is installed by the panel installer. Update it via **Diagnostics → Update mieru** (latest by default) or install the official package manually.
 After a mita upgrade, open **Server** and apply once.
 
 Rollback: keep the previous binary (`/usr/local/bin/noctra-ui.bak`) and reinstall it, or pass

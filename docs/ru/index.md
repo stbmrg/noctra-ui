@@ -35,7 +35,7 @@ Noctra UI — веб-панель управления прокси-сервер
 
    ```bash
    curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
-     | sudo bash -s -- --with-mita
+     | sudo bash -s --
    ```
 
 2. Откройте `http://IP_СЕРВЕРА:2096`, войдите с напечатанными данными и смените пароль.

@@ -66,6 +66,8 @@ log "Removed the Noctra UI service and binary"
 
 if [[ "$PURGE" == "yes" ]]; then
   rm -rf /etc/noctra-ui
+  rm -f /etc/sysctl.d/99-noctra-bbr.conf
+  rm -f /etc/letsencrypt/renewal-hooks/deploy/noctra-ui.sh
   log "Removed /etc/noctra-ui (database, secret key, credentials)"
 else
   log "Data kept in /etc/noctra-ui (use --purge or --all to delete it)"

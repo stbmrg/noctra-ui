@@ -11,8 +11,8 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 
 ## Features
 
-- **One-command installation** on Ubuntu 24.04+, Debian 12+, RHEL/Rocky 9+ (amd64/arm64).
-- **Install/update mita from the UI**: official `.deb`/`.rpm`, systemd unit, streaming log.
+- **One-command installation** on Ubuntu 24.04+, Debian 12+, RHEL/Rocky 9+ (amd64/arm64): asks for the panel port and creates an HTTPS certificate (self-signed or Let’s Encrypt).
+- **Automatic mieru (mita) install** during panel setup; one-click update and a weekly update check in the UI.
 - **Users**: create, edit, enable/disable, delete, password generation, rolling quotas (days + GB),
   expiry date, `allowPrivateIP`/`allowLoopbackIP`, notes, subscription tokens.
 - **Transports**: explicit TCP and UDP switches with independent port lists and a guard that
@@ -22,11 +22,11 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
   `mierus://` (simple), `client.json`, QR codes and per-user subscriptions.
 - **Server settings**: ports and ranges, listen address, MTU, DNS policy and static hosts,
   `userHintIsMandatory`, metrics interval, TCP idle timeout, traffic patterns, egress (SOCKS5 + rules).
-- **Diagnostics**: mita/systemd status, NTP, BBR, listening ports, metrics, journal, audit log,
+- **Diagnostics**: mieru/systemd status, NTP, BBR, listening ports, metrics, journal, audit log,
   reload/restart/stop/start, update check.
 - **Security**: bcrypt admin password, sessions with CSRF, login rate limit, AES-256-GCM encryption
   of client passwords at rest, CSP, audit trail.
-- **RU/EN** interface, dark/light theme, responsive layout, no CDN or external assets.
+- **RU/EN** interface with a localized date picker, dark/light theme, online status, sticky save bar, BBR toggle, responsive layout, no CDN or external assets.
 
 ## Screenshots
 
@@ -46,7 +46,7 @@ With options (non-interactive):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
-  | sudo bash -s -- --port 2096 --with-mita
+  | sudo bash -s -- --port 2096
 ```
 
 Already root:
@@ -57,16 +57,17 @@ bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/
 
 The installer downloads a release archive from this repository, verifies its SHA256,
 installs `/usr/local/bin/noctra-ui`, creates `/etc/noctra-ui` (0700), writes a systemd unit,
-starts the panel and prints the generated administrator credentials. `--with-mita` additionally
-installs the official `mita` package and enables its service.
+starts the panel and prints the generated administrator credentials. The official `mita` package is installed automatically; the panel checks for mieru updates once a week.
 
 | Option | Description |
 |---|---|
-| `--port N` | panel port (default `2096`) |
+| `--port N` | panel port (default `2096`, prompted interactively) |
 | `--listen ADDR` | listen address (default `0.0.0.0`) |
+| `--domain DOMAIN`, `--email EMAIL` | Let’s Encrypt certificate for a domain |
+| `--self-signed`, `--letsencrypt`, `--no-tls` | certificate mode (prompted by default) |
 | `--tls-cert PATH`, `--tls-key PATH` | serve the panel over HTTPS |
 | `--panel-url URL` | public base URL used in subscription links |
-| `--with-mita [--mita-version V]` | install the mieru server (`mita`) |
+| `--no-mita [--mita-version V]` | skip the automatic mieru server (`mita`) install |
 | `--version V`, `--ref REF` | panel version / git ref to download |
 | `--binary PATH` | install a local binary (offline) |
 | `--dry-run` | download and verify the archive, then exit without installing |
@@ -77,7 +78,7 @@ After installation:
 1. Open `http://SERVER_IP:2096` and sign in with the credentials printed by the installer
    (also stored in `/etc/noctra-ui/initial_admin.txt`).
 2. Change the password when prompted.
-3. Install or update `mita` in **Diagnostics** if you did not pass `--with-mita`.
+3. Create the first user — mieru starts automatically.
 4. Open the panel and mieru ports in your firewall/security group (`2096/tcp`, `42242/tcp`,
    `20200-20210/udp` by default).
 5. Create users and import the Hiddify link or subscription URL.
