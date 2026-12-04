@@ -4,7 +4,7 @@ import (
 	"html/template"
 	"net/http"
 
-	"github.com/stbmrg/mieru-panel/internal/store"
+	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
 type pageData struct {
@@ -61,7 +61,7 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, dat
 	}
 	data.Demo = s.cfg.Demo
 	data.Version = s.cfg.Version
-	data.PanelTitle = s.setting("panel_title", "Mieru Panel")
+	data.PanelTitle = s.setting("panel_title", "Noctra UI")
 	if data.Title == "" {
 		data.Title = data.T("app.title")
 	}

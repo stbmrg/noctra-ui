@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/stbmrg/mieru-panel/internal/mita"
-	"github.com/stbmrg/mieru-panel/internal/store"
+	"github.com/stbmrg/noctra-ui/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
 func runCmd(ctx context.Context, timeout time.Duration, name string, args ...string) string {

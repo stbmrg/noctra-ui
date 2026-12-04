@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/stbmrg/mieru-panel/internal/config"
-	"github.com/stbmrg/mieru-panel/internal/mita"
-	"github.com/stbmrg/mieru-panel/internal/store"
+	"github.com/stbmrg/noctra-ui/internal/config"
+	"github.com/stbmrg/noctra-ui/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
 //go:embed templates/*.html
@@ -161,7 +161,7 @@ const (
 
 func (s *Server) loadSession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		c, err := r.Cookie("mp_session")
+		c, err := r.Cookie("noctra_session")
 		if err != nil || c.Value == "" {
 			next.ServeHTTP(w, r)
 			return
@@ -232,7 +232,7 @@ func (s *Server) clientIP(r *http.Request) string {
 }
 
 func (s *Server) lang(r *http.Request) string {
-	if c, err := r.Cookie("mp_lang"); err == nil {
+	if c, err := r.Cookie("noctra_lang"); err == nil {
 		if c.Value == "ru" || c.Value == "en" {
 			return c.Value
 		}
@@ -244,7 +244,7 @@ func (s *Server) lang(r *http.Request) string {
 }
 
 func (s *Server) theme(r *http.Request) string {
-	if c, err := r.Cookie("mp_theme"); err == nil {
+	if c, err := r.Cookie("noctra_theme"); err == nil {
 		if c.Value == "light" || c.Value == "dark" {
 			return c.Value
 		}

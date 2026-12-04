@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/stbmrg/mieru-panel/internal/store"
+	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
 type settingsData struct {
@@ -28,7 +28,7 @@ func (s *Server) handleLang(w http.ResponseWriter, r *http.Request) {
 	if code != "ru" && code != "en" {
 		code = "ru"
 	}
-	http.SetCookie(w, &http.Cookie{Name: "mp_lang", Value: code, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil})
+	http.SetCookie(w, &http.Cookie{Name: "noctra_lang", Value: code, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil})
 	redirectBack(w, r)
 }
 
@@ -37,7 +37,7 @@ func (s *Server) handleTheme(w http.ResponseWriter, r *http.Request) {
 	if name != "dark" && name != "light" {
 		name = "dark"
 	}
-	http.SetCookie(w, &http.Cookie{Name: "mp_theme", Value: name, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil})
+	http.SetCookie(w, &http.Cookie{Name: "noctra_theme", Value: name, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil})
 	redirectBack(w, r)
 }
 
@@ -81,8 +81,8 @@ func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	secure := r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
-	http.SetCookie(w, &http.Cookie{Name: "mp_lang", Value: lang, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode, Secure: secure})
-	http.SetCookie(w, &http.Cookie{Name: "mp_theme", Value: theme, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode, Secure: secure})
+	http.SetCookie(w, &http.Cookie{Name: "noctra_lang", Value: lang, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode, Secure: secure})
+	http.SetCookie(w, &http.Cookie{Name: "noctra_theme", Value: theme, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode, Secure: secure})
 	if admin := adminFrom(r); admin != nil {
 		_ = s.st.Audit(admin.Username, "settings_update", "", s.clientIP(r))
 		if r.FormValue("logout_all") == "on" {

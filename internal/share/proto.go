@@ -3,7 +3,7 @@ package share
 import (
 	"encoding/base64"
 
-	"github.com/stbmrg/mieru-panel/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/mita"
 )
 
 // Minimal protobuf writer for the official mieru:// sharing link.

@@ -7,8 +7,8 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/stbmrg/mieru-panel/internal/cryptox"
-	"github.com/stbmrg/mieru-panel/internal/store"
+	"github.com/stbmrg/noctra-ui/internal/cryptox"
+	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
 func (s *Server) handleLoginPage(w http.ResponseWriter, r *http.Request) {
@@ -56,7 +56,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = s.st.DeleteExpiredSessions(now.Unix())
 	http.SetCookie(w, &http.Cookie{
-		Name: "mp_session", Value: token, Path: "/", HttpOnly: true,
+		Name: "noctra_session", Value: token, Path: "/", HttpOnly: true,
 		Secure:   r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https",
 		SameSite: http.SameSiteLaxMode, Expires: now.Add(12 * time.Hour),
 	})
@@ -76,7 +76,7 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 	if admin := adminFrom(r); admin != nil {
 		_ = s.st.Audit(admin.Username, "logout", "", s.clientIP(r))
 	}
-	http.SetCookie(w, &http.Cookie{Name: "mp_session", Value: "", Path: "/", MaxAge: -1, HttpOnly: true})
+	http.SetCookie(w, &http.Cookie{Name: "noctra_session", Value: "", Path: "/", MaxAge: -1, HttpOnly: true})
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 

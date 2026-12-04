@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/stbmrg/mieru-panel/internal/cryptox"
-	"github.com/stbmrg/mieru-panel/internal/store"
+	"github.com/stbmrg/noctra-ui/internal/cryptox"
+	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
 type subPageData struct {

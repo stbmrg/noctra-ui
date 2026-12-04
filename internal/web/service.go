@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/stbmrg/mieru-panel/internal/cryptox"
-	"github.com/stbmrg/mieru-panel/internal/mita"
-	"github.com/stbmrg/mieru-panel/internal/store"
+	"github.com/stbmrg/noctra-ui/internal/cryptox"
+	"github.com/stbmrg/noctra-ui/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
 type userView struct {

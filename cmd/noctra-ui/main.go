@@ -15,17 +15,17 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/stbmrg/mieru-panel/internal/config"
-	"github.com/stbmrg/mieru-panel/internal/cryptox"
-	"github.com/stbmrg/mieru-panel/internal/mita"
-	"github.com/stbmrg/mieru-panel/internal/store"
-	"github.com/stbmrg/mieru-panel/internal/web"
+	"github.com/stbmrg/noctra-ui/internal/config"
+	"github.com/stbmrg/noctra-ui/internal/cryptox"
+	"github.com/stbmrg/noctra-ui/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/store"
+	"github.com/stbmrg/noctra-ui/internal/web"
 )
 
 func main() {
 	cfg := config.Load()
 	if err := run(cfg); err != nil {
-		log.Fatalf("mieru-panel: %v", err)
+		log.Fatalf("noctra-ui: %v", err)
 	}
 }
 
@@ -55,7 +55,7 @@ func run(cfg *config.Config) error {
 	if created {
 		banner := fmt.Sprintf(`
 ┌──────────────────────────────────────────────────────────────┐
-│  Mieru Panel создан. Данные для первого входа:              │
+│  Noctra UI создан. Данные для первого входа:              │
 │    логин:  %-48s│
 │    пароль: %-48s│
 │  Файл: %-53s│
@@ -90,11 +90,11 @@ func run(cfg *config.Config) error {
 				return
 			}
 			httpSrv.TLSConfig = &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}
-			log.Printf("Mieru Panel listening on https://%s", cfg.Addr)
+			log.Printf("Noctra UI listening on https://%s", cfg.Addr)
 			errCh <- httpSrv.ListenAndServeTLS("", "")
 			return
 		}
-		log.Printf("Mieru Panel listening on http://%s", cfg.Addr)
+		log.Printf("Noctra UI listening on http://%s", cfg.Addr)
 		errCh <- httpSrv.ListenAndServe()
 	}()
 
@@ -118,7 +118,7 @@ func seed(st *store.Store, cfg *config.Config) error {
 	defaults := map[string]string{
 		"panel_lang":           "ru",
 		"panel_theme":          "dark",
-		"panel_title":          "Mieru Panel",
+		"panel_title":          "Noctra UI",
 		"public_host":          "",
 		"panel_base_url":       cfg.PanelURL,
 		"default_mtu":          "1400",
@@ -177,7 +177,7 @@ func ensureAdmin(st *store.Store, dataDir string) (string, string, bool, error) 
 		return "", "", false, err
 	}
 	path := filepath.Join(dataDir, "initial_admin.txt")
-	content := fmt.Sprintf("Mieru Panel — initial credentials\nlogin: %s\npassword: %s\nPlease change the password after the first login.\n", username, password)
+	content := fmt.Sprintf("Noctra UI — initial credentials\nlogin: %s\npassword: %s\nPlease change the password after the first login.\n", username, password)
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		return "", "", false, err
 	}

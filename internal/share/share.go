@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/stbmrg/mieru-panel/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/mita"
 )
 
 // Profile is everything needed to build a client configuration for one user.
@@ -97,7 +97,7 @@ func (p Profile) SimpleLink() string {
 // ClashYAML renders a mihomo/Clash Meta profile with one proxy per port binding.
 func (p Profile) ClashYAML() string {
 	var b strings.Builder
-	b.WriteString("# Mieru Panel — mihomo / Clash Meta profile\n")
+	b.WriteString("# Noctra UI — mihomo / Clash Meta profile\n")
 	b.WriteString("mixed-port: 7890\nallow-lan: false\nmode: rule\nlog-level: info\nipv6: true\n")
 	b.WriteString("proxies:\n")
 	names := make([]string, 0, len(p.Ports))

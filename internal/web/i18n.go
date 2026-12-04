@@ -2,7 +2,7 @@ package web
 
 // messages maps a key to [Russian, English].
 var messages = map[string][2]string{
-	"app.title":    {"Mieru Panel", "Mieru Panel"},
+	"app.title":    {"Noctra UI", "Noctra UI"},
 	"app.subtitle": {"Панель управления протоколом mieru", "mieru protocol control panel"},
 	"app.demo":     {"ДЕМО-РЕЖИМ: mita эмулируется, изменения в системе не применяются", "DEMO MODE: mita is emulated, no system changes are applied"},
 	"app.version":  {"Версия", "Version"},

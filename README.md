@@ -56,7 +56,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/instal
 ```
 
 The installer downloads a release archive from this repository, verifies its SHA256,
-installs `/usr/local/bin/mieru-panel`, creates `/etc/mieru-panel` (0700), writes a systemd unit,
+installs `/usr/local/bin/noctra-ui`, creates `/etc/noctra-ui` (0700), writes a systemd unit,
 starts the panel and prints the generated administrator credentials. `--with-mita` additionally
 installs the official `mita` package and enables its service.
 
@@ -74,7 +74,7 @@ installs the official `mita` package and enables its service.
 After installation:
 
 1. Open `http://SERVER_IP:2096` and sign in with the credentials printed by the installer
-   (also stored in `/etc/mieru-panel/initial_admin.txt`).
+   (also stored in `/etc/noctra-ui/initial_admin.txt`).
 2. Change the password when prompted.
 3. Install or update `mita` in **Diagnostics** if you did not pass `--with-mita`.
 4. Open the panel and mieru ports in your firewall/security group (`2096/tcp`, `42242/tcp`,
@@ -114,8 +114,8 @@ domains inside a mieru profile.
 
 The administrator password is hashed with bcrypt. Sessions are HttpOnly/SameSite cookies with
 per-session CSRF tokens and a login rate limit. Client passwords must be recoverable to build links,
-so they are encrypted with AES-256-GCM using `/etc/mieru-panel/secret.key` (0600). Put the panel
-behind HTTPS, restrict its port by IP/VPN, and back up `/etc/mieru-panel` together with the key.
+so they are encrypted with AES-256-GCM using `/etc/noctra-ui/secret.key` (0600). Put the panel
+behind HTTPS, restrict its port by IP/VPN, and back up `/etc/noctra-ui` together with the key.
 
 ## Status
 

@@ -173,7 +173,7 @@ func (c *CLI) GetMetrics(ctx context.Context) (string, error) {
 }
 
 func (c *CLI) writeTemp(data []byte) (string, error) {
-	f, err := os.CreateTemp(os.TempDir(), "mieru-panel-*.json")
+	f, err := os.CreateTemp(os.TempDir(), "noctra-ui-*.json")
 	if err != nil {
 		return "", err
 	}

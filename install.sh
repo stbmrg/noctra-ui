@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Noctra UI installer (mieru panel).
+# Noctra UI installer (panel for the mieru proxy).
 # Supported: Ubuntu 24.04+, Debian 12+, RHEL/Rocky/Alma 9+ (amd64/arm64).
 set -euo pipefail
 
-REPO="${MP_REPO:-stbmrg/noctra-ui}"
-REF="${MP_REF:-main}"
-VERSION="${MP_VERSION:-0.1.0}"
-BIN_NAME="mieru-panel"
+REPO="${NOCTRA_REPO:-stbmrg/noctra-ui}"
+REF="${NOCTRA_REF:-main}"
+VERSION="${NOCTRA_VERSION:-0.1.0}"
+BIN_NAME="noctra-ui"
 PREFIX="/usr/local/bin"
-ETC_DIR="/etc/mieru-panel"
-SERVICE="/etc/systemd/system/mieru-panel.service"
+ETC_DIR="/etc/noctra-ui"
+SERVICE="/etc/systemd/system/noctra-ui.service"
 PORT="2096"
 LISTEN="0.0.0.0"
 TLS_CERT=""
@@ -23,7 +23,7 @@ MITA_VERSION=""
 
 usage() {
   cat <<EOF
-Noctra UI installer (mieru panel)
+Noctra UI installer (panel for the mieru proxy)
 
 Usage:
   curl -fsSL https://raw.githubusercontent.com/${REPO}/${REF}/install.sh | sudo bash
@@ -201,7 +201,7 @@ EXTRA_ARGS=""
 [[ -n "$PANEL_URL" ]] && EXTRA_ARGS+=" --panel-url ${PANEL_URL}"
 cat > "$SERVICE" <<EOF
 [Unit]
-Description=Noctra UI (mieru panel)
+Description=Noctra UI (panel for the mieru proxy)
 After=network-online.target
 Wants=network-online.target
 
@@ -219,11 +219,11 @@ LimitNOFILE=65535
 WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
-systemctl enable mieru-panel >/dev/null
+systemctl enable noctra-ui >/dev/null
 
 if [[ "$START" == "yes" ]]; then
   log "Starting Noctra UI on ${LISTEN}:${PORT}"
-  systemctl restart mieru-panel
+  systemctl restart noctra-ui
   SCHEME="http"
   [[ -n "$TLS_CERT" ]] && SCHEME="https"
   OK="no"
@@ -232,8 +232,8 @@ if [[ "$START" == "yes" ]]; then
     sleep 1
   done
   if [[ "$OK" != "yes" ]]; then
-    journalctl -u mieru-panel -n 40 --no-pager || true
-    die "service did not answer /healthz. Check: journalctl -u mieru-panel -e"
+    journalctl -u noctra-ui -n 40 --no-pager || true
+    die "service did not answer /healthz. Check: journalctl -u noctra-ui -e"
   fi
 fi
 
@@ -248,8 +248,8 @@ $(printf '\033[1;32mNoctra UI installed\033[0m')
 
   URL:      ${SCHEME}://${IP}:${PORT}
   Data:     ${ETC_DIR}
-  Service:  systemctl status mieru-panel
-  Logs:     journalctl -u mieru-panel -f
+  Service:  systemctl status noctra-ui
+  Logs:     journalctl -u noctra-ui -f
 
 EOF
 
@@ -261,7 +261,7 @@ if [[ -f "${ETC_DIR}/initial_admin.txt" ]]; then
 fi
 
 if [[ "$START" != "yes" ]]; then
-  echo "Service was not started. Start it with: systemctl start mieru-panel"
+  echo "Service was not started. Start it with: systemctl start noctra-ui"
   echo
 fi
 

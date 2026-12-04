@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/stbmrg/mieru-panel/internal/cryptox"
+	"github.com/stbmrg/noctra-ui/internal/cryptox"
 )
 
 type Job struct {

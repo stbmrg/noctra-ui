@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/stbmrg/mieru-panel/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/mita"
 )
 
 func testProfile() Profile {

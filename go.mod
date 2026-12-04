@@ -1,4 +1,4 @@
-module github.com/stbmrg/mieru-panel
+module github.com/stbmrg/noctra-ui
 
 go 1.24.0
 

@@ -8,8 +8,8 @@ import (
 
 	qrcode "github.com/skip2/go-qrcode"
 
-	"github.com/stbmrg/mieru-panel/internal/mita"
-	"github.com/stbmrg/mieru-panel/internal/share"
+	"github.com/stbmrg/noctra-ui/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/share"
 )
 
 type linkSet struct {

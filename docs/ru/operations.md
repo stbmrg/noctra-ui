@@ -6,14 +6,14 @@
 
 | Unit | Роль |
 |---|---|
-| `mieru-panel` | панель (HTTP/HTTPS, SQLite, планировщик) |
+| `noctra-ui` | панель (HTTP/HTTPS, SQLite, планировщик) |
 | `mita` | прокси-сервер mieru |
 
 ```bash
-systemctl status mieru-panel mita
-systemctl restart mieru-panel
+systemctl status noctra-ui mita
+systemctl restart noctra-ui
 systemctl restart mita
-journalctl -u mieru-panel -f
+journalctl -u noctra-ui -f
 journalctl -u mita -f
 ```
 
@@ -21,7 +21,7 @@ journalctl -u mita -f
 
 ## Логи
 
-- Панель: `journalctl -u mieru-panel -e` (вход, ошибки применения, задачи).
+- Панель: `journalctl -u noctra-ui -e` (вход, ошибки применения, задачи).
 - mita: `journalctl -u mita -e` или **Диагностика → журнал mita** (последние 200 строк).
 - Аудит: **Настройки → Журнал действий** / **Диагностика** (входы, изменения пользователей,
   конфигурации, установки).
@@ -42,7 +42,7 @@ journalctl -u mita -f
 
 ## Резервное копирование
 
-Всё необходимое для восстановления панели лежит в `/etc/mieru-panel`:
+Всё необходимое для восстановления панели лежит в `/etc/noctra-ui`:
 
 | Файл | Содержимое |
 |---|---|
@@ -51,7 +51,7 @@ journalctl -u mita -f
 | `initial_admin.txt` | первичные данные (удалите после смены пароля) |
 
 ```bash
-tar czf /root/noctra-backup-$(date +%F).tgz /etc/mieru-panel
+tar czf /root/noctra-backup-$(date +%F).tgz /etc/noctra-ui
 ```
 
 Дополнительно сохраните действующий конфиг mita:
@@ -66,13 +66,13 @@ mita describe config > /root/mita-config-$(date +%F).json
 ## Восстановление
 
 1. Установите ту же или более новую версию панели.
-2. Остановите панель: `systemctl stop mieru-panel`.
+2. Остановите панель: `systemctl stop noctra-ui`.
 3. Восстановите архив:
 
    ```bash
    tar xzf noctra-backup-YYYY-MM-DD.tgz -C /
-   chmod 700 /etc/mieru-panel
-   chmod 600 /etc/mieru-panel/secret.key /etc/mieru-panel/panel.db
+   chmod 700 /etc/noctra-ui
+   chmod 600 /etc/noctra-ui/secret.key /etc/noctra-ui/panel.db
    ```
 
 4. Запустите панель и нажмите **Сохранить и применить** на странице «Сервер».
@@ -82,7 +82,7 @@ mita describe config > /root/mita-config-$(date +%F).json
 
 ## Обновление
 
-**Панель** — повторный запуск установщика. Он заменяет бинарник и unit, сохраняет `/etc/mieru-panel`
+**Панель** — повторный запуск установщика. Он заменяет бинарник и unit, сохраняет `/etc/noctra-ui`
 и перезапускает службу:
 
 ```bash
@@ -92,7 +92,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | 
 **mita** — **Диагностика → Установить mita** (по умолчанию последняя версия) или официальный пакет
 вручную. После обновления mita откройте **Сервер** и примените настройки один раз.
 
-Откат: сохраните предыдущий бинарник (`/usr/local/bin/mieru-panel.bak`) и верните его, либо
+Откат: сохраните предыдущий бинарник (`/usr/local/bin/noctra-ui.bak`) и верните его, либо
 установите старую версию через `--version`.
 
 ## Усиление безопасности
@@ -100,7 +100,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | 
 1. **HTTPS** — `--tls-cert/--tls-key` или reverse proxy; не выставляйте панель по HTTP в интернет.
 2. **Ограничьте порт панели** — разрешите только свой IP/VPN в firewall/security group.
 3. **Сильный пароль администратора** — панель требует смену при первом входе.
-4. **Защитите данные** — `/etc/mieru-panel` 0700; `secret.key` и `panel.db` 0600.
+4. **Защитите данные** — `/etc/noctra-ui` 0700; `secret.key` и `panel.db` 0600.
 5. **Перевыпускайте токены** — при потере устройства смените токен подписки и пароль пользователя.
 6. **Аудит** — просматривайте журнал после подозрительной активности.
 7. **Deploy-ключи** — локальные ключи в `.deploy/` не попадают в git; перевыпустите их в GitHub,
@@ -121,7 +121,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | 
 
 ```bash
 curl -fsS http://127.0.0.1:2096/healthz   # ok
-systemctl is-active mieru-panel mita
+systemctl is-active noctra-ui mita
 ss -tlnp | grep -E '2096|42242'
 free -m; df -h /
 ```

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/stbmrg/mieru-panel/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/mita"
 )
 
 var durationRe = regexp.MustCompile(`^([0-9]+(s|m|h))+$`)

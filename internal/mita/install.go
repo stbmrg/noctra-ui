@@ -34,7 +34,7 @@ func LatestVersion(ctx context.Context) (string, error) {
 		return "", err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "mieru-panel")
+	req.Header.Set("User-Agent", "noctra-ui")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return "", err
@@ -139,7 +139,7 @@ func download(ctx context.Context, url, path string, log func(string, ...any)) e
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "mieru-panel")
+	req.Header.Set("User-Agent", "noctra-ui")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return err

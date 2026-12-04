@@ -3,7 +3,7 @@ package share
 import (
 	"encoding/json"
 
-	"github.com/stbmrg/mieru-panel/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/mita"
 )
 
 type clientUser struct {

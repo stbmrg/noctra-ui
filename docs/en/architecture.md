@@ -9,8 +9,8 @@ Browser
   │ HTTPS/HTTP
   ▼
 Noctra UI (Go, single binary)
-  ├─ SQLite  /etc/mieru-panel/panel.db
-  ├─ AES key /etc/mieru-panel/secret.key
+  ├─ SQLite  /etc/noctra-ui/panel.db
+  ├─ AES key /etc/noctra-ui/secret.key
   └─ exec mita CLI ──► mita daemon (UDS /var/run/mita/mita.sock) ──► TCP/UDP ports
 ```
 
@@ -93,16 +93,16 @@ go test ./...
 go vet ./...
 
 # local UI without mita
-go run ./cmd/mieru-panel --demo --addr 127.0.0.1:2096 --data-dir ./data
+go run ./cmd/noctra-ui --demo --addr 127.0.0.1:2096 --data-dir ./data
 ```
 
 Demo mode replaces mita with a mock and does not touch the system. Release binaries are built with:
 
 ```bash
-make build-linux   # build/mieru-panel-linux-amd64, -arm64
+make build-linux   # build/noctra-ui-linux-amd64, -arm64
 ```
 
-The installer downloads `dist/v<version>/mieru-panel-linux-<arch>.tar.gz` and verifies its SHA256.
+The installer downloads `dist/v<version>/noctra-ui-linux-<arch>.tar.gz` and verifies its SHA256.
 
 ## Limitations and roadmap
 

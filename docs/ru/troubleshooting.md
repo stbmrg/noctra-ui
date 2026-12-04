@@ -5,23 +5,23 @@
 ## Панель не запускается
 
 ```bash
-systemctl status mieru-panel
-journalctl -u mieru-panel -n 100 --no-pager
+systemctl status noctra-ui
+journalctl -u noctra-ui -n 100 --no-pager
 ```
 
 | Причина | Решение |
 |---|---|
 | порт занят | `ss -tlnp | grep 2096`; смените `--port` и переустановите |
-| права на каталог данных | `chown root:root /etc/mieru-panel && chmod 700 /etc/mieru-panel` |
+| права на каталог данных | `chown root:root /etc/noctra-ui && chmod 700 /etc/noctra-ui` |
 | TLS-файлы отсутствуют/неверны | проверьте `--tls-cert/--tls-key`, PEM, доступность root |
-| бинарник не исполняется | `chmod +x /usr/local/bin/mieru-panel` |
-| unit не перечитан | `systemctl daemon-reload && systemctl restart mieru-panel` |
+| бинарник не исполняется | `chmod +x /usr/local/bin/noctra-ui` |
+| unit не перечитан | `systemctl daemon-reload && systemctl restart noctra-ui` |
 
 `/healthz` должен возвращать `ok`.
 
 ## Не удаётся войти
 
-- Данные печатает установщик; они же лежат в `/etc/mieru-panel/initial_admin.txt`.
+- Данные печатает установщик; они же лежат в `/etc/noctra-ui/initial_admin.txt`.
 - После 10 неудачных попыток с одного IP вход блокируется на 15 минут.
 - При первом входе панель требует сменить пароль; остальные страницы редиректят в **Настройки**.
 - Если пароль потерян и другого администратора нет: остановите панель, удалите строки из таблицы
@@ -122,8 +122,8 @@ ss -tlnp | grep 42242
 ## Сбор диагностики
 
 ```bash
-systemctl status mieru-panel mita
-journalctl -u mieru-panel -n 200 --no-pager
+systemctl status noctra-ui mita
+journalctl -u noctra-ui -n 200 --no-pager
 journalctl -u mita -n 200 --no-pager
 ss -tlnp; ss -ulpn
 mita describe config
@@ -151,7 +151,7 @@ mita get connections
 Нет. Порты открываются вручную.
 
 **Как обновиться?**
-Повторно запустить `install.sh`; данные в `/etc/mieru-panel` сохраняются.
+Повторно запустить `install.sh`; данные в `/etc/noctra-ui` сохраняются.
 
 **Traffic pattern попадает в клиентов?**
 Нет, это серверная настройка; в ссылки не включается.
