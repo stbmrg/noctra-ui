@@ -1,0 +1,157 @@
+# Server and users
+
+[Русский](../ru/configuration.md) · **English**
+
+This page explains every setting of the **Server** page and how user accounts map to mita.
+
+## Transports and ports
+
+mieru can listen on TCP and UDP at the same time. Noctra UI exposes them as two independent
+transport cards:
+
+| Element | Meaning |
+|---|---|
+| TCP / UDP switch | whether this transport is included in the mita configuration |
+| Port list | one or more ports or ranges for this transport |
+| **Add port** | appends another port/range row |
+| note | “At least one transport must stay enabled” |
+
+Safety rules (enforced in the UI **and** on the server):
+
+- at least one transport must remain enabled;
+- an enabled transport must have at least one non-empty port;
+- the last port of an enabled transport cannot be removed — disable the transport instead;
+- ports of a disabled transport are not written to mita at all.
+
+Port rules: `1025–65535`, a range like `20200-20210` must have the lower bound below the upper bound,
+duplicates are rejected by mita. Several ports increase resilience: the client randomly picks one.
+Open every configured port in the firewall and in the cloud security group.
+
+Defaults: `42242/tcp` and `20200-20210/udp`.
+
+## Listen address
+
+`listenIPAddress` limits the interfaces mita binds to. Empty means all interfaces. Set an address only
+when the server has several public IPs and mieru must use one of them. Changing it restarts mita.
+
+## MTU
+
+`1280–1400`, default `1400`. Affects **UDP only** and must match the client. Lower it to `1280` if
+UDP traffic is fragmented (some mobile networks).
+
+## DNS
+
+| Setting | Meaning |
+|---|---|
+| Dual-stack policy | `USE_FIRST_IP`, `PREFER_IPv4`, `PREFER_IPv6`, `ONLY_IPv4`, `ONLY_IPv6` |
+| Static hosts | domain → IP map, one `domain=1.2.3.4` per line |
+
+`PREFER_IPv4` is recommended when the server has no working IPv6. Static hosts are an exact-match
+replacement for `/etc/hosts` and do not support wildcards.
+
+## Advanced settings
+
+| Setting | Meaning |
+|---|---|
+| **Require user hint** (`userHintIsMandatory`) | blocks mieru clients older than 3.31 and reduces server CPU usage |
+| Metrics interval | how often mita writes metrics to the journal (e.g. `10m`) |
+| TCP idle timeout | closes idle TCP underlays after the given time (e.g. `15m`); empty disables it |
+
+## Traffic pattern
+
+Traffic pattern shapes packet sizes, padding, nonces and TCP fragmentation. Presets:
+
+| Preset | Fragment | Nonce | Padding (middle/end) | Low entropy |
+|---|---|---|---|---|
+| Off | — | random | default | off |
+| Light | 10 ms | printable subset | default | off |
+| Medium | 30 ms | printable | 32 / 64 | off |
+| Strong | 60 ms | fixed hex | 64 / 128 | 40-bit |
+
+Trade-off: stronger patterns are harder to classify but reduce throughput. Start with **Light**;
+switch to **Medium/Strong** only if the connection is throttled or actively filtered.
+
+Fine-tuning fields:
+
+- `seed` — stable implicit pattern generation;
+- `tcpFragment.enable` / `maxSleepMs` (0–100);
+- `nonce.type` — `RANDOM`, `PRINTABLE`, `PRINTABLE_SUBSET`, `FIXED` (+ custom hex strings, ≤ 12 bytes);
+- `padding.maxMiddlePaddingLen`, `maxEndPaddingLen` (0–255);
+- `lowEntropy.mode` — `OFF`, `32`, `40`, `48`, `56` bits per 64-bit chunk.
+
+## Egress (proxy chain)
+
+Optional JSON with SOCKS5 proxies and rules. The first matching rule wins; the default action is
+`DIRECT`.
+
+```json
+{
+  "proxies": [
+    {
+      "name": "warp",
+      "protocol": "SOCKS5_PROXY_PROTOCOL",
+      "host": "127.0.0.1",
+      "port": 4000
+    }
+  ],
+  "rules": [
+    { "domainNames": ["chatgpt.com", "grok.com"], "action": "PROXY", "proxyNames": ["warp"] },
+    { "ipRanges": ["*"], "domainNames": ["*"], "action": "DIRECT" }
+  ]
+}
+```
+
+`PROXY` rules must reference existing proxy names. Invalid JSON or unknown names are rejected before
+saving.
+
+## Users
+
+| Field | Meaning |
+|---|---|
+| Username | 1–32 chars, `A-Z a-z 0-9 _ . -`, unique |
+| Password | generated or set manually (≥ 8 chars); can be revealed and rotated |
+| Quota | rolling window: N days and a limit in GB; `0` means unlimited |
+| Valid until | date after which the user is disabled automatically |
+| Allow private networks | permits `10/8`, `172.16/12`, `192.168/16` as destinations |
+| Allow server loopback | permits `127.0.0.1` on the server (enable only if needed) |
+| Subscription token | secret used by `/sub/<token>` URLs; can be rotated |
+
+mita stores only password hashes, so the panel keeps an encrypted copy of each client password
+(AES-256-GCM). Without `/etc/mieru-panel/secret.key` those passwords cannot be recovered — links would
+have to be regenerated.
+
+Expired users are excluded from the mita configuration by a background task and on every apply.
+Deleting a user removes them from the configuration; existing sessions may stay until they close.
+
+## Applying changes
+
+When you press **Save and apply**, the panel:
+
+1. builds a complete mita `server.json` from the stored settings and active users;
+2. runs `mita replace config` and validates the result;
+3. runs `mita reload` if only users/logging changed, or `mita stop && mita start` when ports, MTU,
+   DNS, advanced settings, traffic pattern or egress changed;
+4. starts mita if it is not running.
+
+If mita is not installed, the settings are still saved, but the panel reports that mita is missing.
+The **Effective mita configuration** block at the bottom of the page shows what mita actually has.
+
+## Traffic statistics
+
+`mita get users` provides 1/7/30-day counters per user; the panel shows them in the user list and on
+the user page. A background job stores a snapshot every 5 minutes and builds the 14-day trend chart on
+the dashboard. Traffic is counted by mita and survives panel restarts; deleting the panel database does
+not reset mita counters.
+
+## Limits
+
+- one mita server per panel (multi-node is not implemented);
+- no billing, payments or Telegram bot;
+- traffic pattern is a server-side setting and is not embedded into client links.
+
+## Next
+
+- [Clients and links](clients.md)
+- [Subscriptions](subscriptions.md)
+- [Operations and security](operations.md)
+
