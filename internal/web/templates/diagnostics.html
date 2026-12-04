@@ -1,0 +1,86 @@
+{{define "content"}}
+{{$o := .Data.Overview}}
+<div class="grid grid-4">
+  <div class="card stat">
+    <span class="stat-label">{{.T "diag.status"}}</span>
+    <div class="stat-value">{{if $o.Running}}<span class="dot dot-ok"></span> RUNNING{{else}}<span class="dot dot-warn"></span> {{$o.Status}}{{end}}</div>
+    <span class="stat-sub">{{if $o.Installed}}{{.T "dash.installed"}}{{else}}{{.T "dash.not_installed"}}{{end}}</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">{{.T "diag.version"}}</span>
+    <div class="stat-value small">{{default "n/a" $o.Version}}</div>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">{{.T "diag.systemd"}}</span>
+    <div class="stat-value small">{{$o.Systemd}}</div>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">{{.T "diag.ntp"}} / {{.T "diag.bbr"}}</span>
+    <div class="stat-value small">{{.Data.NTP}} / {{.Data.BBR}}</div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-head"><h2>{{.T "diag.title"}}</h2></div>
+    <div class="card-body stack">
+      <div class="actions">
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="reload"><button class="btn btn-ghost" type="submit">{{.T "diag.reload"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="restart"><button class="btn btn-ghost" type="submit" data-confirm="{{.T "diag.confirm_restart"}}">{{.T "diag.restart"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="stop"><button class="btn btn-ghost" type="submit">{{.T "diag.stop"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="start"><button class="btn btn-ghost" type="submit">{{.T "diag.start"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="sync"><button class="btn btn-ghost" type="submit">{{.T "server.apply"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="check_update"><button class="btn btn-ghost" type="submit">{{.T "diag.check_update"}}</button></form>
+      </div>
+      <div class="banner banner-info">{{template "i-info"}} {{.T "diag.install_hint"}}</div>
+      <form method="post" action="/diagnostics/install" class="input-row">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input class="input mono" name="version" placeholder="latest / 3.40.0">
+        <button class="btn btn-primary" type="submit">{{.T "diag.reinstall"}}</button>
+      </form>
+      {{if .Data.JobID}}
+      <div class="job" data-job="{{.Data.JobID}}">
+        <div class="job-head"><b>{{.T "diag.job"}}</b><span class="badge badge-warn" data-job-status>{{.T "diag.job_running"}}</span></div>
+        <pre class="code" data-job-log></pre>
+      </div>
+      {{end}}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>{{.T "dash.warnings"}}</h2></div>
+    <div class="card-body">
+      {{if $o.Warnings}}
+      <ul class="checks">{{range $o.Warnings}}<li class="check check-{{.Level}}"><span class="dot dot-{{if eq .Level "error"}}err{{else}}warn{{end}}"></span><span>{{.Text}}</span></li>{{end}}</ul>
+      {{else}}<div class="empty-inline"><span class="dot dot-ok"></span> {{.T "dash.no_warnings"}}</div>{{end}}
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "diag.ports"}}</h2></div>
+  <div class="card-body"><pre class="code">{{default "n/a" .Data.Ports}}</pre></div>
+</section>
+
+<details class="card">
+  <summary class="card-head"><h2>{{.T "diag.logs"}}</h2></summary>
+  <div class="card-body"><pre class="code scroll">{{default "n/a" .Data.Logs}}</pre></div>
+</details>
+
+<details class="card">
+  <summary class="card-head"><h2>{{.T "diag.metrics"}}</h2></summary>
+  <div class="card-body"><pre class="code scroll">{{default "n/a" .Data.Metrics}}</pre></div>
+</details>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "diag.audit"}}</h2></div>
+  {{if .Data.Audit}}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>#</th><th>{{.T "common.created"}}</th><th>{{.T "settings.username"}}</th><th>{{.T "common.actions"}}</th><th>{{.T "common.note"}}</th><th>IP</th></tr></thead>
+      <tbody>{{range .Data.Audit}}<tr><td class="muted">{{.ID}}</td><td class="muted">{{shortTime .TS}}</td><td>{{.Actor}}</td><td><span class="badge badge-muted">{{.Action}}</span></td><td class="muted">{{.Details}}</td><td class="mono">{{.IP}}</td></tr>{{end}}</tbody>
+    </table>
+  </div>
+  {{else}}<div class="card-body muted">{{.T "dash.no_events"}}</div>{{end}}
+</section>
+{{end}}

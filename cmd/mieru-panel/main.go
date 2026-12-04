@@ -1,0 +1,185 @@
+package main
+
+import (
+	"context"
+	"crypto/tls"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"syscall"
+	"time"
+
+	"golang.org/x/crypto/bcrypt"
+
+	"github.com/stbmrg/mieru-panel/internal/config"
+	"github.com/stbmrg/mieru-panel/internal/cryptox"
+	"github.com/stbmrg/mieru-panel/internal/mita"
+	"github.com/stbmrg/mieru-panel/internal/store"
+	"github.com/stbmrg/mieru-panel/internal/web"
+)
+
+func main() {
+	cfg := config.Load()
+	if err := run(cfg); err != nil {
+		log.Fatalf("mieru-panel: %v", err)
+	}
+}
+
+func run(cfg *config.Config) error {
+	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
+		return err
+	}
+	key, err := cryptox.LoadOrCreateKey(filepath.Join(cfg.DataDir, "secret.key"))
+	if err != nil {
+		return fmt.Errorf("secret key: %w", err)
+	}
+	st, err := store.Open(filepath.Join(cfg.DataDir, "panel.db"))
+	if err != nil {
+		return fmt.Errorf("database: %w", err)
+	}
+	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		return fmt.Errorf("migrate: %w", err)
+	}
+	if err := seed(st, cfg); err != nil {
+		return err
+	}
+	username, password, created, err := ensureAdmin(st, cfg.DataDir)
+	if err != nil {
+		return err
+	}
+	if created {
+		banner := fmt.Sprintf(`
+┌──────────────────────────────────────────────────────────────┐
+│  Mieru Panel создан. Данные для первого входа:              │
+│    логин:  %-48s│
+│    пароль: %-48s│
+│  Файл: %-53s│
+│  Смените пароль после входа.                                │
+└──────────────────────────────────────────────────────────────┘
+`, username, password, filepath.Join(cfg.DataDir, "initial_admin.txt"))
+		fmt.Println(banner)
+	}
+
+	var runner mita.Runner
+	if cfg.Demo {
+		runner = mita.NewMock()
+		log.Println("DEMO mode: mita is emulated, no system changes are made")
+	} else {
+		runner = mita.NewCLI(cfg.MitaBin)
+	}
+
+	srv := web.New(cfg, st, runner, key)
+	httpSrv := &http.Server{
+		Addr:              cfg.Addr,
+		Handler:           srv.Handler(),
+		ReadHeaderTimeout: 15 * time.Second,
+		IdleTimeout:       90 * time.Second,
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		if cfg.TLSCert != "" && cfg.TLSKey != "" {
+			cert, err := tls.LoadX509KeyPair(cfg.TLSCert, cfg.TLSKey)
+			if err != nil {
+				errCh <- fmt.Errorf("tls: %w", err)
+				return
+			}
+			httpSrv.TLSConfig = &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}
+			log.Printf("Mieru Panel listening on https://%s", cfg.Addr)
+			errCh <- httpSrv.ListenAndServeTLS("", "")
+			return
+		}
+		log.Printf("Mieru Panel listening on http://%s", cfg.Addr)
+		errCh <- httpSrv.ListenAndServe()
+	}()
+
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
+	select {
+	case err := <-errCh:
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			return err
+		}
+	case sig := <-stop:
+		log.Printf("received %s, shutting down", sig)
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		_ = httpSrv.Shutdown(ctx)
+	}
+	return nil
+}
+
+func seed(st *store.Store, cfg *config.Config) error {
+	defaults := map[string]string{
+		"panel_lang":           "ru",
+		"panel_theme":          "dark",
+		"panel_title":          "Mieru Panel",
+		"public_host":          "",
+		"panel_base_url":       cfg.PanelURL,
+		"default_mtu":          "1400",
+		"default_multiplexing": "MULTIPLEXING_HIGH",
+		"default_handshake":    "HANDSHAKE_NO_WAIT",
+		"traffic_preset":       "light",
+	}
+	for k, v := range defaults {
+		if _, ok, err := st.GetSetting(k); err != nil {
+			return err
+		} else if !ok {
+			if err := st.SetSetting(k, v); err != nil {
+				return err
+			}
+		}
+	}
+	if cur, err := st.GetServerConfig(); err != nil {
+		return err
+	} else if cur == "" {
+		initial := `{
+  "portBindings": [
+    {"port": 42242, "protocol": "TCP"},
+    {"portRange": "20200-20210", "protocol": "UDP"}
+  ],
+  "loggingLevel": "INFO",
+  "mtu": 1400,
+  "dns": {"dualStack": "PREFER_IPv4"},
+  "advancedSettings": {
+    "userHintIsMandatory": true,
+    "metricsLoggingInterval": "10m",
+    "tcpIdleTimeout": "15m"
+  }
+}`
+		if err := st.SetServerConfig(initial); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func ensureAdmin(st *store.Store, dataDir string) (string, string, bool, error) {
+	n, err := st.CountAdmins()
+	if err != nil {
+		return "", "", false, err
+	}
+	if n > 0 {
+		return "", "", false, nil
+	}
+	username := "admin"
+	password := cryptox.RandomPassword(18)
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), 12)
+	if err != nil {
+		return "", "", false, err
+	}
+	if _, err := st.CreateAdmin(username, string(hash), true); err != nil {
+		return "", "", false, err
+	}
+	path := filepath.Join(dataDir, "initial_admin.txt")
+	content := fmt.Sprintf("Mieru Panel — initial credentials\nlogin: %s\npassword: %s\nPlease change the password after the first login.\n", username, password)
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		return "", "", false, err
+	}
+	return username, password, true, nil
+}

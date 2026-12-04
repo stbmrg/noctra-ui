@@ -1,0 +1,8 @@
+build/
+data/
+*.db
+*.db-shm
+*.db-wal
+initial_admin.txt
+secret.key
+.DS_Store

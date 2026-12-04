@@ -1,0 +1,104 @@
+{{define "content"}}
+{{$s := .Data.Settings}}
+{{if .Data.Forced}}<div class="banner banner-warn">{{template "i-alert"}} <b>{{.T "settings.forced"}}</b> {{.T "login.must_change"}}</div>{{end}}
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-head"><h2>{{.T "settings.appearance"}}</h2></div>
+    <form class="card-body stack" method="post" action="/settings">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="hidden" name="theme" value="{{.Theme}}">
+      <input type="hidden" name="public_host" value="{{index $s "public_host"}}">
+      <input type="hidden" name="panel_base_url" value="{{index $s "panel_base_url"}}">
+      <input type="hidden" name="panel_title" value="{{index $s "panel_title"}}">
+      <input type="hidden" name="default_mtu" value="{{index $s "default_mtu"}}">
+      <input type="hidden" name="default_handshake" value="{{index $s "default_handshake"}}">
+      <input type="hidden" name="default_multiplexing" value="{{index $s "default_multiplexing"}}">
+      <label class="field"><span>{{.T "settings.language"}}</span>
+        <select class="select" name="lang">
+          <option value="ru" {{if eq .Lang "ru"}}selected{{end}}>Русский</option>
+          <option value="en" {{if eq .Lang "en"}}selected{{end}}>English</option>
+        </select>
+      </label>
+      <div class="actions">
+        <a class="btn btn-ghost" href="/theme/dark">{{.T "settings.theme_dark"}}</a>
+        <a class="btn btn-ghost" href="/theme/light">{{.T "settings.theme_light"}}</a>
+      </div>
+      <button class="btn btn-primary" type="submit">{{.T "common.save"}}</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>{{.T "settings.account"}}</h2></div>
+    <div class="card-body stack">
+      <label class="field"><span>{{.T "settings.username"}}</span><input class="input" value="{{.Admin.Username}}" readonly></label>
+      <form class="stack" method="post" action="/settings/password">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <label class="field"><span>{{.T "settings.current_password"}}</span><input class="input" type="password" name="current_password" required autocomplete="current-password"></label>
+        <label class="field"><span>{{.T "settings.new_password"}}</span><input class="input" type="password" name="new_password" required minlength="10" autocomplete="new-password"></label>
+        <label class="field"><span>{{.T "settings.confirm_password"}}</span><input class="input" type="password" name="confirm_password" required minlength="10" autocomplete="new-password"></label>
+        <button class="btn btn-primary" type="submit">{{.T "settings.change_password"}}</button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "settings.server"}}</h2></div>
+  <form class="card-body stack" method="post" action="/settings">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="hidden" name="lang" value="{{.Lang}}">
+    <input type="hidden" name="theme" value="{{.Theme}}">
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "settings.public_host"}}</span>
+        <input class="input mono" name="public_host" value="{{index $s "public_host"}}" placeholder="203.0.113.10">
+        <small class="hint">{{.T "settings.public_host_help"}}</small>
+      </label>
+      <label class="field"><span>{{.T "settings.base_url"}}</span>
+        <input class="input mono" name="panel_base_url" value="{{index $s "panel_base_url"}}" placeholder="https://panel.example.com">
+        <small class="hint">{{.T "settings.base_url_help"}}</small>
+      </label>
+    </div>
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "settings.title_field"}}</span>
+        <input class="input" name="panel_title" value="{{index $s "panel_title"}}" maxlength="48">
+      </label>
+      <label class="switch-row"><input type="checkbox" name="logout_all"><span><b>{{.T "settings.logout_all"}}</b></span></label>
+    </div>
+    <h3 class="subhead">{{.T "settings.defaults"}}</h3>
+    <p class="hint">{{.T "settings.defaults_help"}}</p>
+    <div class="grid grid-3 compact">
+      <label class="field"><span>MTU</span>
+        <input class="input" type="number" min="1280" max="1400" name="default_mtu" value="{{index $s "default_mtu"}}">
+      </label>
+      <label class="field"><span>Multiplexing</span>
+        <select class="select" name="default_multiplexing">
+          {{range $m := list "MULTIPLEXING_OFF" "MULTIPLEXING_LOW" "MULTIPLEXING_MIDDLE" "MULTIPLEXING_HIGH"}}
+          <option value="{{$m}}" {{if eq (index $s "default_multiplexing") $m}}selected{{end}}>{{$m}}</option>
+          {{end}}
+        </select>
+      </label>
+      <label class="field"><span>Handshake</span>
+        <select class="select" name="default_handshake">
+          {{range $h := list "HANDSHAKE_STANDARD" "HANDSHAKE_NO_WAIT"}}
+          <option value="{{$h}}" {{if eq (index $s "default_handshake") $h}}selected{{end}}>{{$h}}</option>
+          {{end}}
+        </select>
+      </label>
+    </div>
+    <div class="actions"><button class="btn btn-primary" type="submit">{{.T "common.save"}}</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "settings.audit"}}</h2></div>
+  {{if .Data.Audit}}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>{{.T "common.created"}}</th><th>{{.T "settings.username"}}</th><th>{{.T "common.actions"}}</th><th>{{.T "common.note"}}</th><th>IP</th></tr></thead>
+      <tbody>{{range .Data.Audit}}<tr><td class="muted">{{shortTime .TS}}</td><td>{{.Actor}}</td><td><span class="badge badge-muted">{{.Action}}</span></td><td class="muted">{{.Details}}</td><td class="mono">{{.IP}}</td></tr>{{end}}</tbody>
+    </table>
+  </div>
+  {{else}}<div class="card-body muted">{{.T "dash.no_events"}}</div>{{end}}
+</section>
+{{end}}

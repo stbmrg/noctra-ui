@@ -1,0 +1,96 @@
+{{define "content"}}
+{{$o := .Data.Overview}}
+<div class="grid grid-4">
+  <div class="card stat">
+    <span class="stat-label">{{.T "dash.mita_status"}}</span>
+    <div class="stat-value">
+      {{if $o.Installed}}{{if $o.Running}}<span class="dot dot-ok"></span> RUNNING{{else}}<span class="dot dot-warn"></span> {{$o.Status}}{{end}}{{else}}<span class="dot dot-err"></span> {{.T "dash.not_installed"}}{{end}}
+    </div>
+    <span class="stat-sub">{{if $o.Version}}{{$o.Version}}{{else}}{{.T "common.unknown"}}{{end}}</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">{{.T "dash.users"}}</span>
+    <div class="stat-value">{{$o.UsersActive}}<span class="stat-dim">/{{$o.Users}}</span></div>
+    <span class="stat-sub">{{.T "common.online"}} · {{$o.Connections}} {{.T "dash.active_conn"}}</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">{{.T "dash.traffic_today"}}</span>
+    <div class="stat-value">{{human $o.Traffic1d}}</div>
+    <span class="stat-sub">{{.T "common.today"}}</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">{{.T "dash.traffic_month"}}</span>
+    <div class="stat-value">{{human $o.Traffic30d}}</div>
+    <span class="stat-sub">{{.T "common.month"}}</span>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-head"><h2>{{.T "dash.warnings"}}</h2></div>
+    <div class="card-body">
+      {{if $o.Warnings}}
+        <ul class="checks">
+        {{range $o.Warnings}}
+          <li class="check check-{{.Level}}"><span class="dot dot-{{if eq .Level "error"}}err{{else}}warn{{end}}"></span><span>{{.Text}}</span></li>
+        {{end}}
+        </ul>
+      {{else}}
+        <div class="empty-inline"><span class="dot dot-ok"></span> {{.T "dash.no_warnings"}}</div>
+      {{end}}
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>{{.T "dash.system"}}</h2></div>
+    <div class="card-body">
+      <dl class="kv">
+        <dt>{{.T "dash.load"}}</dt><dd>{{default "n/a" $o.Load}}</dd>
+        <dt>{{.T "dash.memory"}}</dt><dd>{{human (u64 $o.MemUsed)}} / {{human (u64 $o.MemTotal)}}</dd>
+        <dt>{{.T "dash.disk"}}</dt><dd>{{human (u64 $o.DiskUsed)}} / {{human (u64 $o.DiskTotal)}}</dd>
+        <dt>{{.T "dash.uptime"}}</dt><dd>{{default "n/a" $o.Uptime}}</dd>
+        <dt>{{.T "dash.ports"}}</dt><dd>{{range $i, $p := $o.Ports}}{{if $i}}, {{end}}{{$p.Protocol}} {{if $p.PortRange}}{{$p.PortRange}}{{else}}{{$p.Port}}{{end}}{{end}}</dd>
+      </dl>
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <h2>{{.T "dash.users"}}</h2>
+    <a class="btn btn-primary btn-sm" href="/users">{{.T "nav.users"}}</a>
+  </div>
+  {{if .Data.Users}}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>{{.T "users.username"}}</th><th>{{.T "common.status"}}</th><th>{{.T "users.traffic_1d"}}</th><th>{{.T "users.traffic_30d"}}</th><th>{{.T "users.last_active"}}</th></tr></thead>
+      <tbody>
+      {{range .Data.Users}}
+        <tr>
+          <td><a class="link" href="/users/{{.User.ID}}">{{.User.Username}}</a>{{if .User.Note}}<small class="muted"> · {{.User.Note}}</small>{{end}}</td>
+          <td>{{if .Active}}<span class="badge badge-ok">{{$.T "common.enabled"}}</span>{{else}}<span class="badge badge-muted">{{$.T "common.disabled"}}</span>{{end}}</td>
+          <td>{{human .Traffic1d}}</td>
+          <td>{{human .Traffic30d}}</td>
+          <td class="muted">{{shortTime .LastActive}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <div class="card-body"><div class="empty">{{.T "users.empty"}}<div><a class="btn btn-primary" href="/users">{{.T "dash.add_user"}}</a></div></div></div>
+  {{end}}
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "dash.recent"}}</h2><a class="btn btn-ghost btn-sm" href="/diagnostics">{{.T "dash.view_logs"}}</a></div>
+  <div class="card-body">
+    {{if .Data.Recent}}
+    <ul class="timeline">
+      {{range .Data.Recent}}
+      <li><span class="timeline-dot"></span><div><b>{{.Action}}</b> {{if .Details}}<span class="muted">{{.Details}}</span>{{end}}<small class="muted">{{shortTime .TS}} · {{.Actor}}</small></div></li>
+      {{end}}
+    </ul>
+    {{else}}<div class="muted">{{.T "dash.no_events"}}</div>{{end}}
+  </div>
+</section>
+{{end}}

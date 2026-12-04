@@ -1,0 +1,336 @@
+package web
+
+import (
+	"context"
+	"crypto/sha256"
+	"embed"
+	"encoding/hex"
+	"fmt"
+	"html/template"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/stbmrg/mieru-panel/internal/config"
+	"github.com/stbmrg/mieru-panel/internal/mita"
+	"github.com/stbmrg/mieru-panel/internal/store"
+)
+
+//go:embed templates/*.html
+var templatesFS embed.FS
+
+//go:embed static
+var staticFS embed.FS
+
+type Server struct {
+	cfg   *config.Config
+	st    *store.Store
+	mita  mita.Runner
+	key   []byte
+	pages map[string]*template.Template
+	jobs  *jobManager
+}
+
+func defaultStr(def, v string) string {
+	if strings.TrimSpace(v) == "" {
+		return def
+	}
+	return v
+}
+
+func divide(a, b int) int {
+	if b == 0 {
+		return 0
+	}
+	return a / b
+}
+
+func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *Server {
+	s := &Server{cfg: cfg, st: st, mita: runner, key: key, jobs: newJobManager()}
+	funcs := template.FuncMap{
+		"human":     mita.HumanBytes,
+		"shortTime": shortTime,
+		"upper":     strings.ToUpper,
+		"lower":     strings.ToLower,
+		"join":      strings.Join,
+		"pct":       percent,
+		"add":       func(a, b int) int { return a + b },
+		"default":   defaultStr,
+		"u64":       func(v uint64) int64 { return int64(v) },
+		"div":       divide,
+		"list":      func(items ...string) []string { return items },
+		"safeURL":   func(s string) template.URL { return template.URL(s) },
+	}
+	s.pages = buildTemplates(funcs, []string{
+		"login", "dashboard", "users", "user", "connections", "server", "diagnostics", "settings", "sub",
+	})
+	s.startBackground()
+	return s
+}
+
+func percent(part, total int64) int {
+	if total <= 0 {
+		return 0
+	}
+	p := int(part * 100 / total)
+	if p < 0 {
+		return 0
+	}
+	if p > 100 {
+		return 100
+	}
+	return p
+}
+
+func shortTime(v string) string {
+	if v == "" || v == "-" {
+		return "—"
+	}
+	for _, layout := range []string{time.RFC3339, "2006-01-02T15:04:05Z07:00", "2006-01-02 15:04:05"} {
+		if t, err := time.Parse(layout, v); err == nil {
+			return t.Local().Format("02.01.2006 15:04")
+		}
+	}
+	if t, err := time.Parse("2006-01-02", v); err == nil {
+		return t.Format("02.01.2006")
+	}
+	return v
+}
+
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+
+	// public
+	mux.Handle("GET /static/", http.FileServer(http.FS(staticFS)))
+	mux.HandleFunc("GET /login", s.handleLoginPage)
+	mux.HandleFunc("POST /login", s.handleLogin)
+	mux.HandleFunc("POST /logout", s.handleLogout)
+	mux.HandleFunc("GET /sub/{token}", s.handleSubscriptionPage)
+	mux.HandleFunc("GET /sub/{token}/{format}", s.handleSubscription)
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
+	mux.HandleFunc("GET /lang/{code}", s.handleLang)
+	mux.HandleFunc("GET /theme/{name}", s.handleTheme)
+
+	// authenticated
+	mux.Handle("GET /{$}", s.auth(http.HandlerFunc(s.handleDashboard)))
+	mux.Handle("GET /users", s.auth(http.HandlerFunc(s.handleUsers)))
+	mux.Handle("POST /users", s.auth(http.HandlerFunc(s.handleUserCreate)))
+	mux.Handle("GET /users/{id}", s.auth(http.HandlerFunc(s.handleUserPage)))
+	mux.Handle("POST /users/{id}", s.auth(http.HandlerFunc(s.handleUserUpdate)))
+	mux.Handle("POST /users/{id}/delete", s.auth(http.HandlerFunc(s.handleUserDelete)))
+	mux.Handle("POST /users/{id}/toggle", s.auth(http.HandlerFunc(s.handleUserToggle)))
+	mux.Handle("POST /users/{id}/rotate", s.auth(http.HandlerFunc(s.handleUserRotate)))
+	mux.Handle("POST /users/{id}/password", s.auth(http.HandlerFunc(s.handleUserPassword)))
+	mux.Handle("GET /connections", s.auth(http.HandlerFunc(s.handleConnections)))
+	mux.Handle("GET /server", s.auth(http.HandlerFunc(s.handleServerPage)))
+	mux.Handle("POST /server", s.auth(http.HandlerFunc(s.handleServerSave)))
+	mux.Handle("GET /diagnostics", s.auth(http.HandlerFunc(s.handleDiagnostics)))
+	mux.Handle("POST /diagnostics/action", s.auth(http.HandlerFunc(s.handleDiagAction)))
+	mux.Handle("POST /diagnostics/install", s.auth(http.HandlerFunc(s.handleInstall)))
+	mux.Handle("GET /settings", s.auth(http.HandlerFunc(s.handleSettings)))
+	mux.Handle("POST /settings", s.auth(http.HandlerFunc(s.handleSettingsSave)))
+	mux.Handle("POST /settings/password", s.auth(http.HandlerFunc(s.handlePasswordChange)))
+	mux.Handle("GET /api/overview", s.auth(http.HandlerFunc(s.handleAPIOverview)))
+	mux.Handle("GET /api/users/{id}/links", s.auth(http.HandlerFunc(s.handleAPILinks)))
+	mux.Handle("GET /api/jobs/{id}", s.auth(http.HandlerFunc(s.handleAPIJob)))
+	mux.Handle("GET /api/traffic", s.auth(http.HandlerFunc(s.handleAPITraffic)))
+
+	return s.securityHeaders(s.loadSession(mux))
+}
+
+func (s *Server) securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'")
+		next.ServeHTTP(w, r)
+	})
+}
+
+type ctxKey int
+
+const (
+	ctxSession ctxKey = iota
+	ctxAdmin
+)
+
+func (s *Server) loadSession(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := r.Cookie("mp_session")
+		if err != nil || c.Value == "" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		sess, err := s.st.SessionByHash(sessionHash(c.Value))
+		if err != nil || sess == nil || sess.ExpiresAt < time.Now().Unix() {
+			next.ServeHTTP(w, r)
+			return
+		}
+		admin, err := s.st.AdminByID(sess.AdminID)
+		if err != nil || admin == nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+		ctx := context.WithValue(r.Context(), ctxSession, sess)
+		ctx = context.WithValue(ctx, ctxAdmin, admin)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+func (s *Server) auth(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if sessionFrom(r) == nil {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		admin := adminFrom(r)
+		if admin != nil && admin.MustChange && r.URL.Path != "/settings" && r.URL.Path != "/settings/password" && r.URL.Path != "/logout" {
+			http.Redirect(w, r, "/settings?force=1", http.StatusSeeOther)
+			return
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			if err := s.checkCSRF(r); err != nil {
+				http.Error(w, T(s.lang(r), "errors.csrf"), http.StatusForbidden)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func sessionHash(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
+}
+
+func (s *Server) checkCSRF(r *http.Request) error {
+	sess := sessionFrom(r)
+	if sess == nil {
+		return fmt.Errorf("no session")
+	}
+	token := r.Header.Get("X-CSRF-Token")
+	if token == "" {
+		token = r.FormValue("csrf")
+	}
+	if token == "" || token != sess.CSRF {
+		return fmt.Errorf("csrf mismatch")
+	}
+	return nil
+}
+
+func (s *Server) clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+func (s *Server) lang(r *http.Request) string {
+	if c, err := r.Cookie("mp_lang"); err == nil {
+		if c.Value == "ru" || c.Value == "en" {
+			return c.Value
+		}
+	}
+	if v, ok, _ := s.st.GetSetting("panel_lang"); ok && v == "en" {
+		return "en"
+	}
+	return "ru"
+}
+
+func (s *Server) theme(r *http.Request) string {
+	if c, err := r.Cookie("mp_theme"); err == nil {
+		if c.Value == "light" || c.Value == "dark" {
+			return c.Value
+		}
+	}
+	if v, ok, _ := s.st.GetSetting("panel_theme"); ok && v == "light" {
+		return "light"
+	}
+	return "dark"
+}
+
+func (s *Server) setting(key, def string) string {
+	if v, ok, err := s.st.GetSetting(key); err == nil && ok && strings.TrimSpace(v) != "" {
+		return v
+	}
+	return def
+}
+
+func (s *Server) publicHost(r *http.Request) string {
+	if v := s.setting("public_host", ""); v != "" {
+		return v
+	}
+	if ip := detectPublicIP(); ip != "" {
+		return ip
+	}
+	host := r.Host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	return host
+}
+
+func detectPublicIP() string {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return ""
+	}
+	for _, a := range addrs {
+		ipNet, ok := a.(*net.IPNet)
+		if !ok || ipNet.IP.IsLoopback() || !ipNet.IP.IsGlobalUnicast() {
+			continue
+		}
+		if v4 := ipNet.IP.To4(); v4 != nil {
+			return v4.String()
+		}
+	}
+	return ""
+}
+
+func (s *Server) baseURL(r *http.Request) string {
+	if v := s.setting("panel_base_url", ""); v != "" {
+		return strings.TrimRight(v, "/")
+	}
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+	if r.Header.Get("X-Forwarded-Proto") == "https" {
+		scheme = "https"
+	}
+	return scheme + "://" + r.Host
+}
+
+func (s *Server) flash(r *http.Request) (msg, errMsg string) {
+	if m := r.URL.Query().Get("m"); m != "" {
+		msg = T(s.lang(r), m)
+	}
+	if e := r.URL.Query().Get("e"); e != "" {
+		errMsg = T(s.lang(r), e)
+	}
+	return
+}
+
+func parseIntDefault(v string, def int) int {
+	n, err := strconv.Atoi(strings.TrimSpace(v))
+	if err != nil {
+		return def
+	}
+	return n
+}
+
+func sessionFrom(r *http.Request) *store.Session {
+	v, _ := r.Context().Value(ctxSession).(*store.Session)
+	return v
+}
+
+func adminFrom(r *http.Request) *store.Admin {
+	v, _ := r.Context().Value(ctxAdmin).(*store.Admin)
+	return v
+}

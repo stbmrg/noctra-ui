@@ -1,0 +1,169 @@
+{{define "content"}}
+{{$c := .Data.Config}}
+<div class="page-head">
+  <div class="page-title"><h2>{{.T "server.title"}}</h2></div>
+  <span class="badge badge-muted">{{.T "server.subtitle"}}</span>
+</div>
+
+{{if .Data.Errors}}
+<div class="flash flash-err"><div><b>{{.T "server.validation"}}</b><ul class="err-list">{{range .Data.Errors}}<li>{{.}}</li>{{end}}</ul></div></div>
+{{end}}
+
+<form method="post" action="/server" class="stack">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "server.ports"}}</h2><button class="btn btn-ghost btn-sm" type="button" data-add-port>{{.T "server.add_port"}}</button></div>
+  <div class="card-body stack">
+    <p class="hint">{{.T "server.ports_help"}}</p>
+    <div id="ports">
+      {{range $c.PortBindings}}
+      <div class="port-row">
+        <select class="select" name="pb_protocol">
+          <option value="TCP" {{if eq .Protocol "TCP"}}selected{{end}}>TCP</option>
+          <option value="UDP" {{if eq .Protocol "UDP"}}selected{{end}}>UDP</option>
+        </select>
+        <input class="input mono" name="pb_value" value="{{if .PortRange}}{{.PortRange}}{{else}}{{.Port}}{{end}}" placeholder="{{$.T "server.port_ph"}}" required>
+        <button class="btn btn-ghost btn-sm" type="button" data-remove-port>✕</button>
+      </div>
+      {{end}}
+    </div>
+    <div class="banner banner-warn">{{template "i-alert"}} {{.T "server.warning_firewall"}}</div>
+  </div>
+</section>
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-head"><h2>{{.T "server.advanced"}}</h2></div>
+    <div class="card-body stack">
+      <label class="field"><span>{{.T "server.listen_ip"}}</span>
+        <input class="input mono" name="listen_ip" value="{{$c.ListenIPAddress}}" placeholder="0.0.0.0">
+        <small class="hint">{{.T "server.listen_ip_help"}}</small>
+      </label>
+      <label class="field"><span>{{.T "server.mtu"}}</span>
+        <input class="input" type="number" min="1280" max="1400" name="mtu" value="{{$c.MTU}}">
+        <small class="hint">{{.T "server.mtu_help"}}</small>
+      </label>
+      <label class="field"><span>{{.T "server.logging"}}</span>
+        <select class="select" name="logging">
+          {{range $lvl := list "FATAL" "ERROR" "WARN" "INFO" "DEBUG" "TRACE"}}
+          <option value="{{$lvl}}" {{if eq $c.LoggingLevel $lvl}}selected{{end}}>{{$lvl}}</option>
+          {{end}}
+        </select>
+      </label>
+      <label class="switch-row"><input type="checkbox" name="user_hint" {{if and $c.AdvancedSettings $c.AdvancedSettings.UserHintIsMandatory}}checked{{end}}>
+        <span><b>{{.T "server.user_hint"}}</b><small>{{.T "server.user_hint_help"}}</small></span>
+      </label>
+      <div class="grid grid-2 compact">
+        <label class="field"><span>{{.T "server.metrics_interval"}}</span>
+          <input class="input mono" name="metrics_interval" value="{{if $c.AdvancedSettings}}{{$c.AdvancedSettings.MetricsLoggingInterval}}{{end}}" placeholder="10m">
+        </label>
+        <label class="field"><span>{{.T "server.tcp_idle"}}</span>
+          <input class="input mono" name="tcp_idle" value="{{if $c.AdvancedSettings}}{{$c.AdvancedSettings.TCPIdleTimeout}}{{end}}" placeholder="15m">
+          <small class="hint">{{.T "server.tcp_idle_help"}}</small>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>{{.T "server.dns"}}</h2></div>
+    <div class="card-body stack">
+      <label class="field"><span>{{.T "server.dns_policy"}}</span>
+        <select class="select" name="dns_policy">
+          {{$policy := "PREFER_IPv4"}}{{if $c.DNS}}{{$policy = $c.DNS.DualStack}}{{end}}
+          {{range $p := list "USE_FIRST_IP" "PREFER_IPv4" "PREFER_IPv6" "ONLY_IPv4" "ONLY_IPv6"}}
+          <option value="{{$p}}" {{if eq $policy $p}}selected{{end}}>{{$p}}</option>
+          {{end}}
+        </select>
+        <small class="hint">{{.T "server.dns_help"}}</small>
+      </label>
+      <label class="field"><span>{{.T "server.hosts"}}</span>
+        <textarea class="input mono" name="hosts" rows="5" placeholder="example.com=93.184.216.34">{{.Data.HostsText}}</textarea>
+        <small class="hint">{{.T "server.hosts_help"}}</small>
+      </label>
+    </div>
+  </section>
+</div>
+
+{{$tp := $c.TrafficPattern}}
+<section class="card">
+  <div class="card-head"><h2>{{.T "server.traffic_pattern"}}</h2><span class="badge badge-muted">{{default "off" .Data.Preset}}</span></div>
+  <div class="card-body stack">
+    <p class="hint">{{.T "server.preset_help"}}</p>
+    <div class="segmented" data-tp-preset>
+      <button type="button" data-preset="off" class="{{if eq .Data.Preset "off"}}active{{end}}">{{.T "server.preset_off"}}</button>
+      <button type="button" data-preset="light" class="{{if eq .Data.Preset "light"}}active{{end}}">{{.T "server.preset_light"}}</button>
+      <button type="button" data-preset="medium" class="{{if eq .Data.Preset "medium"}}active{{end}}">{{.T "server.preset_medium"}}</button>
+      <button type="button" data-preset="strong" class="{{if eq .Data.Preset "strong"}}active{{end}}">{{.T "server.preset_strong"}}</button>
+    </div>
+    <input type="hidden" name="preset" value="{{default "light" .Data.Preset}}" data-preset-input>
+    <label class="switch-row"><input type="checkbox" name="tp_enable" data-tp-enable {{if $tp}}checked{{end}}>
+      <span><b>{{.T "server.traffic_pattern"}}</b><small>{{.T "server.preset_help"}}</small></span>
+    </label>
+    <details class="details" {{if $tp}}open{{end}}>
+      <summary>{{.T "server.tp_advanced"}}</summary>
+      <div class="grid grid-3 compact">
+        <label class="field"><span>{{.T "server.tp_seed"}}</span>
+          <input class="input" type="number" name="tp_seed" value="{{if $tp}}{{$tp.Seed}}{{else}}0{{end}}">
+        </label>
+        <label class="switch-row"><input type="checkbox" name="tp_frag_enable" {{if and $tp $tp.TCPFragment}}checked{{end}}><span><b>{{.T "server.tp_fragment"}}</b></span></label>
+        <label class="field"><span>max sleep, ms</span>
+          <input class="input" type="number" min="0" max="100" name="tp_frag_ms" value="{{if and $tp $tp.TCPFragment}}{{$tp.TCPFragment.MaxSleepMs}}{{else}}10{{end}}">
+        </label>
+      </div>
+      <div class="grid grid-3 compact">
+        <label class="field"><span>{{.T "server.tp_nonce"}}</span>
+          {{$nonce := "NONCE_TYPE_RANDOM"}}{{if and $tp $tp.Nonce}}{{$nonce = $tp.Nonce.Type}}{{end}}
+          <select class="select" name="tp_nonce">
+            {{range $n := list "NONCE_TYPE_RANDOM" "NONCE_TYPE_PRINTABLE" "NONCE_TYPE_PRINTABLE_SUBSET" "NONCE_TYPE_FIXED"}}
+            <option value="{{$n}}" {{if eq $nonce $n}}selected{{end}}>{{$n}}</option>
+            {{end}}
+          </select>
+        </label>
+        <label class="field"><span>padding middle</span>
+          <input class="input" type="number" min="0" max="255" name="tp_padding_mid" value="{{if and $tp $tp.Padding}}{{$tp.Padding.MaxMiddlePaddingLen}}{{else}}0{{end}}">
+        </label>
+        <label class="field"><span>padding end</span>
+          <input class="input" type="number" min="0" max="255" name="tp_padding_end" value="{{if and $tp $tp.Padding}}{{$tp.Padding.MaxEndPaddingLen}}{{else}}0{{end}}">
+        </label>
+      </div>
+      <div class="grid grid-2 compact">
+        <label class="field"><span>{{.T "server.tp_hex"}}</span>
+          <input class="input mono" name="tp_custom_hex" value="{{if and $tp $tp.Nonce}}{{join $tp.Nonce.CustomHexStrings ","}}{{end}}" placeholder="00010203,04050607">
+        </label>
+        <label class="field"><span>{{.T "server.tp_low_entropy"}}</span>
+          {{$le := "LOW_ENTROPY_MODE_OFF"}}{{if and $tp $tp.LowEntropy}}{{$le = $tp.LowEntropy.Mode}}{{end}}
+          <select class="select" name="tp_low_entropy">
+            {{range $m := list "LOW_ENTROPY_MODE_OFF" "LOW_ENTROPY_MODE_32" "LOW_ENTROPY_MODE_40" "LOW_ENTROPY_MODE_48" "LOW_ENTROPY_MODE_56"}}
+            <option value="{{$m}}" {{if eq $le $m}}selected{{end}}>{{$m}}</option>
+            {{end}}
+          </select>
+        </label>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "server.egress"}}</h2><span class="badge badge-muted">{{.T "ui.optional"}}</span></div>
+  <div class="card-body stack">
+    <p class="hint">{{.T "server.egress_help"}}</p>
+    <textarea class="input mono" name="egress_json" rows="6" placeholder="{{.T "server.egress_ph"}}">{{.Data.EgressJSON}}</textarea>
+  </div>
+</section>
+
+<div class="banner banner-info">{{template "i-info"}} <div><b>{{.T "server.recommended"}}</b><br>{{.T "server.recommended_text"}}</div></div>
+
+<div class="actions form-actions">
+  <button class="btn btn-primary" type="submit">{{.T "server.apply"}}</button>
+</div>
+</form>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "server.effective"}}</h2></div>
+  <div class="card-body">
+    {{if .Data.Effective}}<pre class="code">{{.Data.Effective}}</pre>{{else}}<div class="muted">{{.T "errors.mita_missing"}}</div>{{end}}
+  </div>
+</section>
+{{end}}
