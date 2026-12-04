@@ -2,7 +2,7 @@
 # Noctra UI uninstaller. Data is kept unless --purge is given.
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
 #   sudo bash uninstall.sh [--purge] [--remove-mita]
 set -euo pipefail
 
