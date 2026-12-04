@@ -30,7 +30,7 @@ domain inside a mieru profile.
 
 1. Add the subscription URL from the user page (`/sub/<token>/hiddify`), or copy the Hiddify link
    and use **Profiles → Add profile → From clipboard**.
-2. Update the profile; a mieru outbound named `<user> · mieru` appears.
+2. Update the profile; two mieru outbounds appear — `<user> · mieru TCP` and `<user> · mieru UDP`.
 3. Connect and check the latency/health indicator.
 
 Hiddify receives a sing-box JSON with:

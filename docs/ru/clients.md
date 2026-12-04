@@ -30,7 +30,7 @@ mieru://USER:PASSWORD@HOST/?handshake-mode=HANDSHAKE_NO_WAIT&mtu=1400&multiplexi
 
 1. Добавьте URL подписки со страницы пользователя (`/sub/<token>/hiddify`) или скопируйте
    Hiddify-ссылку и используйте **Профили → Добавить профиль → Из буфера обмена**.
-2. Обновите профиль — появится mieru outbound с именем `<user> · mieru`.
+2. Обновите профиль — появятся два mieru outbound: `<user> · mieru TCP` и `<user> · mieru UDP`.
 3. Подключитесь и проверьте задержку/health.
 
 Hiddify получает sing-box JSON:
