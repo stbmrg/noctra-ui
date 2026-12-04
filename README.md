@@ -98,6 +98,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/un
 ```
 
 Without options the service and binary are removed; `/etc/noctra-ui` and mita stay.
+Full guide: [Uninstall](docs/en/uninstall.md).
 
 ## Compatibility
 
@@ -117,6 +118,7 @@ domains inside a mieru profile.
 |---|---|
 | [Documentation index](docs/en/index.md) | [Оглавление документации](docs/ru/index.md) |
 | [Installation](docs/en/installation.md) | [Установка](docs/ru/installation.md) |
+| [Uninstall](docs/en/uninstall.md) | [Удаление](docs/ru/uninstall.md) |
 | [Server and users](docs/en/configuration.md) | [Сервер и пользователи](docs/ru/configuration.md) |
 | [Clients](docs/en/clients.md) | [Клиенты](docs/ru/clients.md) |
 | [Subscriptions](docs/en/subscriptions.md) | [Подписки](docs/ru/subscriptions.md) |
