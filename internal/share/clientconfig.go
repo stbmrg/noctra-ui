@@ -2,6 +2,7 @@ package share
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 
 	"github.com/stbmrg/noctra-ui/internal/mita"
@@ -65,45 +66,48 @@ func (p Profile) ClientJSON() ([]byte, error) {
 	return json.MarshalIndent(cfg, "", "  ")
 }
 
-// SingBoxJSON renders a Hiddify-compatible subscription payload. Hiddify builds
-// its own TUN, DNS and routing around the imported outbounds, so only the mieru
-// outbound is returned here. A full sing-box config can conflict with the
-// network extension on iOS.
+// SingBoxJSON renders a Hiddify Manager-compatible subscription payload.
+// Hiddify builds its own TUN, DNS and routing around imported outbounds, so
+// only mieru outbounds are returned here. TCP and UDP are separate outbounds:
+// Hiddify Manager exposes them as separate proxies too, and a single outbound
+// with both transports is handled poorly by the iOS network extension.
 func (p Profile) SingBoxJSON() ([]byte, error) {
-	// Prefer TCP for Hiddify. Its iOS network extension has been observed to
-	// crash with a mieru UDP underlay; UDP remains available to other clients
-	// through the panel's port bindings.
-	ports := p.Ports
-	tcp := make([]mita.PortBinding, 0, len(ports))
-	for _, b := range ports {
-		if strings.EqualFold(b.Protocol, "TCP") {
-			tcp = append(tcp, b)
-		}
-	}
-	if len(tcp) > 0 {
-		ports = tcp
-	}
-	bindings := make([]map[string]any, 0, len(ports))
-	for _, b := range ports {
-		bindings = append(bindings, map[string]any{
-			"protocol":  b.Protocol,
+	tcpBindings := make([]map[string]any, 0, len(p.Ports))
+	udpBindings := make([]map[string]any, 0, len(p.Ports))
+	for _, b := range p.Ports {
+		binding := map[string]any{
+			"protocol":  strings.ToUpper(b.Protocol),
 			"port":      b.Port,
 			"portRange": b.PortRange,
-		})
+		}
+		switch strings.ToUpper(b.Protocol) {
+		case "TCP":
+			tcpBindings = append(tcpBindings, binding)
+		case "UDP":
+			udpBindings = append(udpBindings, binding)
+		}
 	}
-	tag := p.Username + " · mieru"
-	mieru := map[string]any{
-		"type":           "mieru",
-		"tag":            tag,
-		"server":         p.Host,
-		"username":       p.Username,
-		"password":       p.Password,
-		"multiplexing":   p.multiplexing(),
-		"handshake_mode": p.handshake(),
-		"portBindings":   bindings,
+	makeOutbound := func(transport string, bindings []map[string]any) map[string]any {
+		return map[string]any{
+			"type":           "mieru",
+			"tag":            fmt.Sprintf("%s · mieru %s", p.Username, transport),
+			"server":         p.Host,
+			"username":       p.Username,
+			"password":       p.Password,
+			"multiplexing":   p.multiplexing(),
+			"handshake_mode": p.handshake(),
+			"portBindings":   bindings,
+		}
+	}
+	outbounds := make([]any, 0, 2)
+	if len(tcpBindings) > 0 {
+		outbounds = append(outbounds, makeOutbound("TCP", tcpBindings))
+	}
+	if len(udpBindings) > 0 {
+		outbounds = append(outbounds, makeOutbound("UDP", udpBindings))
 	}
 	cfg := map[string]any{
-		"outbounds": []any{mieru},
+		"outbounds": outbounds,
 	}
 	return json.MarshalIndent(cfg, "", "  ")
 }

@@ -78,20 +78,36 @@ func TestSingBoxJSON(t *testing.T) {
 	if err := json.Unmarshal(b, &cfg); err != nil {
 		t.Fatal(err)
 	}
-	if len(cfg.Outbounds) != 1 {
-		t.Fatalf("expected one outbound for Hiddify, got %d: %s", len(cfg.Outbounds), string(b))
+	if len(cfg.Outbounds) != 2 {
+		t.Fatalf("expected separate TCP and UDP outbounds, got %d: %s", len(cfg.Outbounds), string(b))
 	}
-	o := cfg.Outbounds[0]
-	if o["type"] != "mieru" || o["username"] != "alice" || o["handshake_mode"] != "HANDSHAKE_NO_WAIT" {
-		t.Fatalf("bad mieru outbound: %#v", o)
-	}
-	bindings, ok := o["portBindings"].([]any)
-	if !ok || len(bindings) != 1 {
-		t.Fatalf("bad portBindings: %#v", o["portBindings"])
-	}
-	binding := bindings[0].(map[string]any)
-	if binding["protocol"] != "TCP" || binding["port"] != float64(42242) {
-		t.Fatalf("Hiddify should use TCP only, got %#v", binding)
+	seen := map[string]bool{}
+	for _, o := range cfg.Outbounds {
+		if o["type"] != "mieru" || o["username"] != "alice" || o["handshake_mode"] != "HANDSHAKE_NO_WAIT" {
+			t.Fatalf("bad mieru outbound: %#v", o)
+		}
+		tag, _ := o["tag"].(string)
+		if tag == "" || seen[tag] {
+			t.Fatalf("outbound tags must be unique: %#v", cfg.Outbounds)
+		}
+		seen[tag] = true
+		bindings, ok := o["portBindings"].([]any)
+		if !ok || len(bindings) != 1 {
+			t.Fatalf("bad portBindings: %#v", o["portBindings"])
+		}
+		binding := bindings[0].(map[string]any)
+		transport := binding["protocol"]
+		if transport == "TCP" {
+			if binding["port"] != float64(42242) || binding["portRange"] != "" {
+				t.Fatalf("bad TCP binding: %#v", binding)
+			}
+		} else if transport == "UDP" {
+			if binding["port"] != float64(0) || binding["portRange"] != "20200-20210" {
+				t.Fatalf("bad UDP binding: %#v", binding)
+			}
+		} else {
+			t.Fatalf("unexpected transport: %#v", binding)
+		}
 	}
 	var root map[string]json.RawMessage
 	if err := json.Unmarshal(b, &root); err != nil {
