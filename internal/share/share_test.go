@@ -78,21 +78,25 @@ func TestSingBoxJSON(t *testing.T) {
 	if err := json.Unmarshal(b, &cfg); err != nil {
 		t.Fatal(err)
 	}
-	var found bool
-	for _, o := range cfg.Outbounds {
-		if o["type"] == "mieru" {
-			found = true
-			if o["username"] != "alice" || o["handshake_mode"] != "HANDSHAKE_NO_WAIT" {
-				t.Fatalf("bad mieru outbound: %#v", o)
-			}
-			bindings, ok := o["portBindings"].([]any)
-			if !ok || len(bindings) != 2 {
-				t.Fatalf("bad portBindings: %#v", o["portBindings"])
-			}
-		}
+	if len(cfg.Outbounds) != 1 {
+		t.Fatalf("expected one outbound for Hiddify, got %d: %s", len(cfg.Outbounds), string(b))
 	}
-	if !found {
-		t.Fatal("no mieru outbound in sing-box config")
+	o := cfg.Outbounds[0]
+	if o["type"] != "mieru" || o["username"] != "alice" || o["handshake_mode"] != "HANDSHAKE_NO_WAIT" {
+		t.Fatalf("bad mieru outbound: %#v", o)
+	}
+	bindings, ok := o["portBindings"].([]any)
+	if !ok || len(bindings) != 2 {
+		t.Fatalf("bad portBindings: %#v", o["portBindings"])
+	}
+	var root map[string]json.RawMessage
+	if err := json.Unmarshal(b, &root); err != nil {
+		t.Fatal(err)
+	}
+	for _, forbidden := range []string{"inbounds", "dns", "route", "experimental"} {
+		if _, exists := root[forbidden]; exists {
+			t.Fatalf("Hiddify payload must not contain %q: %s", forbidden, string(b))
+		}
 	}
 }
 
