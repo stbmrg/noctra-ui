@@ -170,18 +170,26 @@ Update mita from **Diagnostics → Install mita** (latest version by default).
 
 ## Uninstall
 
+One command — removes the service and binary, keeps data and mita:
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
 ```
 
-Options:
+Full cleanup — panel data and mita as well:
 
 ```bash
-# delete data as well
-curl -fsSL .../uninstall.sh | sudo bash -s -- --purge
-# also remove mita and /etc/mita
-curl -fsSL .../uninstall.sh | sudo bash -s -- --purge --remove-mita
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash -s -- --all
 ```
+
+| Option | Effect |
+|---|---|
+| `--purge` | delete `/etc/noctra-ui` (database, secret key, credentials) |
+| `--remove-mita` | remove mita, `/etc/mita`, `/var/lib/mita` |
+| `--all` | same as `--purge --remove-mita` |
+| `--keep-data` | keep `/etc/noctra-ui` (default) |
+
+`--yes` is accepted for automation; the script never prompts.
 
 ## Verify the installation
 

@@ -1,48 +1,116 @@
 #!/usr/bin/env bash
-# Noctra UI uninstaller. Data is kept unless --purge is given.
+# Noctra UI uninstaller.
 #
-# Usage:
+# Remove the panel (keep data and mita):
 #   curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
-#   sudo bash uninstall.sh [--purge] [--remove-mita]
+#
+# Full cleanup (panel + /etc/noctra-ui + mita):
+#   curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash -s -- --all
 set -euo pipefail
 
 PURGE="no"
 REMOVE_MITA="no"
+
+usage() {
+  cat <<EOF
+Noctra UI uninstaller
+
+Usage:
+  curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
+  sudo bash uninstall.sh [options]
+
+Options:
+  --purge         also delete /etc/noctra-ui (database, secret key, credentials)
+  --remove-mita   also remove the mita package, /etc/mita and /var/lib/mita
+  --all           same as --purge --remove-mita
+  --keep-data     keep /etc/noctra-ui (default)
+  --yes           do not ask for confirmation (kept for script compatibility)
+  -h, --help      show this help
+
+Without options the panel service and binary are removed, but /etc/noctra-ui and mita stay.
+EOF
+}
+
 for arg in "$@"; do
   case "$arg" in
     --purge) PURGE="yes" ;;
     --remove-mita) REMOVE_MITA="yes" ;;
-    -h|--help)
-      echo "Usage: sudo bash uninstall.sh [--purge] [--remove-mita]"
-      echo "  --purge        also delete /etc/noctra-ui (database, secrets, credentials)"
-      echo "  --remove-mita  also remove the mita package and /etc/mita"
-      exit 0 ;;
-    *) echo "unknown option: $arg" >&2; exit 1 ;;
+    --all) PURGE="yes"; REMOVE_MITA="yes" ;;
+    --keep-data) PURGE="no" ;;
+    --yes) : ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "unknown option: $arg (use --help)" >&2; exit 1 ;;
   esac
 done
 
-[[ "${EUID}" -eq 0 ]] || { echo "run as root" >&2; exit 1; }
+if [[ "${EUID}" -ne 0 ]]; then
+  echo "run as root:" >&2
+  echo "  curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash" >&2
+  exit 1
+fi
 
+log() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
+
+# ---------- panel ----------
+log "Stopping Noctra UI"
 systemctl stop noctra-ui 2>/dev/null || true
 systemctl disable noctra-ui 2>/dev/null || true
+systemctl reset-failed noctra-ui 2>/dev/null || true
+
 rm -f /etc/systemd/system/noctra-ui.service
+rm -f /etc/systemd/system/multi-user.target.wants/noctra-ui.service
 systemctl daemon-reload
-rm -f /usr/local/bin/noctra-ui
+
+rm -f /usr/local/bin/noctra-ui /usr/local/bin/noctra-ui.bak
+log "Removed the Noctra UI service and binary"
 
 if [[ "$PURGE" == "yes" ]]; then
   rm -rf /etc/noctra-ui
-  echo "Removed /etc/noctra-ui (database, secrets, credentials)"
+  log "Removed /etc/noctra-ui (database, secret key, credentials)"
+else
+  log "Data kept in /etc/noctra-ui (use --purge or --all to delete it)"
 fi
 
+# ---------- mita ----------
 if [[ "$REMOVE_MITA" == "yes" ]]; then
+  log "Stopping mita"
   systemctl stop mita 2>/dev/null || true
+  systemctl disable mita 2>/dev/null || true
+  systemctl reset-failed mita 2>/dev/null || true
+  rm -f /etc/systemd/system/multi-user.target.wants/mita.service
+
   if command -v dpkg >/dev/null 2>&1; then
-    apt-get remove -y mita 2>/dev/null || dpkg -r mita 2>/dev/null || true
+    if dpkg-query -W -f='${Status}' mita 2>/dev/null | grep -q "install ok installed"; then
+      log "Purging the mita package"
+      DEBIAN_FRONTEND=noninteractive dpkg --purge mita >/dev/null 2>&1 \
+        || apt-get purge -y mita >/dev/null 2>&1 \
+        || true
+    fi
   elif command -v rpm >/dev/null 2>&1; then
-    rpm -e mita 2>/dev/null || true
+    log "Removing the mita package"
+    rpm -e mita >/dev/null 2>&1 || true
   fi
-  rm -rf /etc/mita /var/lib/mita
-  echo "Removed mita and its configuration"
+
+  rm -rf /etc/mita /var/lib/mita /var/run/mita
+  systemctl daemon-reload
+
+  if getent passwd mita >/dev/null 2>&1; then
+    userdel mita >/dev/null 2>&1 || true
+  fi
+  if getent group mita >/dev/null 2>&1; then
+    groupdel mita >/dev/null 2>&1 || true
+  fi
+
+  log "Removed mita, its configuration and metrics"
 fi
 
-echo "Noctra UI uninstalled."
+# ---------- summary ----------
+echo
+log "Noctra UI uninstalled"
+if [[ "$PURGE" != "yes" ]]; then
+  echo "  Panel data kept:  /etc/noctra-ui"
+  echo "  Delete it later:  sudo rm -rf /etc/noctra-ui"
+fi
+if [[ "$REMOVE_MITA" != "yes" ]]; then
+  echo "  mita kept. Remove it: re-run with --remove-mita or --all"
+fi
