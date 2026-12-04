@@ -191,6 +191,8 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/un
 
 `--yes` is accepted for automation; the script never prompts.
 
+Full guide: [Uninstall](uninstall.md).
+
 ## Verify the installation
 
 ```bash
