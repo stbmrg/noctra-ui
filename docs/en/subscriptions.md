@@ -9,7 +9,7 @@ formats so that Hiddify, Clash-family clients and the official mieru client can 
 
 | URL | Content type | Purpose |
 |---|---|---|
-| `/sub/<token>` | HTML | subscription landing page with QR and format buttons |
+| `/sub/<token>` | HTML | subscription landing page with two QR codes; redirects known clients to `/hiddify` or `/clash` |
 | `/sub/<token>/hiddify` | `application/json` | sing-box JSON with a mieru outbound (Hiddify) |
 | `/sub/<token>/clash` | `text/yaml` | mihomo / Clash Meta YAML (`type: mieru`) |
 | `/sub/<token>/json` | `application/json` | official mieru `client.json` |
@@ -68,7 +68,9 @@ curl -fsS https://panel.example.com/sub/TOKEN/json -o client.json
 - Official mieru — `mieru://`, `mierus://` or `/json`.
 
 Some clients auto-detect the format from the URL; if yours does not, use the explicit endpoint.
-The generic `/sub/<token>` is an HTML page for humans, not a machine-readable subscription.
+`/sub/<token>` is a human-facing HTML page. If the User-Agent looks like Hiddify/sing-box or a
+Clash-family client, the panel redirects to `/hiddify` or `/clash`. Prefer explicit endpoints,
+because User-Agent detection is best-effort.
 
 ## Security
 

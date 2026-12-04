@@ -15,7 +15,7 @@
 | `client.json` | `/sub/<token>/json` | конфиг официального клиента mieru |
 | sing-box JSON | `/sub/<token>/hiddify` | подписка **Hiddify** |
 | mihomo YAML | `/sub/<token>/clash` | Karing, ClashMi, Clash Verge Rev, Shadowrocket, ClashMetaForAndroid, husi |
-| URL подписки | `/sub/<token>` | любой клиент с подписками (формат по URL) |
+| URL подписки | `/sub/<token>` | браузеры; Hiddify/Clash user agent перенаправляется на `/hiddify` или `/clash` |
 
 Hiddify-ссылка повторяет формат Hiddify Manager:
 

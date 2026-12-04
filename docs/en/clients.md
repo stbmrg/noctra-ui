@@ -15,7 +15,7 @@ Use the format that matches your client.
 | `client.json` | `/sub/<token>/json` | official mieru client config |
 | sing-box JSON | `/sub/<token>/hiddify` | **Hiddify** subscription |
 | mihomo YAML | `/sub/<token>/clash` | Karing, ClashMi, Clash Verge Rev, Shadowrocket, ClashMetaForAndroid, husi |
-| Subscription URL | `/sub/<token>` | any client that supports subscriptions (auto format) |
+| Subscription URL | `/sub/<token>` | browsers; Hiddify/Clash user agents redirect to `/hiddify` or `/clash` |
 
 The Hiddify link follows the format produced by Hiddify Manager:
 
