@@ -84,7 +84,7 @@ Test the restore procedure on a spare machine — a backup is only useful if it 
 restarts the service:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
 ```
 
 **mita** — **Diagnostics → Install mita** (latest by default) or install the official package manually.

@@ -34,7 +34,7 @@ Browser → Noctra UI → mita daemon (TCP/UDP) → Internet
 1. Install the panel (and optionally mita) as root:
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
+   curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
      | sudo bash -s -- --with-mita
    ```
 

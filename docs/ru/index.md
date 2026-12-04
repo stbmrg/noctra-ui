@@ -34,7 +34,7 @@ Noctra UI — веб-панель управления прокси-сервер
 1. Установите панель (и при желании mita) от root:
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
+   curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
      | sudo bash -s -- --with-mita
    ```
 

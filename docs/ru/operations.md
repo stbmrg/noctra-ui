@@ -86,7 +86,7 @@ mita describe config > /root/mita-config-$(date +%F).json
 и перезапускает службу:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
 ```
 
 **mita** — **Диагностика → Установить mita** (по умолчанию последняя версия) или официальный пакет

@@ -18,26 +18,26 @@ RHEL-совместимые 9+ на amd64/arm64. Скрипт ставит ст�
 Рекомендуемый способ, работает из-под пользователя с sudo:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
 ```
 
 Без интерактивных вопросов, с параметрами:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
   | sudo bash -s -- --port 2096 --with-mita
 ```
 
 Если вы уже root:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh)
 ```
 
 Скрипт можно сначала скачать и прочитать:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh -o /tmp/noctra-install.sh
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh -o /tmp/noctra-install.sh
 less /tmp/noctra-install.sh
 sudo bash /tmp/noctra-install.sh --with-mita
 ```
@@ -51,7 +51,7 @@ sudo bash /tmp/noctra-install.sh --with-mita
 | `--tls-cert PATH` / `--tls-key PATH` | — | отдавать панель по HTTPS напрямую |
 | `--panel-url URL` | — | публичный базовый URL для ссылок подписок |
 | `--version V` | `0.1.0` | версия панели для загрузки |
-| `--ref REF` | `main` | git-ref (ветка, тег, коммит) для загрузки |
+| `--ref REF` | `refs/heads/main` | git-ref (ветка, тег, коммит) для загрузки |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | репозиторий загрузки (для форков) |
 | `--binary PATH` | — | установить локальный бинарник без загрузки |
 | `--dry-run` | выкл | скачать и проверить архив, затем выйти без установки |
@@ -128,7 +128,7 @@ ss -ulpn | grep 20200
 Прямой TLS:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
   | sudo bash -s -- --tls-cert /etc/ssl/panel.crt --tls-key /etc/ssl/panel.key \
       --panel-url https://panel.example.com
 ```
@@ -136,7 +136,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
 Reverse proxy (рекомендуется): слушайте loopback и завершайте TLS в Caddy/nginx.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
   | sudo bash -s -- --listen 127.0.0.1 --panel-url https://panel.example.com
 ```
 
@@ -162,7 +162,7 @@ Caddy/nginx должны передавать `X-Forwarded-Proto: https` — п�
 и перезапустит панель:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
 ```
 
 mita обновляется через **Диагностика → Установить mita** (по умолчанию последняя версия).
@@ -170,7 +170,7 @@ mita обновляется через **Диагностика → Устано
 ## Удаление
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
 ```
 
 Параметры:
