@@ -69,6 +69,7 @@ installs the official `mita` package and enables its service.
 | `--with-mita [--mita-version V]` | install the mieru server (`mita`) |
 | `--version V`, `--ref REF` | panel version / git ref to download |
 | `--binary PATH` | install a local binary (offline) |
+| `--dry-run` | download and verify the archive, then exit without installing |
 | `--no-start`, `--force` | do not start the service / skip OS check |
 
 After installation:

@@ -69,6 +69,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/instal
 | `--with-mita [--mita-version V]` | установить сервер mieru (`mita`) |
 | `--version V`, `--ref REF` | версия панели / git-ref для загрузки |
 | `--binary PATH` | установить локальный бинарник (offline) |
+| `--dry-run` | скачать и проверить архив, затем выйти без установки |
 | `--no-start`, `--force` | не запускать службу / пропустить проверку ОС |
 
 После установки:
