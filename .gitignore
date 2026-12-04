@@ -7,3 +7,5 @@ data/
 initial_admin.txt
 secret.key
 .DS_Store
+
+.deploy/
