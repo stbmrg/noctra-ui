@@ -1,0 +1,85 @@
+# Subscriptions
+
+[Русский](../ru/subscriptions.md) · **English**
+
+Each user has a secret subscription token. The panel exposes the same configuration through several
+formats so that Hiddify, Clash-family clients and the official mieru client can use one URL.
+
+## Endpoints
+
+| URL | Content type | Purpose |
+|---|---|---|
+| `/sub/<token>` | HTML | subscription landing page with QR and format buttons |
+| `/sub/<token>/hiddify` | `application/json` | sing-box JSON with a mieru outbound (Hiddify) |
+| `/sub/<token>/clash` | `text/yaml` | mihomo / Clash Meta YAML (`type: mieru`) |
+| `/sub/<token>/json` | `application/json` | official mieru `client.json` |
+| `/sub/<token>/links` | `text/plain` | one Hiddify link and one `mierus://` link, newline separated |
+
+The base URL comes from **Settings → Panel base URL** (or `--panel-url` during installation). If it is
+empty, the panel uses the current request host.
+
+## Headers
+
+Every subscription response includes:
+
+```
+Subscription-Userinfo: upload=0; download=123456789; total=10737418240; expire=1798761600
+Profile-Title: alice · mieru
+Profile-Update-Interval: 6
+```
+
+- `download` — traffic for the last 30 days (mita counter);
+- `total` — quota limit in bytes, `0` if unlimited;
+- `expire` — Unix timestamp of the end of the validity date, `0` if no expiry;
+- `Profile-Update-Interval` — suggested refresh interval in hours.
+
+Clients display remaining traffic and days based on these headers.
+
+## Status codes
+
+| Code | Meaning |
+|---|---|
+| `200` | subscription returned |
+| `403` | user is disabled or expired (text explains which) |
+| `404` | token does not exist or was rotated |
+
+## Rotating the token
+
+Open the user page → **Subscription token → Rotate**. The old URL stops working immediately; update
+the client with the new URL. Rotate after sharing a link by mistake.
+
+## Examples
+
+```bash
+# Hiddify / sing-box
+curl -fsS https://panel.example.com/sub/TOKEN/hiddify | jq '.outbounds[] | select(.type=="mieru")'
+
+# Clash / mihomo
+curl -fsS https://panel.example.com/sub/TOKEN/clash
+
+# Official mieru client config
+curl -fsS https://panel.example.com/sub/TOKEN/json -o client.json
+```
+
+## How clients pick the format
+
+- Hiddify should be given `/hiddify` (or the Hiddify link / QR).
+- Karing, ClashMi, Clash Verge Rev, Shadowrocket, ClashMetaForAndroid, husi — `/clash`.
+- Official mieru — `mieru://`, `mierus://` or `/json`.
+
+Some clients auto-detect the format from the URL; if yours does not, use the explicit endpoint.
+The generic `/sub/<token>` is an HTML page for humans, not a machine-readable subscription.
+
+## Security
+
+The token is a bearer secret: anyone who knows the URL can download the user's configuration.
+- Do not publish subscription URLs.
+- Use HTTPS for the panel (`--panel-url https://...`).
+- Rotate tokens when devices are lost.
+- Disabling or expiring the user makes the subscription return `403`, but does not erase the token.
+
+## Related
+
+- [Clients and links](clients.md)
+- [Server and users](configuration.md)
+- [Troubleshooting](troubleshooting.md)

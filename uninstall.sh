@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Removes Mieru Panel. Data is kept unless --purge is given.
+# Noctra UI uninstaller. Data is kept unless --purge is given.
+#
+# Usage:
+#   curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash
+#   sudo bash uninstall.sh [--purge] [--remove-mita]
 set -euo pipefail
 
 PURGE="no"
@@ -9,7 +13,9 @@ for arg in "$@"; do
     --purge) PURGE="yes" ;;
     --remove-mita) REMOVE_MITA="yes" ;;
     -h|--help)
-      echo "Usage: sudo ./uninstall.sh [--purge] [--remove-mita]"
+      echo "Usage: sudo bash uninstall.sh [--purge] [--remove-mita]"
+      echo "  --purge        also delete /etc/mieru-panel (database, secrets, credentials)"
+      echo "  --remove-mita  also remove the mita package and /etc/mita"
       exit 0 ;;
     *) echo "unknown option: $arg" >&2; exit 1 ;;
   esac

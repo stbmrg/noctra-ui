@@ -16,13 +16,13 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24"
-      - name: Build Linux binaries
-        run: make build-linux VERSION="${GITHUB_REF_NAME#v}"
+      - name: Build release archives
+        run: make dist VERSION="${GITHUB_REF_NAME#v}"
       - name: Publish release assets
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            build/mieru-panel-linux-amd64
-            build/mieru-panel-linux-arm64
+            dist/v*/*.tar.gz
+            dist/v*/*.tar.gz.sha256
             install.sh
             uninstall.sh

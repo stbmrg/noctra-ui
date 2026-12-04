@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Mieru Panel installer. Supports Ubuntu 24.04+, Debian 12+, RHEL/Rocky 9+.
+# Noctra UI installer (mieru panel).
+# Supported: Ubuntu 24.04+, Debian 12+, RHEL/Rocky/Alma 9+ (amd64/arm64).
 set -euo pipefail
 
-REPO="${MP_REPO:-stbmrg/mieru-panel}"
+REPO="${MP_REPO:-stbmrg/noctra-ui}"
+REF="${MP_REF:-main}"
+VERSION="${MP_VERSION:-0.1.0}"
 BIN_NAME="mieru-panel"
 PREFIX="/usr/local/bin"
 ETC_DIR="/etc/mieru-panel"
@@ -15,24 +18,42 @@ PANEL_URL=""
 BINARY=""
 FORCE="no"
 START="yes"
+WITH_MITA="no"
+MITA_VERSION=""
 
 usage() {
   cat <<EOF
-Usage: sudo ./install.sh [options]
-  --port N          panel port (default 2096)
-  --listen ADDR     listen address (default 0.0.0.0)
-  --tls-cert PATH   TLS certificate (PEM)
-  --tls-key PATH    TLS private key (PEM)
-  --panel-url URL   public base URL used in subscription links
-  --binary PATH     install a local binary instead of downloading a release
-  --force           skip OS version check
-  --no-start        do not start the service
-  -h, --help        show this help
+Noctra UI installer (mieru panel)
+
+Usage:
+  curl -fsSL https://raw.githubusercontent.com/${REPO}/${REF}/install.sh | sudo bash
+  sudo bash install.sh [options]
+
+Options:
+  --port N            panel port (default 2096)
+  --listen ADDR       listen address (default 0.0.0.0)
+  --tls-cert PATH     TLS certificate (PEM) to serve the panel over HTTPS
+  --tls-key PATH      TLS private key (PEM)
+  --panel-url URL     public panel base URL used in subscription links
+  --version VERSION   panel version to download (default ${VERSION})
+  --ref REF           git ref for downloads: main, tag or commit (default ${REF})
+  --repo OWNER/REPO   download source repository (default ${REPO})
+  --binary PATH       install a local binary instead of downloading
+  --with-mita         also install the official mita server package
+  --mita-version V    mita version for --with-mita (default: latest)
+  --no-start          install but do not start the service
+  --force             skip the OS version check
+  -h, --help          show this help
+
+Examples:
+  curl -fsSL https://raw.githubusercontent.com/${REPO}/${REF}/install.sh | sudo bash
+  curl -fsSL https://raw.githubusercontent.com/${REPO}/${REF}/install.sh | sudo bash -s -- --port 2096 --with-mita
 EOF
 }
 
-log() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
-die() { printf '\033[1;31mERROR:\033[0m %s\n' "$*" >&2; exit 1; }
+log()  { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33mWARN:\033[0m %s\n' "$*" >&2; }
+die()  { printf '\033[1;31mERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -41,17 +62,31 @@ while [[ $# -gt 0 ]]; do
     --tls-cert) TLS_CERT="${2:?}"; shift 2 ;;
     --tls-key) TLS_KEY="${2:?}"; shift 2 ;;
     --panel-url) PANEL_URL="${2:?}"; shift 2 ;;
+    --version) VERSION="${2:?}"; shift 2 ;;
+    --ref) REF="${2:?}"; shift 2 ;;
+    --repo) REPO="${2:?}"; shift 2 ;;
     --binary) BINARY="${2:?}"; shift 2 ;;
-    --force) FORCE="yes"; shift ;;
+    --with-mita) WITH_MITA="yes"; shift ;;
+    --mita-version) MITA_VERSION="${2:?}"; shift 2 ;;
     --no-start) START="no"; shift ;;
+    --force) FORCE="yes"; shift ;;
     -h|--help) usage; exit 0 ;;
-    *) die "unknown option: $1" ;;
+    *) die "unknown option: $1 (use --help)" ;;
   esac
 done
 
-[[ "${EUID}" -eq 0 ]] || die "run as root: sudo ./install.sh"
+if [[ "${EUID}" -ne 0 ]]; then
+  die "run as root:
+  curl -fsSL https://raw.githubusercontent.com/${REPO}/${REF}/install.sh | sudo bash
+or, already root:
+  bash <(curl -fsSL https://raw.githubusercontent.com/${REPO}/${REF}/install.sh)"
+fi
+
+command -v curl >/dev/null 2>&1 || die "curl is required"
+command -v tar  >/dev/null 2>&1 || die "tar is required"
 
 # ---------- OS check ----------
+[[ -r /etc/os-release ]] || die "/etc/os-release is missing; unsupported system"
 . /etc/os-release
 OS_ID="${ID:-}"
 OS_VER="${VERSION_ID:-0}"
@@ -66,12 +101,13 @@ case "$OS_ID" in
       die "Debian 12+ is required (detected $OS_VER). Use --force to override."
     fi ;;
   rhel|centos|rocky|almalinux|fedora)
-    MAJOR="${OS_VER%%.*}"
-    if [[ "${MAJOR:-0}" -lt 9 && "$FORCE" != "yes" ]]; then
+    if [[ "${OS_VER%%.*}" -lt 9 && "$FORCE" != "yes" ]]; then
       die "RHEL-compatible 9+ is required (detected $OS_VER). Use --force to override."
     fi ;;
   *)
-    log "Unsupported distribution '$OS_ID'; continuing anyway (use at your own risk)" ;;
+    if [[ "$FORCE" != "yes" ]]; then
+      die "unsupported distribution '$OS_ID'. Use --force to continue anyway."
+    fi ;;
 esac
 
 # ---------- architecture ----------
@@ -82,31 +118,81 @@ case "$(uname -m)" in
 esac
 log "Architecture: $ARCH"
 
-# ---------- binary ----------
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
+
+# ---------- binary ----------
 SRC=""
 if [[ -n "$BINARY" ]]; then
   [[ -f "$BINARY" ]] || die "binary not found: $BINARY"
   SRC="$BINARY"
 else
-  for candidate in "./${BIN_NAME}-linux-${ARCH}" "./${BIN_NAME}" "/tmp/${BIN_NAME}-linux-${ARCH}"; do
-    if [[ -f "$candidate" ]]; then SRC="$candidate"; break; fi
-  done
-fi
-if [[ -z "$SRC" ]]; then
-  URL="https://github.com/${REPO}/releases/latest/download/${BIN_NAME}-linux-${ARCH}"
-  log "Downloading $URL"
-  if ! curl -fSL --retry 3 --connect-timeout 15 "$URL" -o "$TMP_DIR/${BIN_NAME}"; then
-    die "cannot download the release binary. Build it with 'make build-linux' and pass --binary ./build/${BIN_NAME}-linux-${ARCH}"
+  VERSION="${VERSION#v}"
+  PKG="${BIN_NAME}-linux-${ARCH}.tar.gz"
+  BASE="https://raw.githubusercontent.com/${REPO}/${REF}/dist/v${VERSION}"
+  log "Downloading ${BASE}/${PKG}"
+  if ! curl -fsSL --retry 3 --connect-timeout 15 "$BASE/$PKG" -o "$TMP_DIR/$PKG"; then
+    die "cannot download ${BASE}/${PKG}
+Check that version ${VERSION} exists; use --version/--ref, or install a local binary with --binary."
   fi
+  if curl -fsSL --retry 2 "$BASE/$PKG.sha256" -o "$TMP_DIR/$PKG.sha256" 2>/dev/null; then
+    if command -v sha256sum >/dev/null 2>&1; then
+      (cd "$TMP_DIR" && sha256sum -c "$PKG.sha256") || die "SHA256 checksum mismatch"
+    else
+      warn "sha256sum is unavailable; checksum verification skipped"
+    fi
+  else
+    warn "checksum file is not published; verification skipped"
+  fi
+  tar -xzf "$TMP_DIR/$PKG" -C "$TMP_DIR"
   SRC="$TMP_DIR/${BIN_NAME}"
 fi
+[[ -f "$SRC" ]] || die "downloaded package does not contain ${BIN_NAME}"
 install -m 0755 "$SRC" "${PREFIX}/${BIN_NAME}"
 log "Installed ${PREFIX}/${BIN_NAME}"
-
-# ---------- data dir ----------
 install -d -m 0700 "$ETC_DIR"
+
+# ---------- optional mita ----------
+install_mita() {
+  local ver url pkg kind
+  ver="${MITA_VERSION#v}"
+  if [[ -z "$ver" ]]; then
+    log "Resolving the latest mita version…"
+    ver="$(curl -fsSL --retry 3 https://api.github.com/repos/enfein/mieru/releases/latest \
+      | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n1)"
+    [[ -n "$ver" ]] || die "cannot detect the latest mita version; pass --mita-version"
+  fi
+  if command -v dpkg >/dev/null 2>&1; then
+    kind="deb"
+    case "$ARCH" in
+      amd64) pkg="mita_${ver}_amd64.deb" ;;
+      arm64) pkg="mita_${ver}_arm64.deb" ;;
+    esac
+  elif command -v rpm >/dev/null 2>&1; then
+    kind="rpm"
+    case "$ARCH" in
+      amd64) pkg="mita-${ver}-1.x86_64.rpm" ;;
+      arm64) pkg="mita-${ver}-1.aarch64.rpm" ;;
+    esac
+  else
+    die "neither dpkg nor rpm is available"
+  fi
+  url="https://github.com/enfein/mieru/releases/download/v${ver}/${pkg}"
+  log "Installing mita ${ver} (${pkg})"
+  curl -fsSL --retry 3 "$url" -o "$TMP_DIR/$pkg" || die "cannot download $url"
+  if [[ "$kind" == "deb" ]]; then
+    dpkg -i "$TMP_DIR/$pkg"
+  else
+    rpm -Uvh --force "$TMP_DIR/$pkg"
+  fi
+  systemctl daemon-reload
+  systemctl enable --now mita
+  log "mita is installed and running"
+}
+
+if [[ "$WITH_MITA" == "yes" ]]; then
+  install_mita
+fi
 
 # ---------- systemd ----------
 EXTRA_ARGS=""
@@ -115,7 +201,7 @@ EXTRA_ARGS=""
 [[ -n "$PANEL_URL" ]] && EXTRA_ARGS+=" --panel-url ${PANEL_URL}"
 cat > "$SERVICE" <<EOF
 [Unit]
-Description=Mieru Panel
+Description=Noctra UI (mieru panel)
 After=network-online.target
 Wants=network-online.target
 
@@ -136,43 +222,61 @@ systemctl daemon-reload
 systemctl enable mieru-panel >/dev/null
 
 if [[ "$START" == "yes" ]]; then
-  log "Starting mieru-panel on ${LISTEN}:${PORT}"
+  log "Starting Noctra UI on ${LISTEN}:${PORT}"
   systemctl restart mieru-panel
-  sleep 2
-  if ! systemctl is-active --quiet mieru-panel; then
+  SCHEME="http"
+  [[ -n "$TLS_CERT" ]] && SCHEME="https"
+  OK="no"
+  for _ in $(seq 1 15); do
+    if curl -kfsS "${SCHEME}://127.0.0.1:${PORT}/healthz" >/dev/null 2>&1; then OK="yes"; break; fi
+    sleep 1
+  done
+  if [[ "$OK" != "yes" ]]; then
     journalctl -u mieru-panel -n 40 --no-pager || true
-    die "service failed to start"
+    die "service did not answer /healthz. Check: journalctl -u mieru-panel -e"
   fi
 fi
 
 # ---------- summary ----------
 IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 [[ -z "$IP" ]] && IP="<server-ip>"
+SCHEME="http"
+[[ -n "$TLS_CERT" ]] && SCHEME="https"
 cat <<EOF
 
-$(printf '\033[1;32mMieru Panel installed\033[0m')
+$(printf '\033[1;32mNoctra UI installed\033[0m')
 
-  URL:      http${TLS_CERT:+s}://${IP}:${PORT}
+  URL:      ${SCHEME}://${IP}:${PORT}
   Data:     ${ETC_DIR}
   Service:  systemctl status mieru-panel
+  Logs:     journalctl -u mieru-panel -f
 
 EOF
 
 if [[ -f "${ETC_DIR}/initial_admin.txt" ]]; then
   echo "First login credentials:"
   sed 's/^/  /' "${ETC_DIR}/initial_admin.txt"
-  echo "  (change the password after the first login)"
+  echo "  (the panel asks to change the password after the first login)"
+  echo
+fi
+
+if [[ "$START" != "yes" ]]; then
+  echo "Service was not started. Start it with: systemctl start mieru-panel"
   echo
 fi
 
 cat <<EOF
 Next steps:
   1. Open the panel and sign in.
-  2. Go to Diagnostics and install/update mita if it is not installed yet.
-  3. Add TCP and UDP ports in Server, then open them in the firewall/security group:
+  2. Install or update mita (Diagnostics → Install mita) if it is not installed yet.
+  3. Open the TCP/UDP ports configured in Server in your firewall/security group:
        ufw allow ${PORT}/tcp
        ufw allow 42242/tcp
        ufw allow 20200:20210/udp
-  4. Create users and hand out the Hiddify link or subscription URL.
+  4. Create users and import the Hiddify link or subscription URL.
+
+Docs: https://github.com/${REPO}#documentation
 
 EOF
+
+
