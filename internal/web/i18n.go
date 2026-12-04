@@ -98,7 +98,7 @@ var messages = map[string][2]string{
 	"users.expires":             {"Действует до", "Valid until"},
 	"users.note":                {"Заметка", "Note"},
 	"users.regenerate":          {"Новый пароль", "New password"},
-	"users.delete_confirm":      {"Удалить пользователя? Активные подключения будут разорваны.", "Delete this user? Active sessions will be dropped."},
+	"users.delete_confirm":      {"Удалить пользователя? Он будет исключён из конфигурации, новые подключения станут невозможны.", "Delete this user? They will be removed from the config and new connections will be rejected."},
 	"users.created":             {"Пользователь создан", "User created"},
 	"users.updated":             {"Пользователь обновлён", "User updated"},
 	"users.deleted":             {"Пользователь удалён", "User deleted"},
