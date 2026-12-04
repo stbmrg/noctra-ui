@@ -89,7 +89,7 @@ mita describe config > /root/mita-config-$(date +%F).json
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
 ```
 
-**mita** — **Диагностика → Установить mita** (по умолчанию последняя версия) или официальный пакет
+**mieru (mita)** устанавливается установщиком панели. Обновление — **Диагностика → Обновить mieru** (по умолчанию последняя версия) или официальный пакет
 вручную. После обновления mita откройте **Сервер** и примените настройки один раз.
 
 Откат: сохраните предыдущий бинарник (`/usr/local/bin/noctra-ui.bak`) и верните его, либо

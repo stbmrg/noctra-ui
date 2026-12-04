@@ -85,7 +85,7 @@ delete `/etc/mita`, `/var/lib/mita`, `/var/run/mita`.
 After removal, install again with the one-command installer:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash -s -- --with-mita
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash -s --
 ```
 
 See [Installation](installation.md) for details.

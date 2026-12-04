@@ -35,7 +35,7 @@ mita version
 systemctl status mita
 ```
 
-Install it from **Diagnostics → Install mita** (or `--with-mita` during installation). If the service is
+Re-run the panel installer: it installs mieru automatically. If the service is
 inactive, check `journalctl -u mita -e` and the configuration errors reported by the panel.
 
 ## Port 42242 is busy
