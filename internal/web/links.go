@@ -21,7 +21,19 @@ type linkSet struct {
 	SingBox    string `json:"singbox_url"`
 	Links      string `json:"links_url"`
 	Sub        string `json:"sub"`
+	SubHiddify string `json:"sub_hiddify"`
+	SubClash   string `json:"sub_clash"`
 	QR         string `json:"qr"`
+	QRSub      string `json:"qr_sub"`
+	QRDirect   string `json:"qr_direct"`
+}
+
+func qrDataURL(text string) string {
+	png, err := qrcode.Encode(text, qrcode.Medium, 320)
+	if err != nil {
+		return ""
+	}
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)
 }
 
 func (s *Server) profileFor(r *http.Request, v *userView) share.Profile {
@@ -71,9 +83,11 @@ func (s *Server) buildLinks(r *http.Request, v *userView) (linkSet, error) {
 		SingBox:    sub + "/hiddify",
 		Links:      sub + "/links",
 		Sub:        sub,
+		SubHiddify: sub + "/hiddify",
+		SubClash:   sub + "/clash",
 	}
-	if png, err := qrcode.Encode(ls.Hiddify, qrcode.Medium, 320); err == nil {
-		ls.QR = "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)
-	}
+	ls.QR = qrDataURL(ls.Hiddify)
+	ls.QRSub = qrDataURL(ls.SubHiddify)
+	ls.QRDirect = qrDataURL(ls.Standard)
 	return ls, nil
 }

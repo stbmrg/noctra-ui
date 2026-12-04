@@ -365,6 +365,9 @@ textarea.input { resize: vertical; min-height: 90px; }
 }
 .qr-box img { border-radius: 10px; background: #fff; padding: 8px; }
 .qr-box.big { align-items: flex-start; }
+.qr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.qr-grid .qr-box { flex-direction: column; align-items: flex-start; gap: 10px; }
+.qr-grid .qr-box img { width: 160px; height: 160px; }
 .qr-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
 .port-row { display: grid; grid-template-columns: 110px 1fr 40px; gap: 8px; align-items: center; }
 .port-row .btn { width: 38px; padding: 8px 0; }
@@ -505,6 +508,7 @@ body.drawer-open .drawer-backdrop { opacity: 1; pointer-events: auto; }
   .grid-4 { grid-template-columns: 1fr; }
   .table th, .table td { padding: 10px 12px; }
   .card-body { padding: 14px; }
+  .qr-grid { grid-template-columns: 1fr; }
   .qr-box { flex-direction: column; align-items: flex-start; }
   .port-row { grid-template-columns: 90px 1fr 38px; }
 }

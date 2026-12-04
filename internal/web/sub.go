@@ -122,11 +122,36 @@ func (s *Server) handleSubscription(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func subscriptionFormatForUA(ua string) string {
+	ua = strings.ToLower(ua)
+	switch {
+	case strings.Contains(ua, "hiddify"),
+		strings.Contains(ua, "sing-box"),
+		strings.Contains(ua, "sfa/"),
+		strings.Contains(ua, "sfi/"),
+		strings.Contains(ua, "sfm/"),
+		strings.Contains(ua, "sft/"):
+		return "hiddify"
+	case strings.Contains(ua, "clash"),
+		strings.Contains(ua, "mihomo"),
+		strings.Contains(ua, "karing"),
+		strings.Contains(ua, "stash"),
+		strings.Contains(ua, "shadowrocket"),
+		strings.Contains(ua, "husi"):
+		return "clash"
+	}
+	return ""
+}
+
 func (s *Server) handleSubscriptionPage(w http.ResponseWriter, r *http.Request) {
 	u, v := s.subscriptionUser(r)
 	lang := s.lang(r)
 	if u == nil {
 		http.Error(w, T(lang, "sub.not_found"), http.StatusNotFound)
+		return
+	}
+	if format := subscriptionFormatForUA(r.UserAgent()); format != "" {
+		http.Redirect(w, r, strings.TrimRight(r.URL.Path, "/")+"/"+format, http.StatusTemporaryRedirect)
 		return
 	}
 	links, err := s.buildLinks(r, v)

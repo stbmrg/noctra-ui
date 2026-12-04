@@ -18,12 +18,12 @@
   </div>
 
   <div class="qr-box big">
-    {{if .Data.Links.QR}}<img src="{{safeURL .Data.Links.QR}}" alt="QR" width="220" height="220">{{end}}
+    {{if .Data.Links.QRSub}}<img src="{{safeURL .Data.Links.QRSub}}" alt="{{.T "user.qr_sub"}}" width="220" height="220">{{end}}
     <div class="qr-text">
       <b>{{.T "sub.hiddify"}}</b>
       <small class="muted">{{.T "sub.open_hint"}}</small>
       <div class="copy-row">
-        <input class="input mono" readonly value="{{.Data.Links.Sub}}">
+        <input class="input mono" readonly value="{{.Data.Links.SubHiddify}}">
         <button class="btn btn-primary" type="button" data-copy-sibling>{{.T "ui.copy"}}</button>
       </div>
     </div>

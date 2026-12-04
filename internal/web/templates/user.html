@@ -23,11 +23,20 @@
   <section class="card">
     <div class="card-head"><h2>{{.T "user.links"}}</h2><span class="badge badge-muted">{{.T "user.link_hiddify"}}</span></div>
     <div class="card-body stack">
-      <div class="qr-box">
-        {{if $l.QR}}<img src="{{safeURL $l.QR}}" alt="QR" width="190" height="190">{{end}}
-        <div class="qr-text">
-          <b>{{.T "user.qr"}}</b>
-          <small class="muted">{{.T "sub.open_hint"}}</small>
+      <div class="qr-grid">
+        <div class="qr-box">
+          {{if $l.QRSub}}<img src="{{safeURL $l.QRSub}}" alt="{{.T "user.qr_sub"}}" width="160" height="160">{{end}}
+          <div class="qr-text">
+            <b>{{.T "user.qr_sub"}}</b>
+            <small class="muted">{{.T "user.qr_sub_hint"}}</small>
+          </div>
+        </div>
+        <div class="qr-box">
+          {{if $l.QRDirect}}<img src="{{safeURL $l.QRDirect}}" alt="{{.T "user.qr_direct"}}" width="160" height="160">{{end}}
+          <div class="qr-text">
+            <b>{{.T "user.qr_direct"}}</b>
+            <small class="muted">{{.T "user.qr_direct_hint"}}</small>
+          </div>
         </div>
       </div>
       <label class="field">
@@ -38,12 +47,20 @@
         </div>
       </label>
       <label class="field">
-        <span>{{.T "user.link_sub"}}</span>
+        <span>{{.T "user.link_sub_hiddify"}}</span>
         <div class="copy-row">
-          <input class="input mono" readonly value="{{$l.Sub}}">
+          <input class="input mono" readonly value="{{$l.SubHiddify}}">
           <button class="btn btn-ghost" type="button" data-copy-sibling>{{.T "ui.copy"}}</button>
         </div>
-        <small class="hint">{{.T "user.sub_hint"}}</small>
+        <small class="hint">{{.T "user.sub_hint_hiddify"}}</small>
+      </label>
+      <label class="field">
+        <span>{{.T "user.link_sub_clash"}}</span>
+        <div class="copy-row">
+          <input class="input mono" readonly value="{{$l.SubClash}}">
+          <button class="btn btn-ghost" type="button" data-copy-sibling>{{.T "ui.copy"}}</button>
+        </div>
+        <small class="hint">{{.T "user.sub_hint_clash"}}</small>
       </label>
       <details class="details">
         <summary>{{.T "common.edit"}} / {{.T "ui.optional"}}</summary>
