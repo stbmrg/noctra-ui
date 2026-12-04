@@ -169,18 +169,26 @@ mita обновляется через **Диагностика → Устано
 
 ## Удаление
 
+Одна команда — удаляет службу и бинарник, данные и mita сохраняются:
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
 ```
 
-Параметры:
+Полная очистка — вместе с данными панели и mita:
 
 ```bash
-# удалить и данные
-curl -fsSL .../uninstall.sh | sudo bash -s -- --purge
-# также удалить mita и /etc/mita
-curl -fsSL .../uninstall.sh | sudo bash -s -- --purge --remove-mita
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash -s -- --all
 ```
+
+| Параметр | Действие |
+|---|---|
+| `--purge` | удалить `/etc/noctra-ui` (БД, ключ, учётные данные) |
+| `--remove-mita` | удалить mita, `/etc/mita`, `/var/lib/mita` |
+| `--all` | то же, что `--purge --remove-mita` |
+| `--keep-data` | сохранить `/etc/noctra-ui` (по умолчанию) |
+
+`--yes` принимается для автоматизации; скрипт ничего не спрашивает.
 
 ## Проверка установки
 

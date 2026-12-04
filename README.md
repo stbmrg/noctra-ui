@@ -85,6 +85,20 @@ After installation:
 Full instructions: [Installation](docs/en/installation.md) ·
 [Configuration](docs/en/configuration.md) · [Clients](docs/en/clients.md).
 
+## Uninstall
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
+```
+
+Full cleanup, including panel data and mita:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash -s -- --all
+```
+
+Without options the service and binary are removed; `/etc/noctra-ui` and mita stay.
+
 ## Compatibility
 
 | Client | mieru | How to connect |

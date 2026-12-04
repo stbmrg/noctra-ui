@@ -85,6 +85,20 @@ bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/
 Подробно: [Установка](docs/ru/installation.md) ·
 [Настройка](docs/ru/configuration.md) · [Клиенты](docs/ru/clients.md).
 
+## Удаление
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
+```
+
+Полная очистка, включая данные панели и mita:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash -s -- --all
+```
+
+Без параметров удаляются служба и бинарник; `/etc/noctra-ui` и mita сохраняются.
+
 ## Совместимость
 
 | Клиент | mieru | Как подключать |
