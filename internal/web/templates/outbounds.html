@@ -1,0 +1,125 @@
+{{define "content"}}
+{{$d := .Data}}
+<div class="page-head">
+  <div class="page-title"><h2>{{.T "outbounds.title"}}</h2></div>
+  <span class="badge badge-muted">{{.T "outbounds.subtitle"}}</span>
+</div>
+
+{{if $d.Errors}}
+<div class="flash flash-err"><div><b>{{.T "outbounds.validation"}}</b><ul class="err-list">{{range $d.Errors}}<li>{{.}}</li>{{end}}</ul></div></div>
+{{end}}
+
+<form id="outbounds-form" method="post" action="/outbounds" class="stack" data-dirty-form>
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <div class="form-dock">
+    <span class="form-dock-state" data-dirty-state data-clean="{{.T "common.no_changes"}}" data-dirty="{{.T "common.unsaved"}}">{{.T "common.no_changes"}}</span>
+    <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "server.apply"}}</button>
+  </div>
+
+  <section class="card">
+    <div class="card-head"><h2>{{.T "outbounds.proxies"}}</h2><span class="badge badge-muted">SOCKS5</span></div>
+    <div class="card-body stack">
+      <p class="hint">{{.T "outbounds.proxies_help"}}</p>
+      <div id="egress-proxies" class="stack">
+        {{range $d.Proxies}}
+        <div class="egress-row" data-egress-row data-kind="proxy">
+          <div class="egress-row-head"><b>{{$.T "outbounds.proxy"}}</b><div class="actions">
+            <button class="icon-btn" type="button" data-egress-up title="{{$.T "outbounds.move_up"}}">↑</button>
+            <button class="icon-btn" type="button" data-egress-down title="{{$.T "outbounds.move_down"}}">↓</button>
+            <button class="icon-btn" type="button" data-egress-remove title="{{$.T "outbounds.remove"}}">✕</button>
+          </div></div>
+          <div class="grid grid-3 compact">
+            <label class="field"><span>{{$.T "outbounds.name"}}</span><input class="input" name="proxy_name" value="{{.Name}}" placeholder="cloudflare"></label>
+            <label class="field"><span>{{$.T "outbounds.host"}}</span><input class="input mono" name="proxy_host" value="{{.Host}}" placeholder="127.0.0.1"></label>
+            <label class="field"><span>{{$.T "outbounds.port"}}</span><input class="input" type="number" min="1" max="65535" name="proxy_port" value="{{.Port}}"></label>
+          </div>
+          <div class="grid grid-2 compact">
+            <label class="field"><span>{{$.T "outbounds.user"}}</span><input class="input" name="proxy_user" value="{{if .Socks5Authentication}}{{.Socks5Authentication.User}}{{end}}" autocomplete="off"></label>
+            <label class="field"><span>{{$.T "outbounds.password"}}</span><input class="input" type="password" name="proxy_password" value="{{if .Socks5Authentication}}{{.Socks5Authentication.Password}}{{end}}" autocomplete="new-password"></label>
+          </div>
+        </div>
+        {{end}}
+      </div>
+      {{if not $d.Proxies}}<div class="empty-inline muted">{{.T "outbounds.empty"}}</div>{{end}}
+      <button class="btn btn-ghost btn-sm" type="button" data-add-proxy>+ {{.T "outbounds.add_proxy"}}</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>{{.T "outbounds.rules"}}</h2><span class="badge badge-muted">{{.T "outbounds.help"}}</span></div>
+    <div class="card-body stack">
+      <p class="hint">{{.T "outbounds.rules_help"}}</p>
+      <div id="egress-rules" class="stack">
+        {{range $d.Rules}}
+        <div class="egress-row" data-egress-row data-kind="rule">
+          <div class="egress-row-head"><b>{{$.T "outbounds.rules"}}</b><div class="actions">
+            <button class="icon-btn" type="button" data-egress-up title="{{$.T "outbounds.move_up"}}">↑</button>
+            <button class="icon-btn" type="button" data-egress-down title="{{$.T "outbounds.move_down"}}">↓</button>
+            <button class="icon-btn" type="button" data-egress-remove title="{{$.T "outbounds.remove"}}">✕</button>
+          </div></div>
+          <div class="grid grid-2 compact">
+            <label class="field"><span>{{$.T "outbounds.domains"}}</span><textarea class="input mono" name="rule_domains" rows="3">{{join .DomainNames "\n"}}</textarea></label>
+            <label class="field"><span>{{$.T "outbounds.ips"}}</span><textarea class="input mono" name="rule_ips" rows="3">{{join .IPRanges "\n"}}</textarea></label>
+          </div>
+          <div class="grid grid-3 compact">
+            <label class="field"><span>{{$.T "outbounds.action"}}</span>
+              <select class="select" name="rule_action">
+                <option value="DIRECT" {{if eq .Action "DIRECT"}}selected{{end}}>{{$.T "outbounds.direct"}}</option>
+                <option value="PROXY" {{if eq .Action "PROXY"}}selected{{end}}>{{$.T "outbounds.proxy"}}</option>
+                <option value="REJECT" {{if eq .Action "REJECT"}}selected{{end}}>{{$.T "outbounds.reject"}}</option>
+              </select>
+            </label>
+            <label class="field"><span>{{$.T "outbounds.proxy_names"}}</span><input class="input mono" name="rule_proxies" value="{{join .ProxyNames ","}}" placeholder="cloudflare"></label>
+          </div>
+        </div>
+        {{end}}
+      </div>
+      {{if not $d.Rules}}<div class="empty-inline muted">{{.T "outbounds.empty"}}</div>{{end}}
+      <button class="btn btn-ghost btn-sm" type="button" data-add-rule>+ {{.T "outbounds.add_rule"}}</button>
+    </div>
+  </section>
+</form>
+
+<template id="egress-proxy-template">
+  <div class="egress-row" data-egress-row data-kind="proxy">
+    <div class="egress-row-head"><b>{{.T "outbounds.proxy"}}</b><div class="actions">
+      <button class="icon-btn" type="button" data-egress-up title="{{.T "outbounds.move_up"}}">↑</button>
+      <button class="icon-btn" type="button" data-egress-down title="{{.T "outbounds.move_down"}}">↓</button>
+      <button class="icon-btn" type="button" data-egress-remove title="{{.T "outbounds.remove"}}">✕</button>
+    </div></div>
+    <div class="grid grid-3 compact">
+      <label class="field"><span>{{.T "outbounds.name"}}</span><input class="input" name="proxy_name" placeholder="cloudflare"></label>
+      <label class="field"><span>{{.T "outbounds.host"}}</span><input class="input mono" name="proxy_host" placeholder="127.0.0.1"></label>
+      <label class="field"><span>{{.T "outbounds.port"}}</span><input class="input" type="number" min="1" max="65535" name="proxy_port"></label>
+    </div>
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "outbounds.user"}}</span><input class="input" name="proxy_user" autocomplete="off"></label>
+      <label class="field"><span>{{.T "outbounds.password"}}</span><input class="input" type="password" name="proxy_password" autocomplete="new-password"></label>
+    </div>
+  </div>
+</template>
+
+<template id="egress-rule-template">
+  <div class="egress-row" data-egress-row data-kind="rule">
+    <div class="egress-row-head"><b>{{.T "outbounds.rules"}}</b><div class="actions">
+      <button class="icon-btn" type="button" data-egress-up title="{{.T "outbounds.move_up"}}">↑</button>
+      <button class="icon-btn" type="button" data-egress-down title="{{.T "outbounds.move_down"}}">↓</button>
+      <button class="icon-btn" type="button" data-egress-remove title="{{.T "outbounds.remove"}}">✕</button>
+    </div></div>
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "outbounds.domains"}}</span><textarea class="input mono" name="rule_domains" rows="3" placeholder="chatgpt.com"></textarea></label>
+      <label class="field"><span>{{.T "outbounds.ips"}}</span><textarea class="input mono" name="rule_ips" rows="3" placeholder="8.8.8.8/32"></textarea></label>
+    </div>
+    <div class="grid grid-3 compact">
+      <label class="field"><span>{{.T "outbounds.action"}}</span>
+        <select class="select" name="rule_action">
+          <option value="DIRECT">{{.T "outbounds.direct"}}</option>
+          <option value="PROXY">{{.T "outbounds.proxy"}}</option>
+          <option value="REJECT">{{.T "outbounds.reject"}}</option>
+        </select>
+      </label>
+      <label class="field"><span>{{.T "outbounds.proxy_names"}}</span><input class="input mono" name="rule_proxies" placeholder="cloudflare"></label>
+    </div>
+  </div>
+</template>
+{{end}}

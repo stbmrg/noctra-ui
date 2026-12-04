@@ -64,7 +64,7 @@ func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *S
 		"safeURL":   func(s string) template.URL { return template.URL(s) },
 	}
 	s.pages = buildTemplates(funcs, []string{
-		"login", "dashboard", "users", "user", "connections", "server", "diagnostics", "settings", "sub",
+		"login", "dashboard", "users", "user", "connections", "server", "outbounds", "terminal", "diagnostics", "settings", "sub",
 	})
 	s.startBackground()
 	return s
@@ -99,11 +99,28 @@ func shortTime(v string) string {
 	return v
 }
 
+func (s *Server) serveEmbeddedFile(w http.ResponseWriter, name, contentType string) {
+	b, err := staticFS.ReadFile("static/" + name)
+	if err != nil {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Cache-Control", "no-cache")
+	_, _ = w.Write(b)
+}
+
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 
 	// public
 	mux.Handle("GET /static/", http.FileServer(http.FS(staticFS)))
+	mux.HandleFunc("GET /manifest.webmanifest", func(w http.ResponseWriter, r *http.Request) {
+		s.serveEmbeddedFile(w, "manifest.webmanifest", "application/manifest+json")
+	})
+	mux.HandleFunc("GET /sw.js", func(w http.ResponseWriter, r *http.Request) {
+		s.serveEmbeddedFile(w, "sw.js", "application/javascript")
+	})
 	mux.HandleFunc("GET /login", s.handleLoginPage)
 	mux.HandleFunc("POST /login", s.handleLogin)
 	mux.HandleFunc("POST /logout", s.handleLogout)
@@ -126,6 +143,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /connections", s.auth(http.HandlerFunc(s.handleConnections)))
 	mux.Handle("GET /server", s.auth(http.HandlerFunc(s.handleServerPage)))
 	mux.Handle("POST /server", s.auth(http.HandlerFunc(s.handleServerSave)))
+	mux.Handle("GET /outbounds", s.auth(http.HandlerFunc(s.handleOutbounds)))
+	mux.Handle("POST /outbounds", s.auth(http.HandlerFunc(s.handleOutboundsSave)))
+	mux.Handle("GET /terminal", s.auth(http.HandlerFunc(s.handleTerminal)))
+	mux.Handle("GET /terminal/ws", s.auth(http.HandlerFunc(s.handleTerminalWS)))
 	mux.Handle("GET /diagnostics", s.auth(http.HandlerFunc(s.handleDiagnostics)))
 	mux.Handle("POST /diagnostics/action", s.auth(http.HandlerFunc(s.handleDiagAction)))
 	mux.Handle("POST /diagnostics/install", s.auth(http.HandlerFunc(s.handleInstall)))

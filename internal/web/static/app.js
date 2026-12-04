@@ -266,6 +266,51 @@
     });
   }
 
+  // PWA: install prompt and instructions
+  let deferredInstall = null;
+  const installButton = $("[data-pwa-install]");
+  const pwaDialog = $("#pwa-dialog");
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstall = event;
+  });
+  if (installButton) {
+    installButton.addEventListener("click", async () => {
+      if (pwaDialog && pwaDialog.showModal) {
+        pwaDialog.showModal();
+        return;
+      }
+      if (deferredInstall) deferredInstall.prompt();
+    });
+  }
+  const pwaPromptButton = $("[data-pwa-prompt]");
+  if (pwaPromptButton) {
+    pwaPromptButton.addEventListener("click", async () => {
+      if (!deferredInstall) return;
+      deferredInstall.prompt();
+      try {
+        const choice = await deferredInstall.userChoice;
+        if (choice && choice.outcome === "accepted") toast("OK");
+      } catch (e) { /* ignore */ }
+      deferredInstall = null;
+      pwaPromptButton.hidden = true;
+      if (pwaDialog) pwaDialog.close();
+    });
+  }
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstall = event;
+    if (pwaPromptButton) pwaPromptButton.hidden = false;
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstall = null;
+    if (pwaPromptButton) pwaPromptButton.hidden = true;
+    if (pwaDialog) pwaDialog.close();
+  });
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }
+
   // sticky form action: enabled only when the form differs from its initial state
   const formSnapshot = (form) => {
     const parts = [];
@@ -428,6 +473,260 @@
   $$("dialog").forEach((dialog) => dialog.addEventListener("close", closeDatePicker));
   window.addEventListener("resize", positionDatePicker);
   window.addEventListener("scroll", positionDatePicker, true);
+
+  // outbounds: add, remove and reorder SOCKS5 proxies / rules
+  const outboundsForm = $("#outbounds-form");
+  if (outboundsForm) {
+    const addRow = (containerId, templateId) => {
+      const container = document.getElementById(containerId);
+      const template = document.getElementById(templateId);
+      if (!container || !template) return;
+      container.appendChild(template.content.cloneNode(true));
+      const empty = container.parentElement.querySelector(".empty-inline");
+      if (empty) empty.remove();
+      outboundsForm.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    $("[data-add-proxy]", outboundsForm).addEventListener("click", () => addRow("egress-proxies", "egress-proxy-template"));
+    $("[data-add-rule]", outboundsForm).addEventListener("click", () => addRow("egress-rules", "egress-rule-template"));
+    outboundsForm.addEventListener("click", (event) => {
+      const row = event.target.closest("[data-egress-row]");
+      if (!row) return;
+      if (event.target.closest("[data-egress-remove]")) {
+        row.remove();
+      } else if (event.target.closest("[data-egress-up]") && row.previousElementSibling) {
+        row.parentNode.insertBefore(row, row.previousElementSibling);
+      } else if (event.target.closest("[data-egress-down]") && row.nextElementSibling) {
+        row.parentNode.insertBefore(row.nextElementSibling, row);
+      } else {
+        return;
+      }
+      outboundsForm.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+
+  // SSH terminal
+  const terminalForm = $("#terminal-form");
+  if (terminalForm) {
+    const vaultKey = terminalForm.dataset.vaultKey || "";
+    const storageKey = "noctra_terminal_vault_v1";
+    let connections = [];
+    let term = null;
+    let socket = null;
+    let fitTerminal = null;
+
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+    const b64ToBytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+    const bytesToB64 = (bytes) => btoa(String.fromCharCode.apply(null, bytes));
+
+    async function vaultCryptoKey(usage) {
+      if (!window.crypto || !window.crypto.subtle || !vaultKey) return null;
+      return crypto.subtle.importKey("raw", b64ToBytes(vaultKey), { name: "AES-GCM" }, false, usage);
+    }
+    async function encryptConnections(list) {
+      const key = await vaultCryptoKey(["encrypt"]);
+      if (!key) return null;
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(list)));
+      return bytesToB64(iv) + "." + bytesToB64(new Uint8Array(cipher));
+    }
+    async function decryptConnections(text) {
+      const key = await vaultCryptoKey(["decrypt"]);
+      if (!key) return [];
+      try {
+        const [ivText, dataText] = text.split(".");
+        if (!ivText || !dataText) return [];
+        const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(ivText) }, key, b64ToBytes(dataText));
+        return JSON.parse(dec.decode(plain));
+      } catch (e) { return []; }
+    }
+    async function persistConnections() {
+      if (!vaultKey || !window.crypto || !window.crypto.subtle) return;
+      const encrypted = await encryptConnections(connections);
+      if (encrypted) localStorage.setItem(storageKey, encrypted);
+    }
+    function renderSaved() {
+      const select = $("#terminal-saved");
+      if (!select) return;
+      const current = select.value;
+      select.textContent = "";
+      const none = document.createElement("option");
+      none.value = "";
+      none.textContent = select.dataset.empty || "—";
+      select.appendChild(none);
+      connections.forEach((conn, index) => {
+        const opt = document.createElement("option");
+        opt.value = String(index);
+        opt.textContent = conn.name || conn.host || ("SSH " + index);
+        select.appendChild(opt);
+      });
+      if (current && connections[Number(current)]) select.value = current;
+    }
+    function fillForm(conn) {
+      if (!conn) return;
+      $("#terminal-name").value = conn.name || "";
+      $("#terminal-host").value = conn.host || "";
+      $("#terminal-port").value = conn.port || 22;
+      $("#terminal-user").value = conn.user || "root";
+      $("#terminal-auth").value = conn.auth || "password";
+      $("#terminal-password").value = conn.password || "";
+      $("#terminal-key").value = conn.privateKey || "";
+      $("#terminal-save").checked = true;
+      syncAuth();
+    }
+    function readForm() {
+      return {
+        name: $("#terminal-name").value.trim(),
+        host: $("#terminal-host").value.trim(),
+        port: Number($("#terminal-port").value || 22),
+        user: $("#terminal-user").value.trim(),
+        auth: $("#terminal-auth").value,
+        password: $("#terminal-password").value,
+        privateKey: $("#terminal-key").value
+      };
+    }
+    function syncAuth() {
+      const isKey = $("#terminal-auth").value === "key";
+      $("[data-auth-password]").hidden = isKey;
+      $("[data-auth-key]").hidden = !isKey;
+    }
+    async function loadConnections() {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return;
+        connections = await decryptConnections(raw);
+        renderSaved();
+        if (connections.length) fillForm(connections[0]);
+      } catch (e) { /* ignore broken vault */ }
+    }
+    async function rememberConnection(conn) {
+      if (!$("#terminal-save").checked) return;
+      const key = conn.name || conn.host + ":" + conn.port;
+      const index = connections.findIndex((c) => (c.name || c.host + ":" + c.port) === key);
+      if (index >= 0) connections[index] = conn; else connections.push(conn);
+      await persistConnections();
+      renderSaved();
+    }
+    function ensureTerminal() {
+      if (term || !window.Terminal) return;
+      term = new Terminal({
+        cursorBlink: true,
+        fontFamily: "Menlo, Monaco, Consolas, monospace",
+        fontSize: 13,
+        theme: { background: "#0b0f18", foreground: "#e9eefb", cursor: "#a78bfa", selectionBackground: "#334155" }
+      });
+      term.open($("#terminal"));
+      term.onData((data) => {
+        if (socket && socket.readyState === WebSocket.OPEN) socket.send(enc.encode(data));
+      });
+      term.onResize(({ cols, rows }) => {
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({ type: "resize", cols, rows }));
+        }
+      });
+      fitTerminal = () => {
+        const host = $("#terminal");
+        const cols = Math.max(40, Math.floor((host.clientWidth - 24) / 8));
+        const rows = Math.max(10, Math.floor((host.clientHeight - 24) / 17));
+        term.resize(cols, rows);
+      };
+      fitTerminal();
+      window.addEventListener("resize", fitTerminal);
+    }
+    function setStatus(text, kind) {
+      const el = $("#terminal-status");
+      if (!el) return;
+      el.textContent = text;
+      el.className = "badge " + (kind === "ok" ? "badge-ok" : kind === "err" ? "badge-err" : "badge-muted");
+    }
+    function closeSocket() {
+      if (socket) {
+        try { socket.close(); } catch (e) { /* ignore */ }
+        socket = null;
+      }
+      const btn = $("#terminal-disconnect");
+      if (btn) btn.disabled = true;
+    }
+    function connectTerminal() {
+      const conn = readForm();
+      if (!conn.host || !conn.user) {
+        toast("Host and user are required");
+        return;
+      }
+      ensureTerminal();
+      if (!term) {
+        toast("Terminal is unavailable");
+        return;
+      }
+      closeSocket();
+      term.reset();
+      term.focus();
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      socket = new WebSocket(proto + "//" + location.host + "/terminal/ws");
+      socket.binaryType = "arraybuffer";
+      setStatus(terminalForm.dataset.labelConnecting || "Connecting…", "warn");
+      socket.onopen = () => {
+        socket.send(JSON.stringify({
+          host: conn.host, port: conn.port, user: conn.user, auth: conn.auth,
+          password: conn.password, privateKey: conn.privateKey,
+          cols: term.cols, rows: term.rows
+        }));
+        $("#terminal-disconnect").disabled = false;
+        rememberConnection(conn);
+      };
+      socket.onmessage = (event) => {
+        if (typeof event.data === "string") {
+          try {
+            const msg = JSON.parse(event.data);
+            if (msg.type === "error") {
+              term.write("\r\n\x1b[31m" + msg.message + "\x1b[0m\r\n");
+              setStatus(terminalForm.dataset.labelError || "Error", "err");
+            } else if (msg.type === "notice") {
+              term.write("\r\n\x1b[33m" + msg.message + "\x1b[0m\r\n");
+            } else if (msg.type === "closed") {
+              term.write("\r\n\x1b[90m" + (terminalForm.dataset.labelClosed || "Connection closed") + "\x1b[0m\r\n");
+              setStatus(terminalForm.dataset.labelClosed || "Closed", "muted");
+            }
+          } catch (e) { term.write(event.data); }
+        } else {
+          term.write(new Uint8Array(event.data));
+          setStatus(terminalForm.dataset.labelConnected || "Connected", "ok");
+        }
+      };
+      socket.onerror = () => setStatus(terminalForm.dataset.labelError || "Error", "err");
+      socket.onclose = () => {
+        $("#terminal-disconnect").disabled = true;
+        setStatus(terminalForm.dataset.labelClosed || "Closed", "muted");
+        socket = null;
+      };
+    }
+
+    $("#terminal-auth").addEventListener("change", syncAuth);
+    $("#terminal-saved").addEventListener("change", (event) => {
+      const index = Number(event.target.value);
+      fillForm(connections[index]);
+    });
+    $("#terminal-delete").addEventListener("click", async () => {
+      const index = Number($("#terminal-saved").value);
+      if (Number.isNaN(index) || !connections[index]) return;
+      connections.splice(index, 1);
+      await persistConnections();
+      renderSaved();
+      if (!connections.length) {
+        $("#terminal-name").value = "";
+        $("#terminal-host").value = "";
+        $("#terminal-user").value = "root";
+        $("#terminal-password").value = "";
+        $("#terminal-key").value = "";
+      }
+    });
+    $("#terminal-connect").addEventListener("click", connectTerminal);
+    $("#terminal-disconnect").addEventListener("click", closeSocket);
+    terminalForm.addEventListener("submit", (event) => event.preventDefault());
+    syncAuth();
+    ensureTerminal();
+    loadConnections();
+  }
 
   // traffic chart
   const chart = $("[data-traffic-chart]");

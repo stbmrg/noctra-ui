@@ -80,6 +80,7 @@ type diagnosticsData struct {
 	LatestMita      string
 	UpdateAvailable bool
 	UpdateChecked   string
+	ServiceStatus   string
 }
 
 func (s *Server) diagnosticsData(ctx context.Context, lang, jobID string) *diagnosticsData {
@@ -156,9 +157,21 @@ func (s *Server) handleDiagAction(w http.ResponseWriter, r *http.Request) {
 		out, err = s.mita.CheckUpdate(ctx)
 		if err == nil {
 			_ = s.st.Audit(actor, "mita_check_update", out, s.clientIP(r))
-			http.Redirect(w, r, "/diagnostics?m=diag.action_done", http.StatusSeeOther)
+			msg := "diag.update_available_msg"
+			low := strings.ToLower(out)
+			if strings.Contains(low, "up to date") || strings.Contains(low, "latest version") || strings.Contains(low, "no update") {
+				msg = "diag.update_none"
+			}
+			http.Redirect(w, r, "/diagnostics?m="+msg, http.StatusSeeOther)
 			return
 		}
+	case "service_status":
+		d := s.diagnosticsData(ctx, lang, "")
+		d.ServiceStatus = runCmd(ctx, 10*time.Second, "systemctl", "status", "mita", "--no-pager", "-l", "--lines=80")
+		s.render(w, r, "diagnostics", pageData{
+			Title: T(lang, "diag.title"), Active: "diagnostics", Data: d,
+		})
+		return
 	case "sync":
 		err = s.applyConfig(ctx)
 	default:

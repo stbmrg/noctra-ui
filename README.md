@@ -22,8 +22,11 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
   `mierus://` (simple), `client.json`, QR codes and per-user subscriptions.
 - **Server settings**: ports and ranges, listen address, MTU, DNS policy and static hosts,
   `userHintIsMandatory`, metrics interval, TCP idle timeout, traffic patterns, egress (SOCKS5 + rules).
-- **Diagnostics**: mieru/systemd status, NTP, BBR, listening ports, metrics, journal, audit log,
-  reload/restart/stop/start, update check.
+- **Diagnostics**: mieru/systemd status, service-status check, NTP, BBR, listening ports, metrics, journal,
+  audit log, reload/restart/stop/start and update result messages.
+- **Outbounds**: ordered SOCKS5 egress proxies plus Direct/Block rules (mieru egress).
+- **Web SSH terminal**: connect from the panel to another server; credentials stay in an encrypted browser vault.
+- **PWA**: install the panel as an app from Chrome/Edge/Safari (requires HTTPS).
 - **Security**: bcrypt admin password, sessions with CSRF, login rate limit, AES-256-GCM encryption
   of client passwords at rest, CSP, audit trail.
 - **RU/EN** interface with a localized date picker, dark/light theme, online status, sticky save bar, BBR toggle, responsive layout, no CDN or external assets.

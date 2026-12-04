@@ -11,6 +11,7 @@
 
 <form method="post" action="/server" class="stack" data-dirty-form>
 <input type="hidden" name="csrf" value="{{.CSRF}}">
+<input type="hidden" name="egress_json" value="{{.Data.EgressJSON}}">
 <div class="form-dock">
   <span class="form-dock-state" data-dirty-state data-clean="{{.T "common.no_changes"}}" data-dirty="{{.T "common.unsaved"}}">{{.T "common.no_changes"}}</span>
   <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "server.apply"}}</button>
@@ -182,14 +183,6 @@
         </label>
       </div>
     </details>
-  </div>
-</section>
-
-<section class="card">
-  <div class="card-head"><h2>{{.T "server.egress"}}</h2><span class="badge badge-muted">{{.T "ui.optional"}}</span></div>
-  <div class="card-body stack">
-    <p class="hint">{{.T "server.egress_help"}}</p>
-    <textarea class="input mono" name="egress_json" rows="6" placeholder="{{.T "server.egress_ph"}}">{{.Data.EgressJSON}}</textarea>
   </div>
 </section>
 

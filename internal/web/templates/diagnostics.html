@@ -41,6 +41,7 @@
         <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="start"><button class="btn {{if $o.Installed}}btn-ok{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.start"}}</button></form>
         <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="sync"><button class="btn {{if $o.Installed}}btn-primary{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "server.apply"}}</button></form>
         <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="check_update"><button class="btn {{if $o.Installed}}btn-accent{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.check_update"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="service_status"><button class="btn btn-accent" type="submit">{{.T "diag.service_status"}}</button></form>
       </div>
       {{if $o.Installed}}
       <div class="banner banner-info">{{template "i-info"}} {{.T "diag.update_hint"}}</div>
@@ -70,6 +71,11 @@
     </div>
   </section>
 </div>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "diag.service_status_title"}}</h2></div>
+  <div class="card-body"><pre class="code scroll">{{default "n/a" .Data.ServiceStatus}}</pre></div>
+</section>
 
 <section class="card">
   <div class="card-head"><h2>{{.T "diag.ports"}}</h2></div>
