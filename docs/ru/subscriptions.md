@@ -10,7 +10,7 @@
 
 | URL | Content type | Назначение |
 |---|---|---|
-| `/sub/<token>` | HTML | страница подписки с QR и кнопками форматов |
+| `/sub/<token>` | HTML | страница подписки с двумя QR; известные клиенты перенаправляются на `/hiddify` или `/clash` |
 | `/sub/<token>/hiddify` | `application/json` | sing-box JSON с mieru outbound (Hiddify) |
 | `/sub/<token>/clash` | `text/yaml` | mihomo / Clash Meta YAML (`type: mieru`) |
 | `/sub/<token>/json` | `application/json` | `client.json` официального mieru |
@@ -69,7 +69,9 @@ curl -fsS https://panel.example.com/sub/TOKEN/json -o client.json
 - Официальный mieru — `mieru://`, `mierus://` или `/json`.
 
 Некоторые клиенты определяют формат по URL; если ваш не умеет — используйте явный эндпоинт.
-Общий `/sub/<token>` — HTML-страница для человека, а не машиночитаемая подписка.
+`/sub/<token>` — HTML-страница для человека. Если User-Agent похож на Hiddify/sing-box или
+Clash-клиент, панель перенаправляет на `/hiddify` или `/clash`. Надёжнее использовать явные
+эндпоинты: определение по User-Agent работает по возможности, а не гарантированно.
 
 ## Безопасность
 
