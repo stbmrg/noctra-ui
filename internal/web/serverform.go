@@ -20,6 +20,17 @@ type serverPageData struct {
 	EgressJSON string
 	Preset     string
 	Errors     []string
+	TCPEnabled bool
+	UDPEnabled bool
+}
+
+func hasProto(bindings []mita.PortBinding, proto string) bool {
+	for _, b := range bindings {
+		if strings.EqualFold(b.Protocol, proto) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Server) serverData(ctx context.Context, lang string) *serverPageData {
@@ -28,6 +39,11 @@ func (s *Server) serverData(ctx context.Context, lang string) *serverPageData {
 	if raw != "" {
 		_ = json.Unmarshal([]byte(raw), &d.Config)
 	}
+	if len(d.Config.PortBindings) == 0 {
+		d.Config.PortBindings = []mita.PortBinding{{Port: 42242, Protocol: "TCP"}}
+	}
+	d.TCPEnabled = hasProto(d.Config.PortBindings, "TCP")
+	d.UDPEnabled = hasProto(d.Config.PortBindings, "UDP")
 	if d.Config.DNS != nil && len(d.Config.DNS.Hosts) > 0 {
 		var lines []string
 		for k, v := range d.Config.DNS.Hosts {
@@ -56,6 +72,44 @@ func (s *Server) handleServerPage(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	lang := s.lang(r)
 	s.render(w, r, "server", pageData{Title: T(lang, "server.title"), Active: "server", Data: s.serverData(ctx, lang)})
+}
+
+func parseTransports(r *http.Request) map[string]bool {
+	out := map[string]bool{}
+	for _, v := range r.Form["transports"] {
+		switch strings.ToUpper(strings.TrimSpace(v)) {
+		case "TCP":
+			out["TCP"] = true
+		case "UDP":
+			out["UDP"] = true
+		}
+	}
+	return out
+}
+
+// filterBindings keeps only ports of enabled transports and verifies that every
+// enabled transport actually has at least one port.
+func filterBindings(bindings []mita.PortBinding, enabled map[string]bool) ([]mita.PortBinding, []string) {
+	if len(enabled) == 0 {
+		return nil, []string{"at least one transport (TCP or UDP) must be enabled"}
+	}
+	out := make([]mita.PortBinding, 0, len(bindings))
+	seen := map[string]bool{}
+	for _, b := range bindings {
+		proto := strings.ToUpper(b.Protocol)
+		if !enabled[proto] {
+			continue
+		}
+		out = append(out, b)
+		seen[proto] = true
+	}
+	var errs []string
+	for _, proto := range []string{"TCP", "UDP"} {
+		if enabled[proto] && !seen[proto] {
+			errs = append(errs, "transport "+proto+" must have at least one port")
+		}
+	}
+	return out, errs
 }
 
 func parsePortBindings(r *http.Request) ([]mita.PortBinding, []string) {

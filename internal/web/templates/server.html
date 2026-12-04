@@ -12,22 +12,52 @@
 <form method="post" action="/server" class="stack">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
 
-<section class="card">
-  <div class="card-head"><h2>{{.T "server.ports"}}</h2><button class="btn btn-ghost btn-sm" type="button" data-add-port>{{.T "server.add_port"}}</button></div>
+<section class="card" id="transports"
+  data-msg-min-one="{{.T "server.transport_min_one"}}"
+  data-msg-no-ports="{{.T "server.transport_no_ports"}}"
+  data-msg-last-port="{{.T "server.transport_last_port"}}">
+  <div class="card-head"><h2>{{.T "server.ports"}}</h2></div>
   <div class="card-body stack">
     <p class="hint">{{.T "server.ports_help"}}</p>
-    <div id="ports">
-      {{range $c.PortBindings}}
-      <div class="port-row">
-        <select class="select" name="pb_protocol">
-          <option value="TCP" {{if eq .Protocol "TCP"}}selected{{end}}>TCP</option>
-          <option value="UDP" {{if eq .Protocol "UDP"}}selected{{end}}>UDP</option>
-        </select>
-        <input class="input mono" name="pb_value" value="{{if .PortRange}}{{.PortRange}}{{else}}{{.Port}}{{end}}" placeholder="{{$.T "server.port_ph"}}" required>
-        <button class="btn btn-ghost btn-sm" type="button" data-remove-port>✕</button>
+    <div class="transport-grid">
+      <div class="transport {{if .Data.TCPEnabled}}on{{end}}" data-transport-card="TCP" data-default-value="42242" data-placeholder="{{.T "server.port_ph"}}" data-on-label="{{.T "ui.on"}}" data-off-label="{{.T "ui.off"}}">
+        <label class="transport-head">
+          <input type="checkbox" name="transports" value="TCP" data-transport-toggle="TCP" {{if .Data.TCPEnabled}}checked{{end}}>
+          <span class="transport-icon">TCP</span>
+          <span class="transport-text"><b>{{.T "server.tcp"}}</b><small>{{.T "server.transport_tcp_help"}}</small></span>
+          <span class="transport-state" data-transport-state="TCP">{{if .Data.TCPEnabled}}{{.T "ui.on"}}{{else}}{{.T "ui.off"}}{{end}}</span>
+        </label>
+        <div class="transport-ports" data-transport-ports="TCP">
+          {{range $c.PortBindings}}{{if eq .Protocol "TCP"}}
+          <div class="port-row" data-proto="TCP">
+            <input type="hidden" name="pb_protocol" value="TCP">
+            <input class="input mono" name="pb_value" value="{{if .PortRange}}{{.PortRange}}{{else}}{{.Port}}{{end}}" placeholder="{{$.T "server.port_ph"}}" required>
+            <button class="btn btn-ghost btn-sm" type="button" data-remove-port>✕</button>
+          </div>
+          {{end}}{{end}}
+          <button class="btn btn-ghost btn-sm add-port" type="button" data-add-transport-port="TCP">+ {{.T "server.add_port"}}</button>
+        </div>
       </div>
-      {{end}}
+      <div class="transport {{if .Data.UDPEnabled}}on{{end}}" data-transport-card="UDP" data-default-value="20200-20210" data-placeholder="{{.T "server.port_ph"}}" data-on-label="{{.T "ui.on"}}" data-off-label="{{.T "ui.off"}}">
+        <label class="transport-head">
+          <input type="checkbox" name="transports" value="UDP" data-transport-toggle="UDP" {{if .Data.UDPEnabled}}checked{{end}}>
+          <span class="transport-icon">UDP</span>
+          <span class="transport-text"><b>{{.T "server.udp"}}</b><small>{{.T "server.transport_udp_help"}}</small></span>
+          <span class="transport-state" data-transport-state="UDP">{{if .Data.UDPEnabled}}{{.T "ui.on"}}{{else}}{{.T "ui.off"}}{{end}}</span>
+        </label>
+        <div class="transport-ports" data-transport-ports="UDP">
+          {{range $c.PortBindings}}{{if eq .Protocol "UDP"}}
+          <div class="port-row" data-proto="UDP">
+            <input type="hidden" name="pb_protocol" value="UDP">
+            <input class="input mono" name="pb_value" value="{{if .PortRange}}{{.PortRange}}{{else}}{{.Port}}{{end}}" placeholder="{{$.T "server.port_ph"}}" required>
+            <button class="btn btn-ghost btn-sm" type="button" data-remove-port>✕</button>
+          </div>
+          {{end}}{{end}}
+          <button class="btn btn-ghost btn-sm add-port" type="button" data-add-transport-port="UDP">+ {{.T "server.add_port"}}</button>
+        </div>
+      </div>
     </div>
+    <div class="transport-note">{{template "i-info"}} {{.T "server.transport_min_one"}}</div>
     <div class="banner banner-warn">{{template "i-alert"}} {{.T "server.warning_firewall"}}</div>
   </div>
 </section>

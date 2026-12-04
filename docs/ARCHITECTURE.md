@@ -30,6 +30,8 @@ mieru-panel ──► SQLite (/etc/mieru-panel/panel.db)
    - `portBindings`, `listenIPAddress`, `mtu`, `dns`, `advancedSettings`, `trafficPattern`, `egress`
      берутся из `server_config`;
    - `users` — только включённые и не истёкшие, с расшифрованными паролями и квотами.
+   - порты выключенного транспорта (TCP или UDP) в конфиг не попадают; минимум один транспорт
+     и минимум один порт у каждого включённого транспорта обязательны (проверяется и в UI, и на сервере).
 4. Панель вызывает `mita replace config <tmp>` (0600).
 5. Сравнивается «сетевой отпечаток» (`portBindings`, MTU, DNS, advanced, traffic pattern, egress):
    - изменился → `mita stop && mita start`;

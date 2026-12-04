@@ -101,32 +101,128 @@
       btn.textContent = hidden ? (btn.dataset.hideLabel || "Hide") : (btn.dataset.showLabel || "Show");
     });
   });
-  // port bindings
-  const ports = $("#ports");
-  function bindPortRow(row) {
-    const btn = row.querySelector("[data-remove-port]");
-    if (!btn) return;
-    btn.addEventListener("click", () => {
-      if (ports && ports.children.length > 1) row.remove();
-      else toast("At least one port is required");
-    });
-  }
-  $$(".port-row").forEach(bindPortRow);
-  $$("[data-add-port]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (!ports) return;
+  // transports and their ports
+  const transportsRoot = $("#transports");
+  if (transportsRoot) {
+    const boxes = $$("[data-transport-toggle]", transportsRoot);
+    const savedPorts = { TCP: [], UDP: [] };
+    const cardFor = (proto) => transportsRoot.querySelector('[data-transport-card="' + proto + '"]');
+    const listFor = (proto) => transportsRoot.querySelector('[data-transport-ports="' + proto + '"]');
+    const rowsFor = (proto) => Array.from(listFor(proto).querySelectorAll(".port-row"));
+
+    function makeRow(proto, value) {
       const row = document.createElement("div");
       row.className = "port-row";
-      row.innerHTML =
-        '<select class="select" name="pb_protocol"><option value="TCP">TCP</option><option value="UDP">UDP</option></select>' +
-        '<input class="input mono" name="pb_value" placeholder="42242 or 20200-20210" required>' +
-        '<button class="btn btn-ghost btn-sm" type="button" data-remove-port>✕</button>';
-      ports.appendChild(row);
-      bindPortRow(row);
-      const input = row.querySelector("input");
-      if (input) input.focus();
+      row.dataset.proto = proto;
+      const hidden = document.createElement("input");
+      hidden.type = "hidden";
+      hidden.name = "pb_protocol";
+      hidden.value = proto;
+      const input = document.createElement("input");
+      input.className = "input mono";
+      input.name = "pb_value";
+      input.required = true;
+      input.placeholder = cardFor(proto).dataset.placeholder || "";
+      input.value = value || "";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-ghost btn-sm";
+      btn.dataset.removePort = "";
+      btn.textContent = "✕";
+      row.append(hidden, input, btn);
+      return row;
+    }
+
+    function addRow(proto, value) {
+      const list = listFor(proto);
+      list.insertBefore(makeRow(proto, value), list.querySelector("[data-add-transport-port]"));
+    }
+
+    function syncTransports() {
+      boxes.forEach((box) => {
+        const proto = box.dataset.transportToggle;
+        const card = cardFor(proto);
+        const state = card.querySelector("[data-transport-state]");
+        card.classList.toggle("on", box.checked);
+        if (state) state.textContent = box.checked ? (card.dataset.onLabel || "on") : (card.dataset.offLabel || "off");
+      });
+    }
+
+    function setTransport(proto, enabled) {
+      const box = boxes.find((b) => b.dataset.transportToggle === proto);
+      if (!box) return;
+      box.checked = enabled;
+      if (enabled) {
+        if (rowsFor(proto).length === 0) {
+          const values = savedPorts[proto].length ? savedPorts[proto] : [cardFor(proto).dataset.defaultValue || ""];
+          values.forEach((v) => addRow(proto, v));
+        }
+      } else {
+        savedPorts[proto] = rowsFor(proto)
+          .map((r) => r.querySelector('input[name="pb_value"]').value)
+          .filter((v) => v.trim() !== "");
+        rowsFor(proto).forEach((r) => r.remove());
+      }
+      syncTransports();
+    }
+
+    boxes.forEach((box) => {
+      box.addEventListener("change", () => {
+        const proto = box.dataset.transportToggle;
+        if (!box.checked && !boxes.some((b) => b !== box && b.checked)) {
+          box.checked = true;
+          syncTransports();
+          toast(transportsRoot.dataset.msgMinOne || "At least one transport must stay enabled");
+          return;
+        }
+        setTransport(proto, box.checked);
+      });
     });
-  });
+
+    transportsRoot.addEventListener("click", (e) => {
+      const add = e.target.closest("[data-add-transport-port]");
+      if (add) {
+        const row = makeRow(add.dataset.addTransportPort, "");
+        listFor(add.dataset.addTransportPort).insertBefore(row, add);
+        row.querySelector("input.input").focus();
+        return;
+      }
+      const rm = e.target.closest("[data-remove-port]");
+      if (rm) {
+        const row = rm.closest(".port-row");
+        if (rowsFor(row.dataset.proto).length <= 1) {
+          toast(transportsRoot.dataset.msgLastPort || "Keep at least one port");
+          return;
+        }
+        row.remove();
+      }
+    });
+
+    const serverForm = transportsRoot.closest("form");
+    if (serverForm) {
+      serverForm.addEventListener("submit", (e) => {
+        const enabled = boxes.filter((b) => b.checked).map((b) => b.dataset.transportToggle);
+        if (enabled.length === 0) {
+          e.preventDefault();
+          toast(transportsRoot.dataset.msgMinOne || "At least one transport must stay enabled");
+          transportsRoot.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+        for (const proto of enabled) {
+          const values = rowsFor(proto).map((r) => r.querySelector('input[name="pb_value"]').value.trim());
+          if (values.length === 0 || values.some((v) => v === "")) {
+            e.preventDefault();
+            toast(transportsRoot.dataset.msgNoPorts || "Every enabled transport needs a port");
+            cardFor(proto).scrollIntoView({ behavior: "smooth", block: "center" });
+            return;
+          }
+        }
+      });
+    }
+
+    syncTransports();
+  }
+
 
   // traffic pattern presets
   const presets = {

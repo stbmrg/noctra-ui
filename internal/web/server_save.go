@@ -79,10 +79,12 @@ func (s *Server) handleServerSave(w http.ResponseWriter, r *http.Request) {
 		MTU:             int32(parseIntDefault(r.FormValue("mtu"), 1400)),
 	}
 	var errs []string
-	cfg.PortBindings, errs = parsePortBindings(r)
-	if len(errs) > 0 {
-		cfg.PortBindings = nil
-	}
+	transports := parseTransports(r)
+	parsed, portErrs := parsePortBindings(r)
+	bindings, filterErrs := filterBindings(parsed, transports)
+	errs = append(errs, portErrs...)
+	errs = append(errs, filterErrs...)
+	cfg.PortBindings = parsed
 	if cfg.MTU != 0 && (cfg.MTU < 1280 || cfg.MTU > 1400) {
 		errs = append(errs, "mtu must be 0 or 1280..1400")
 	}
@@ -124,6 +126,8 @@ func (s *Server) handleServerSave(w http.ResponseWriter, r *http.Request) {
 			EgressJSON: r.FormValue("egress_json"),
 			Preset:     r.FormValue("preset"),
 			Errors:     errs,
+			TCPEnabled: transports["TCP"],
+			UDPEnabled: transports["UDP"],
 		}
 		if b, err := json.MarshalIndent(cfg, "", "  "); err == nil {
 			d.Effective = string(b)
@@ -134,6 +138,7 @@ func (s *Server) handleServerSave(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
+	cfg.PortBindings = bindings
 	raw, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
 		http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)

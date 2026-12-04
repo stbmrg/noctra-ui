@@ -358,6 +358,38 @@ textarea.input { resize: vertical; min-height: 90px; }
 .qr-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
 .port-row { display: grid; grid-template-columns: 110px 1fr 40px; gap: 8px; align-items: center; }
 .port-row .btn { width: 38px; padding: 8px 0; }
+.transport-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.transport {
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--panel-2) 45%, transparent);
+  padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  transition: border-color .15s, background .15s;
+}
+.transport.on { border-color: color-mix(in srgb, var(--brand) 38%, var(--line)); background: color-mix(in srgb, var(--brand) 6%, transparent); }
+.transport-head { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.transport-head input { width: 18px; height: 18px; accent-color: var(--brand); flex: none; }
+.transport-icon {
+  width: 46px; height: 38px; border-radius: 10px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; letter-spacing: .04em;
+  background: var(--chip); color: var(--muted);
+}
+.transport.on .transport-icon { color: var(--brand-ink); background: linear-gradient(135deg, var(--brand), var(--brand-2)); }
+.transport-text { display: flex; flex-direction: column; min-width: 0; }
+.transport-text b { font-size: 14px; }
+.transport-text small { color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+.transport-state {
+  margin-left: auto; flex: none;
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line);
+}
+.transport.on .transport-state { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.transport-ports { display: flex; flex-direction: column; gap: 8px; }
+.transport:not(.on) .transport-ports { display: none; }
+.transport-ports .port-row { grid-template-columns: 1fr 38px; }
+.add-port { align-self: flex-start; }
+.transport-note { display: flex; gap: 8px; align-items: flex-start; color: var(--muted); font-size: 12.5px; }
+.transport-note svg { flex: none; margin-top: 1px; }
 .form-actions { padding-top: 4px; }
 .howto { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 .howto b { color: var(--brand); }
@@ -456,6 +488,7 @@ body.drawer-open .drawer-backdrop { opacity: 1; pointer-events: auto; }
   .flash { margin: 0 16px 4px; }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
   .user-grid { grid-template-columns: 1fr; }
+  .transport-grid { grid-template-columns: 1fr; }
   .topbar-sub { display: none; }
 }
 @media (max-width: 640px) {
