@@ -19,8 +19,13 @@ dist: build-linux
 	mkdir -p dist/v$(VERSION)/amd64 dist/v$(VERSION)/arm64
 	cp build/noctra-ui-linux-amd64 dist/v$(VERSION)/amd64/noctra-ui
 	cp build/noctra-ui-linux-arm64 dist/v$(VERSION)/arm64/noctra-ui
-	tar -czf dist/v$(VERSION)/noctra-ui-linux-amd64.tar.gz -C dist/v$(VERSION)/amd64 noctra-ui
-	tar -czf dist/v$(VERSION)/noctra-ui-linux-arm64.tar.gz -C dist/v$(VERSION)/arm64 noctra-ui
+	if command -v bsdtar >/dev/null 2>&1; then \
+		bsdtar --no-xattrs -czf dist/v$(VERSION)/noctra-ui-linux-amd64.tar.gz -C dist/v$(VERSION)/amd64 noctra-ui; \
+		bsdtar --no-xattrs -czf dist/v$(VERSION)/noctra-ui-linux-arm64.tar.gz -C dist/v$(VERSION)/arm64 noctra-ui; \
+	else \
+		tar -czf dist/v$(VERSION)/noctra-ui-linux-amd64.tar.gz -C dist/v$(VERSION)/amd64 noctra-ui; \
+		tar -czf dist/v$(VERSION)/noctra-ui-linux-arm64.tar.gz -C dist/v$(VERSION)/arm64 noctra-ui; \
+	fi
 	rm -rf dist/v$(VERSION)/amd64 dist/v$(VERSION)/arm64
 	cd dist/v$(VERSION) && for f in *.tar.gz; do \
 		if command -v sha256sum >/dev/null 2>&1; then sha256sum "$$f" > "$$f.sha256"; \

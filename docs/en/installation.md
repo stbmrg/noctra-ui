@@ -54,6 +54,7 @@ sudo bash /tmp/noctra-install.sh --with-mita
 | `--ref REF` | `main` | git ref (branch, tag, commit) for downloads |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | download source repository (forks) |
 | `--binary PATH` | — | install a local binary, skip download |
+| `--dry-run` | off | download and verify the archive, then exit without installing |
 | `--with-mita` | off | install the official `mita` package |
 | `--mita-version V` | latest | mita version for `--with-mita` |
 | `--no-start` | off | install without starting the service |
