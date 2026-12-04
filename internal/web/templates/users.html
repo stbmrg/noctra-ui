@@ -14,6 +14,7 @@
       <thead>
         <tr>
           <th>{{.T "users.username"}}</th>
+          <th>{{.T "users.online"}}</th>
           <th>{{.T "common.status"}}</th>
           <th>{{.T "users.traffic_1d"}}</th>
           <th>{{.T "users.traffic_30d"}}</th>
@@ -29,6 +30,7 @@
             <a class="link" href="/users/{{.User.ID}}">{{.User.Username}}</a>
             {{if .User.Note}}<small class="muted block">{{.User.Note}}</small>{{end}}
           </td>
+          <td><span class="conn-state {{if .Online}}on{{else}}off{{end}}" title="{{$.T "users.online_help"}}"><span class="dot dot-{{if .Online}}ok{{else}}err{{end}}"></span>{{if .Online}}{{$.T "users.online"}}{{else}}{{$.T "users.offline"}}{{end}}</span></td>
           <td>
             {{if .Active}}<span class="badge badge-ok">{{$.T "common.enabled"}}</span>{{else if .Expired}}<span class="badge badge-warn">{{$.T "sub.expired"}}</span>{{else}}<span class="badge badge-muted">{{$.T "common.disabled"}}</span>{{end}}
           </td>
@@ -99,7 +101,11 @@
       </div>
       <label class="field">
         <span>{{.T "users.expires"}} <small class="muted">({{.T "ui.optional"}})</small></span>
-        <input class="input" type="date" name="expires_at">
+        <div class="date-field" data-date-picker data-lang="{{.Lang}}" data-placeholder="{{.T "users.date_ph"}}" data-today="{{.T "users.date_today"}}" data-clear="{{.T "users.date_clear"}}">
+          <input class="input date-display" type="text" readonly placeholder="{{.T "users.date_ph"}}" data-date-display>
+          <input type="hidden" name="expires_at" value="" data-date-value>
+          <button class="icon-btn date-open" type="button" data-date-open aria-label="{{.T "users.expires"}}">{{template "i-calendar"}}</button>
+        </div>
         <small class="hint">{{.T "users.expires_help"}}</small>
       </label>
       <label class="switch-row">

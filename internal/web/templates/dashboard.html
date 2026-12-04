@@ -72,11 +72,12 @@
   {{if .Data.Users}}
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>{{.T "users.username"}}</th><th>{{.T "common.status"}}</th><th>{{.T "users.traffic_1d"}}</th><th>{{.T "users.traffic_30d"}}</th><th>{{.T "users.last_active"}}</th></tr></thead>
+      <thead><tr><th>{{.T "users.username"}}</th><th>{{.T "users.online"}}</th><th>{{.T "common.status"}}</th><th>{{.T "users.traffic_1d"}}</th><th>{{.T "users.traffic_30d"}}</th><th>{{.T "users.last_active"}}</th></tr></thead>
       <tbody>
       {{range .Data.Users}}
         <tr>
           <td><a class="link" href="/users/{{.User.ID}}">{{.User.Username}}</a>{{if .User.Note}}<small class="muted"> · {{.User.Note}}</small>{{end}}</td>
+          <td><span class="conn-state {{if .Online}}on{{else}}off{{end}}"><span class="dot dot-{{if .Online}}ok{{else}}err{{end}}"></span>{{if .Online}}{{$.T "users.online"}}{{else}}{{$.T "users.offline"}}{{end}}</span></td>
           <td>{{if .Active}}<span class="badge badge-ok">{{$.T "common.enabled"}}</span>{{else}}<span class="badge badge-muted">{{$.T "common.disabled"}}</span>{{end}}</td>
           <td>{{human .Traffic1d}}</td>
           <td>{{human .Traffic30d}}</td>

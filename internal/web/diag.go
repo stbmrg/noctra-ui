@@ -29,7 +29,11 @@ func checkNTPSynced(ctx context.Context) string {
 }
 
 func checkBBR(ctx context.Context) string {
-	return runCmd(ctx, 5*time.Second, "sysctl", "-n", "net.ipv4.tcp_congestion_control")
+	out := strings.TrimSpace(runCmd(ctx, 5*time.Second, "sysctl", "-n", "net.ipv4.tcp_congestion_control"))
+	if strings.Contains(strings.ToLower(out), "unknown oid") || strings.Contains(strings.ToLower(out), "not found") {
+		return ""
+	}
+	return out
 }
 
 func listeningPorts(ctx context.Context) string {
@@ -65,14 +69,17 @@ func journalTail(ctx context.Context, lines int) string {
 }
 
 type diagnosticsData struct {
-	Overview *overviewData
-	NTP      string
-	BBR      string
-	Ports    string
-	Metrics  string
-	Logs     string
-	Audit    []store.AuditEntry
-	JobID    string
+	Overview        *overviewData
+	NTP             string
+	BBR             string
+	Ports           string
+	Metrics         string
+	Logs            string
+	Audit           []store.AuditEntry
+	JobID           string
+	LatestMita      string
+	UpdateAvailable bool
+	UpdateChecked   string
 }
 
 func (s *Server) diagnosticsData(ctx context.Context, lang, jobID string) *diagnosticsData {
@@ -84,6 +91,7 @@ func (s *Server) diagnosticsData(ctx context.Context, lang, jobID string) *diagn
 		Logs:     journalTail(ctx, 200),
 		JobID:    jobID,
 	}
+	d.LatestMita, d.UpdateAvailable, d.UpdateChecked = s.mitaUpdateInfo()
 	if d.NTP == "" {
 		d.NTP = "n/a"
 	}

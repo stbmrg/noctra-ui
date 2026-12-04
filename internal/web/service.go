@@ -19,6 +19,7 @@ type userView struct {
 	User       *store.User
 	Password   string
 	Expired    bool
+	Online     bool
 	Traffic1d  int64
 	Traffic30d int64
 	LastActive string
@@ -27,6 +28,15 @@ type userView struct {
 }
 
 func (v *userView) Active() bool { return v.User.Enabled && !v.Expired }
+
+func onlineFromLastActive(v string) bool {
+	for _, layout := range []string{time.RFC3339, "2006-01-02T15:04:05Z07:00", "2006-01-02 15:04:05"} {
+		if t, err := time.Parse(layout, v); err == nil {
+			return time.Since(t) < 3*time.Minute
+		}
+	}
+	return false
+}
 
 func (s *Server) userViews(ctx context.Context) ([]*userView, error) {
 	users, err := s.st.ListUsers()
@@ -55,6 +65,7 @@ func (s *Server) userViews(ctx context.Context) ([]*userView, error) {
 			v.Traffic1d = us.Down1d + us.Up1d
 			v.Traffic30d = us.Down30d + us.Up30d
 			v.LastActive = us.LastActive
+			v.Online = v.Active() && onlineFromLastActive(us.LastActive)
 		}
 		if u.QuotaDays > 0 && u.QuotaMB > 0 {
 			v.QuotaLimit = int64(u.QuotaMB) * 1024 * 1024

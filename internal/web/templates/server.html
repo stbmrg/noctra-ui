@@ -9,8 +9,12 @@
 <div class="flash flash-err"><div><b>{{.T "server.validation"}}</b><ul class="err-list">{{range .Data.Errors}}<li>{{.}}</li>{{end}}</ul></div></div>
 {{end}}
 
-<form method="post" action="/server" class="stack">
+<form method="post" action="/server" class="stack" data-dirty-form>
 <input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-dock">
+  <span class="form-dock-state" data-dirty-state data-clean="{{.T "common.no_changes"}}" data-dirty="{{.T "common.unsaved"}}">{{.T "common.no_changes"}}</span>
+  <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "server.apply"}}</button>
+</div>
 
 <section class="card" id="transports"
   data-msg-min-one="{{.T "server.transport_min_one"}}"
@@ -129,17 +133,19 @@
     </div>
     <input type="hidden" name="preset" value="{{default "light" .Data.Preset}}" data-preset-input>
     <label class="switch-row"><input type="checkbox" name="tp_enable" data-tp-enable {{if $tp}}checked{{end}}>
-      <span><b>{{.T "server.traffic_pattern"}}</b><small>{{.T "server.preset_help"}}</small></span>
+      <span><b>{{.T "server.traffic_pattern"}}</b><small>{{.T "server.tp_enable_help"}}</small></span>
     </label>
     <details class="details" {{if $tp}}open{{end}}>
       <summary>{{.T "server.tp_advanced"}}</summary>
       <div class="grid grid-3 compact">
         <label class="field"><span>{{.T "server.tp_seed"}}</span>
           <input class="input" type="number" name="tp_seed" value="{{if $tp}}{{$tp.Seed}}{{else}}0{{end}}">
+          <small class="hint">{{.T "server.tp_seed_help"}}</small>
         </label>
-        <label class="switch-row"><input type="checkbox" name="tp_frag_enable" {{if and $tp $tp.TCPFragment}}checked{{end}}><span><b>{{.T "server.tp_fragment"}}</b></span></label>
-        <label class="field"><span>max sleep, ms</span>
+        <label class="switch-row"><input type="checkbox" name="tp_frag_enable" {{if and $tp $tp.TCPFragment}}checked{{end}}><span><b>{{.T "server.tp_fragment"}}</b><small>{{.T "server.tp_fragment_help"}}</small></span></label>
+        <label class="field"><span>{{.T "server.tp_frag_ms"}}</span>
           <input class="input" type="number" min="0" max="100" name="tp_frag_ms" value="{{if and $tp $tp.TCPFragment}}{{$tp.TCPFragment.MaxSleepMs}}{{else}}10{{end}}">
+          <small class="hint">{{.T "server.tp_frag_ms_help"}}</small>
         </label>
       </div>
       <div class="grid grid-3 compact">
@@ -150,17 +156,20 @@
             <option value="{{$n}}" {{if eq $nonce $n}}selected{{end}}>{{$n}}</option>
             {{end}}
           </select>
+          <small class="hint">{{.T "server.tp_nonce_help"}}</small>
         </label>
-        <label class="field"><span>padding middle</span>
+        <label class="field"><span>{{.T "server.tp_padding"}} (middle)</span>
           <input class="input" type="number" min="0" max="255" name="tp_padding_mid" value="{{if and $tp $tp.Padding}}{{$tp.Padding.MaxMiddlePaddingLen}}{{else}}0{{end}}">
         </label>
-        <label class="field"><span>padding end</span>
+        <label class="field"><span>{{.T "server.tp_padding"}} (end)</span>
           <input class="input" type="number" min="0" max="255" name="tp_padding_end" value="{{if and $tp $tp.Padding}}{{$tp.Padding.MaxEndPaddingLen}}{{else}}0{{end}}">
+          <small class="hint">{{.T "server.tp_padding_help"}}</small>
         </label>
       </div>
       <div class="grid grid-2 compact">
         <label class="field"><span>{{.T "server.tp_hex"}}</span>
           <input class="input mono" name="tp_custom_hex" value="{{if and $tp $tp.Nonce}}{{join $tp.Nonce.CustomHexStrings ","}}{{end}}" placeholder="00010203,04050607">
+          <small class="hint">{{.T "server.tp_hex_help"}}</small>
         </label>
         <label class="field"><span>{{.T "server.tp_low_entropy"}}</span>
           {{$le := "LOW_ENTROPY_MODE_OFF"}}{{if and $tp $tp.LowEntropy}}{{$le = $tp.LowEntropy.Mode}}{{end}}
@@ -169,6 +178,7 @@
             <option value="{{$m}}" {{if eq $le $m}}selected{{end}}>{{$m}}</option>
             {{end}}
           </select>
+          <small class="hint">{{.T "server.tp_low_entropy_help"}}</small>
         </label>
       </div>
     </details>
@@ -184,10 +194,6 @@
 </section>
 
 <div class="banner banner-info">{{template "i-info"}} <div><b>{{.T "server.recommended"}}</b><br>{{.T "server.recommended_text"}}</div></div>
-
-<div class="actions form-actions">
-  <button class="btn btn-primary" type="submit">{{.T "server.apply"}}</button>
-</div>
 </form>
 
 <section class="card">

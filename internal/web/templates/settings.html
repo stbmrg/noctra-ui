@@ -5,8 +5,12 @@
 <div class="grid grid-2">
   <section class="card">
     <div class="card-head"><h2>{{.T "settings.appearance"}}</h2></div>
-    <form class="card-body stack" method="post" action="/settings">
+    <form class="card-body stack" method="post" action="/settings" data-dirty-form>
       <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="form-dock">
+        <span class="form-dock-state" data-dirty-state data-clean="{{.T "common.no_changes"}}" data-dirty="{{.T "common.unsaved"}}">{{.T "common.no_changes"}}</span>
+        <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button>
+      </div>
       <input type="hidden" name="theme" value="{{.Theme}}">
       <input type="hidden" name="public_host" value="{{index $s "public_host"}}">
       <input type="hidden" name="panel_base_url" value="{{index $s "panel_base_url"}}">
@@ -24,7 +28,6 @@
         <a class="btn btn-ghost" href="/theme/dark">{{.T "settings.theme_dark"}}</a>
         <a class="btn btn-ghost" href="/theme/light">{{.T "settings.theme_light"}}</a>
       </div>
-      <button class="btn btn-primary" type="submit">{{.T "common.save"}}</button>
     </form>
   </section>
 
@@ -45,10 +48,16 @@
 
 <section class="card">
   <div class="card-head"><h2>{{.T "settings.server"}}</h2></div>
-  <form class="card-body stack" method="post" action="/settings">
+  <form class="card-body stack" method="post" action="/settings" data-dirty-form>
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <input type="hidden" name="lang" value="{{.Lang}}">
     <input type="hidden" name="theme" value="{{.Theme}}">
+    <input type="hidden" name="bbr_present" value="1">
+    <input type="hidden" name="bbr_available" value="{{if .Data.BBRAvailable}}1{{else}}0{{end}}">
+    <div class="form-dock">
+      <span class="form-dock-state" data-dirty-state data-clean="{{.T "common.no_changes"}}" data-dirty="{{.T "common.unsaved"}}">{{.T "common.no_changes"}}</span>
+      <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button>
+    </div>
     <div class="grid grid-2 compact">
       <label class="field"><span>{{.T "settings.public_host"}}</span>
         <input class="input mono" name="public_host" value="{{index $s "public_host"}}" placeholder="203.0.113.10">
@@ -65,6 +74,11 @@
       </label>
       <label class="switch-row"><input type="checkbox" name="logout_all"><span><b>{{.T "settings.logout_all"}}</b></span></label>
     </div>
+    <h3 class="subhead">{{.T "settings.network"}}</h3>
+    <label class="switch-row"><input type="checkbox" name="bbr" {{if eq .Data.BBR "bbr"}}checked{{end}} {{if not .Data.BBRAvailable}}disabled{{end}}>
+      <span><b>{{.T "settings.bbr"}}</b><small>{{.T "settings.bbr_help"}}</small></span>
+    </label>
+    <p class="hint">{{.T "settings.bbr_current"}}: <b>{{default "n/a" .Data.BBR}}</b>{{if not .Data.BBRAvailable}} · {{.T "settings.bbr_unavailable"}}{{end}}</p>
     <h3 class="subhead">{{.T "settings.defaults"}}</h3>
     <p class="hint">{{.T "settings.defaults_help"}}</p>
     <div class="grid grid-3 compact">
@@ -86,9 +100,7 @@
         </select>
       </label>
     </div>
-    <div class="actions"><button class="btn btn-primary" type="submit">{{.T "common.save"}}</button></div>
-  </form>
-</section>
+  </form></section>
 
 <section class="card">
   <div class="card-head"><h2>{{.T "settings.audit"}}</h2></div>

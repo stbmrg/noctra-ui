@@ -35,7 +35,7 @@ Browser → Noctra UI → mita daemon (TCP/UDP) → Internet
 
    ```bash
    curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
-     | sudo bash -s -- --with-mita
+     | sudo bash -s --
    ```
 
 2. Open `http://SERVER_IP:2096`, sign in with the printed credentials and change the password.

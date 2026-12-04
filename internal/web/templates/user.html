@@ -5,6 +5,7 @@
   <div class="page-title">
     <a class="back" href="/users">{{template "i-out"}}</a>
     <h2>{{$v.User.Username}}</h2>
+    {{if $v.Online}}<span class="badge badge-ok"><span class="dot dot-ok"></span> {{.T "users.online"}}</span>{{else}}<span class="badge badge-muted"><span class="dot dot-err"></span> {{.T "users.offline"}}</span>{{end}}
     {{if $v.Active}}<span class="badge badge-ok">{{.T "common.enabled"}}</span>{{else if $v.Expired}}<span class="badge badge-warn">{{.T "sub.expired"}}</span>{{else}}<span class="badge badge-muted">{{.T "common.disabled"}}</span>{{end}}
   </div>
   <div class="actions">
@@ -103,8 +104,12 @@
 
   <section class="card">
     <div class="card-head"><h2>{{.T "users.edit"}}</h2></div>
-    <form class="card-body stack" method="post" action="/users/{{$v.User.ID}}">
+    <form class="card-body stack" method="post" action="/users/{{$v.User.ID}}" data-dirty-form>
       <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="form-dock">
+        <span class="form-dock-state" data-dirty-state data-clean="{{.T "common.no_changes"}}" data-dirty="{{.T "common.unsaved"}}">{{.T "common.no_changes"}}</span>
+        <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button>
+      </div>
       <label class="field"><span>{{.T "users.username"}}</span><input class="input" name="username" value="{{$v.User.Username}}" required pattern="[A-Za-z0-9][A-Za-z0-9_.-]{0,31}"></label>
       <label class="field">
         <span>{{.T "users.password"}} <small class="muted">({{.T "ui.optional"}})</small></span>
@@ -125,15 +130,16 @@
         </label>
       </div>
       <label class="field"><span>{{.T "users.expires"}}</span>
-        <input class="input" type="date" name="expires_at" value="{{$v.User.ExpiresAt}}">
+        <div class="date-field" data-date-picker data-lang="{{.Lang}}" data-placeholder="{{.T "users.date_ph"}}" data-today="{{.T "users.date_today"}}" data-clear="{{.T "users.date_clear"}}">
+          <input class="input date-display" type="text" readonly placeholder="{{.T "users.date_ph"}}" data-date-display>
+          <input type="hidden" name="expires_at" value="{{$v.User.ExpiresAt}}" data-date-value>
+          <button class="icon-btn date-open" type="button" data-date-open aria-label="{{.T "users.expires"}}">{{template "i-calendar"}}</button>
+        </div>
         <small class="hint">{{.T "users.expires_help"}}</small>
       </label>
       <label class="switch-row"><input type="checkbox" name="enabled" {{if $v.User.Enabled}}checked{{end}}><span><b>{{.T "common.enabled"}}</b></span></label>
       <label class="switch-row"><input type="checkbox" name="allow_private" {{if $v.User.AllowPrivate}}checked{{end}}><span><b>{{.T "users.allow_private"}}</b><small>{{.T "users.allow_private_help"}}</small></span></label>
       <label class="switch-row"><input type="checkbox" name="allow_loopback" {{if $v.User.AllowLoopback}}checked{{end}}><span><b>{{.T "users.allow_loopback"}}</b><small>{{.T "users.allow_loopback_help"}}</small></span></label>
-      <div class="actions">
-        <button class="btn btn-primary" type="submit">{{.T "common.save"}}</button>
-      </div>
     </form>
   </section>
 </div>
