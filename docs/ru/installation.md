@@ -4,7 +4,7 @@
 
 Noctra UI устанавливается одним shell-скриптом. Поддерживаются Ubuntu 24.04+, Debian 12+ и
 RHEL-совместимые 9+ на amd64/arm64. Скрипт ставит статический бинарник, создаёт systemd-службу
-и хранит все данные в `/etc/mieru-panel`.
+и хранит все данные в `/etc/noctra-ui`.
 
 ## Требования
 
@@ -62,15 +62,15 @@ sudo bash /tmp/noctra-install.sh --with-mita
 ## Что делает установщик
 
 1. Проверяет root, ОС, архитектуру и наличие `curl`/`tar`.
-2. Скачивает `dist/v<версия>/mieru-panel-linux-<arch>.tar.gz` с GitHub и проверяет SHA256.
-3. Ставит `/usr/local/bin/mieru-panel` (0755).
-4. Создаёт `/etc/mieru-panel` (0700) для БД, AES-ключа и первичных данных.
+2. Скачивает `dist/v<версия>/noctra-ui-linux-<arch>.tar.gz` с GitHub и проверяет SHA256.
+3. Ставит `/usr/local/bin/noctra-ui` (0755).
+4. Создаёт `/etc/noctra-ui` (0700) для БД, AES-ключа и первичных данных.
 5. С `--with-mita`: устанавливает официальный `.deb`/`.rpm` и включает `mita`.
-6. Пишет `/etc/systemd/system/mieru-panel.service`, включает и запускает службу.
+6. Пишет `/etc/systemd/system/noctra-ui.service`, включает и запускает службу.
 7. Ждёт `/healthz`, печатает URL и сгенерированные данные администратора.
 
 При первом запуске панель генерирует случайный пароль администратора и сохраняет его в
-`/etc/mieru-panel/initial_admin.txt` (0600). При повторных запусках файл не пересоздаётся.
+`/etc/noctra-ui/initial_admin.txt` (0600). При повторных запусках файл не пересоздаётся.
 
 ## Первый вход
 
@@ -157,7 +157,7 @@ Caddy/nginx должны передавать `X-Forwarded-Proto: https` — п�
 
 ## Обновление
 
-Повторно запустите установщик — он заменит бинарник и systemd-службу, сохранит `/etc/mieru-panel`
+Повторно запустите установщик — он заменит бинарник и systemd-службу, сохранит `/etc/noctra-ui`
 и перезапустит панель:
 
 ```bash
@@ -184,8 +184,8 @@ curl -fsSL .../uninstall.sh | sudo bash -s -- --purge --remove-mita
 ## Проверка установки
 
 ```bash
-systemctl status mieru-panel
-journalctl -u mieru-panel -n 50 --no-pager
+systemctl status noctra-ui
+journalctl -u noctra-ui -n 50 --no-pager
 curl -fsS http://127.0.0.1:2096/healthz   # должно вывести: ok
 mita version
 ```

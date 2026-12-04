@@ -69,8 +69,8 @@ Browser → Noctra UI → mita daemon (TCP/UDP) → Internet
 ## Conventions used in the docs
 
 - `SERVER_IP` — public IPv4/IPv6 address of your server.
-- `/etc/mieru-panel` — panel data directory (database, AES key, initial credentials).
-- `mieru-panel` — systemd service of the panel; `mita` — systemd service of the proxy server.
+- `/etc/noctra-ui` — panel data directory (database, AES key, initial credentials).
+- `noctra-ui` — systemd service of the panel; `mita` — systemd service of the proxy server.
 - Commands assume a root shell unless stated otherwise.
 - Hiddify ≤ 5.5.5 requires an IP (not a domain) in client configs.
 

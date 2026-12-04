@@ -14,7 +14,7 @@ for arg in "$@"; do
     --remove-mita) REMOVE_MITA="yes" ;;
     -h|--help)
       echo "Usage: sudo bash uninstall.sh [--purge] [--remove-mita]"
-      echo "  --purge        also delete /etc/mieru-panel (database, secrets, credentials)"
+      echo "  --purge        also delete /etc/noctra-ui (database, secrets, credentials)"
       echo "  --remove-mita  also remove the mita package and /etc/mita"
       exit 0 ;;
     *) echo "unknown option: $arg" >&2; exit 1 ;;
@@ -23,15 +23,15 @@ done
 
 [[ "${EUID}" -eq 0 ]] || { echo "run as root" >&2; exit 1; }
 
-systemctl stop mieru-panel 2>/dev/null || true
-systemctl disable mieru-panel 2>/dev/null || true
-rm -f /etc/systemd/system/mieru-panel.service
+systemctl stop noctra-ui 2>/dev/null || true
+systemctl disable noctra-ui 2>/dev/null || true
+rm -f /etc/systemd/system/noctra-ui.service
 systemctl daemon-reload
-rm -f /usr/local/bin/mieru-panel
+rm -f /usr/local/bin/noctra-ui
 
 if [[ "$PURGE" == "yes" ]]; then
-  rm -rf /etc/mieru-panel
-  echo "Removed /etc/mieru-panel (database, secrets, credentials)"
+  rm -rf /etc/noctra-ui
+  echo "Removed /etc/noctra-ui (database, secrets, credentials)"
 fi
 
 if [[ "$REMOVE_MITA" == "yes" ]]; then
@@ -45,4 +45,4 @@ if [[ "$REMOVE_MITA" == "yes" ]]; then
   echo "Removed mita and its configuration"
 fi
 
-echo "Mieru Panel uninstalled."
+echo "Noctra UI uninstalled."
