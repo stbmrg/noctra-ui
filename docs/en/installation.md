@@ -18,26 +18,26 @@ data in `/etc/noctra-ui`.
 Recommended, works from any user with sudo:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
 ```
 
 Non-interactive with options:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
   | sudo bash -s -- --port 2096 --with-mita
 ```
 
 Already root:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh)
 ```
 
 The script is also published as a file, so you can inspect it first:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh -o /tmp/noctra-install.sh
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh -o /tmp/noctra-install.sh
 less /tmp/noctra-install.sh
 sudo bash /tmp/noctra-install.sh --with-mita
 ```
@@ -51,7 +51,7 @@ sudo bash /tmp/noctra-install.sh --with-mita
 | `--tls-cert PATH` / `--tls-key PATH` | — | serve the panel over HTTPS directly |
 | `--panel-url URL` | — | public base URL used in subscription links (e.g. `https://panel.example.com`) |
 | `--version V` | `0.1.0` | panel version to download |
-| `--ref REF` | `main` | git ref (branch, tag, commit) for downloads |
+| `--ref REF` | `refs/heads/main` | git ref (branch, tag, commit) for downloads |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | download source repository (forks) |
 | `--binary PATH` | — | install a local binary, skip download |
 | `--dry-run` | off | download and verify the archive, then exit without installing |
@@ -129,7 +129,7 @@ ss -ulpn | grep 20200
 Direct TLS:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
   | sudo bash -s -- --tls-cert /etc/ssl/panel.crt --tls-key /etc/ssl/panel.key \
       --panel-url https://panel.example.com
 ```
@@ -137,7 +137,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
 Reverse proxy (recommended): listen on loopback and terminate TLS in Caddy/nginx.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
   | sudo bash -s -- --listen 127.0.0.1 --panel-url https://panel.example.com
 ```
 
@@ -163,7 +163,7 @@ Re-run the installer — it replaces the binary and the systemd unit, keeps `/et
 restarts the panel:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
 ```
 
 Update mita from **Diagnostics → Install mita** (latest version by default).
@@ -171,7 +171,7 @@ Update mita from **Diagnostics → Install mita** (latest version by default).
 ## Uninstall
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
 ```
 
 Options:

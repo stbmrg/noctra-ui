@@ -39,20 +39,20 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 ## Install in one command
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
 ```
 
 With options (non-interactive):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
   | sudo bash -s -- --port 2096 --with-mita
 ```
 
 Already root:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh)
 ```
 
 The installer downloads a release archive from this repository, verifies its SHA256,

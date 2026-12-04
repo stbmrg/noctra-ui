@@ -39,20 +39,20 @@
 ## Установка одной командой
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
 ```
 
 С параметрами (без интерактивных вопросов):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
   | sudo bash -s -- --port 2096 --with-mita
 ```
 
 Если вы уже root:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh)
 ```
 
 Установщик скачивает архив релиза из этого репозитория, проверяет SHA256, ставит
