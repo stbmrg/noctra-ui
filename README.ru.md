@@ -56,7 +56,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/instal
 ```
 
 Установщик скачивает архив релиза из этого репозитория, проверяет SHA256, ставит
-`/usr/local/bin/mieru-panel`, создаёт `/etc/mieru-panel` (0700), пишет systemd-службу, запускает
+`/usr/local/bin/noctra-ui`, создаёт `/etc/noctra-ui` (0700), пишет systemd-службу, запускает
 панель и печатает сгенерированные данные администратора. `--with-mita` дополнительно устанавливает
 официальный пакет `mita` и включает его службу.
 
@@ -74,7 +74,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/instal
 После установки:
 
 1. Откройте `http://IP_СЕРВЕРА:2096` и войдите с данными, которые напечатал установщик
-   (они же лежат в `/etc/mieru-panel/initial_admin.txt`).
+   (они же лежат в `/etc/noctra-ui/initial_admin.txt`).
 2. Смените пароль по запросу панели.
 3. Установите или обновите `mita` в разделе **Диагностика**, если не использовали `--with-mita`.
 4. Откройте порты панели и mieru в firewall/security group (`2096/tcp`, `42242/tcp`,
@@ -114,8 +114,8 @@ bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/instal
 
 Пароль администратора хранится как bcrypt-хеш. Сессии — HttpOnly/SameSite cookie с CSRF-токеном
 на сессию и rate-limit входа. Пароли клиентов должны быть восстановимы для генерации ссылок,
-поэтому хранятся зашифрованными AES-256-GCM ключом `/etc/mieru-panel/secret.key` (0600).
-Поставьте панель за HTTPS, ограничьте её порт по IP/VPN и делайте бэкап `/etc/mieru-panel` вместе с ключом.
+поэтому хранятся зашифрованными AES-256-GCM ключом `/etc/noctra-ui/secret.key` (0600).
+Поставьте панель за HTTPS, ограничьте её порт по IP/VPN и делайте бэкап `/etc/noctra-ui` вместе с ключом.
 
 ## Статус
 

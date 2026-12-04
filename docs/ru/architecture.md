@@ -9,8 +9,8 @@
   │ HTTPS/HTTP
   ▼
 Noctra UI (Go, один бинарник)
-  ├─ SQLite  /etc/mieru-panel/panel.db
-  ├─ AES-ключ /etc/mieru-panel/secret.key
+  ├─ SQLite  /etc/noctra-ui/panel.db
+  ├─ AES-ключ /etc/noctra-ui/secret.key
   └─ вызов mita CLI ──► демон mita (UDS /var/run/mita/mita.sock) ──► TCP/UDP-порты
 ```
 
@@ -92,16 +92,16 @@ go test ./...
 go vet ./...
 
 # локальный UI без mita
-go run ./cmd/mieru-panel --demo --addr 127.0.0.1:2096 --data-dir ./data
+go run ./cmd/noctra-ui --demo --addr 127.0.0.1:2096 --data-dir ./data
 ```
 
 Demo-режим заменяет mita заглушкой и не трогает систему. Релизные бинарники собираются:
 
 ```bash
-make build-linux   # build/mieru-panel-linux-amd64, -arm64
+make build-linux   # build/noctra-ui-linux-amd64, -arm64
 ```
 
-Установщик скачивает `dist/v<версия>/mieru-panel-linux-<arch>.tar.gz` и проверяет SHA256.
+Установщик скачивает `dist/v<версия>/noctra-ui-linux-<arch>.tar.gz` и проверяет SHA256.
 
 ## Ограничения и планы
 

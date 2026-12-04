@@ -6,14 +6,14 @@
 
 | Unit | Role |
 |---|---|
-| `mieru-panel` | the panel (HTTP/HTTPS, SQLite, scheduler) |
+| `noctra-ui` | the panel (HTTP/HTTPS, SQLite, scheduler) |
 | `mita` | the mieru proxy server |
 
 ```bash
-systemctl status mieru-panel mita
-systemctl restart mieru-panel
+systemctl status noctra-ui mita
+systemctl restart noctra-ui
 systemctl restart mita
-journalctl -u mieru-panel -f
+journalctl -u noctra-ui -f
 journalctl -u mita -f
 ```
 
@@ -21,7 +21,7 @@ The panel runs as root because it installs packages and talks to mita's Unix soc
 
 ## Logs
 
-- Panel: `journalctl -u mieru-panel -e` (login, apply errors, jobs).
+- Panel: `journalctl -u noctra-ui -e` (login, apply errors, jobs).
 - mita: `journalctl -u mita -e` or **Diagnostics → mita journal** (last 200 lines).
 - Audit: **Settings → Audit log** / **Diagnostics** (logins, user changes, config updates, installs).
 - Subscription/HTTP access is not logged by default; use a reverse proxy for access logs.
@@ -40,7 +40,7 @@ Open **Diagnostics** and verify:
 
 ## Backup
 
-Everything needed to restore the panel is in `/etc/mieru-panel`:
+Everything needed to restore the panel is in `/etc/noctra-ui`:
 
 | File | Contents |
 |---|---|
@@ -49,7 +49,7 @@ Everything needed to restore the panel is in `/etc/mieru-panel`:
 | `initial_admin.txt` | first-run credentials (delete after changing the password) |
 
 ```bash
-tar czf /root/noctra-backup-$(date +%F).tgz /etc/mieru-panel
+tar czf /root/noctra-backup-$(date +%F).tgz /etc/noctra-ui
 ```
 
 Also export the effective mita configuration for reference:
@@ -64,13 +64,13 @@ must be regenerated.
 ## Restore
 
 1. Install the same or a newer panel version.
-2. Stop the panel: `systemctl stop mieru-panel`.
+2. Stop the panel: `systemctl stop noctra-ui`.
 3. Restore the archive:
 
    ```bash
    tar xzf noctra-backup-YYYY-MM-DD.tgz -C /
-   chmod 700 /etc/mieru-panel
-   chmod 600 /etc/mieru-panel/secret.key /etc/mieru-panel/panel.db
+   chmod 700 /etc/noctra-ui
+   chmod 600 /etc/noctra-ui/secret.key /etc/noctra-ui/panel.db
    ```
 
 4. Start the panel and press **Save and apply** on the Server page.
@@ -80,7 +80,7 @@ Test the restore procedure on a spare machine — a backup is only useful if it 
 
 ## Update
 
-**Panel** — re-run the installer. It replaces the binary and unit, keeps `/etc/mieru-panel` and
+**Panel** — re-run the installer. It replaces the binary and unit, keeps `/etc/noctra-ui` and
 restarts the service:
 
 ```bash
@@ -90,7 +90,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | 
 **mita** — **Diagnostics → Install mita** (latest by default) or install the official package manually.
 After a mita upgrade, open **Server** and apply once.
 
-Rollback: keep the previous binary (`/usr/local/bin/mieru-panel.bak`) and reinstall it, or pass
+Rollback: keep the previous binary (`/usr/local/bin/noctra-ui.bak`) and reinstall it, or pass
 `--version` with an older version.
 
 ## Security hardening
@@ -99,7 +99,7 @@ Rollback: keep the previous binary (`/usr/local/bin/mieru-panel.bak`) and reinst
    to the internet.
 2. **Restrict the panel port** — allow only your IP/VPN in the firewall/security group.
 3. **Strong admin password** — the panel forces a change on first login; use a password manager.
-4. **Protect data** — `/etc/mieru-panel` is 0700; `secret.key` and `panel.db` are 0600.
+4. **Protect data** — `/etc/noctra-ui` is 0700; `secret.key` and `panel.db` are 0600.
 5. **Rotate tokens** — after losing a device, rotate the user's subscription token and password.
 6. **Audit** — review the audit log after suspicious activity.
 7. **Deploy keys** — the maintainer's local `.deploy/` keys are gitignored; rotate them in GitHub
@@ -120,7 +120,7 @@ What the panel already does:
 
 ```bash
 curl -fsS http://127.0.0.1:2096/healthz   # ok
-systemctl is-active mieru-panel mita
+systemctl is-active noctra-ui mita
 ss -tlnp | grep -E '2096|42242'
 free -m; df -h /
 ```

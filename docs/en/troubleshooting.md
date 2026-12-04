@@ -5,23 +5,23 @@
 ## Panel does not start
 
 ```bash
-systemctl status mieru-panel
-journalctl -u mieru-panel -n 100 --no-pager
+systemctl status noctra-ui
+journalctl -u noctra-ui -n 100 --no-pager
 ```
 
 | Cause | Fix |
 |---|---|
 | port is already in use | `ss -tlnp | grep 2096`; change `--port` and reinstall |
-| data directory permissions | `chown root:root /etc/mieru-panel && chmod 700 /etc/mieru-panel` |
+| data directory permissions | `chown root:root /etc/noctra-ui && chmod 700 /etc/noctra-ui` |
 | TLS files missing/invalid | check `--tls-cert/--tls-key`, PEM format, readable by root |
-| binary is not executable | `chmod +x /usr/local/bin/mieru-panel` |
-| unit was not reloaded | `systemctl daemon-reload && systemctl restart mieru-panel` |
+| binary is not executable | `chmod +x /usr/local/bin/noctra-ui` |
+| unit was not reloaded | `systemctl daemon-reload && systemctl restart noctra-ui` |
 
 `/healthz` must return `ok`.
 
 ## Cannot sign in
 
-- Credentials are printed by the installer and stored in `/etc/mieru-panel/initial_admin.txt`.
+- Credentials are printed by the installer and stored in `/etc/noctra-ui/initial_admin.txt`.
 - After 10 failed attempts from one IP, login is blocked for 15 minutes.
 - The first login requires changing the password; other pages redirect to **Settings**.
 - If the password is lost and no other admin exists, stop the panel and remove the `admins` rows from
@@ -122,8 +122,8 @@ The panel shows validation errors above the form. Common causes:
 ## Collect diagnostics
 
 ```bash
-systemctl status mieru-panel mita
-journalctl -u mieru-panel -n 200 --no-pager
+systemctl status noctra-ui mita
+journalctl -u noctra-ui -n 200 --no-pager
 journalctl -u mita -n 200 --no-pager
 ss -tlnp; ss -ulpn
 mita describe config
@@ -151,7 +151,7 @@ Yes, except for Hiddify ≤ 5.5.5, which needs an IP in mieru profiles.
 No. Open ports manually.
 
 **How do I update?**
-Re-run `install.sh`; data in `/etc/mieru-panel` is preserved.
+Re-run `install.sh`; data in `/etc/noctra-ui` is preserved.
 
 **Is the traffic pattern applied to clients?**
 No, it is a server-side setting; links do not include it.

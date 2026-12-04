@@ -117,7 +117,7 @@ saving.
 | Subscription token | secret used by `/sub/<token>` URLs; can be rotated |
 
 mita stores only password hashes, so the panel keeps an encrypted copy of each client password
-(AES-256-GCM). Without `/etc/mieru-panel/secret.key` those passwords cannot be recovered — links would
+(AES-256-GCM). Without `/etc/noctra-ui/secret.key` those passwords cannot be recovered — links would
 have to be regenerated.
 
 Expired users are excluded from the mita configuration by a background task and on every apply.
