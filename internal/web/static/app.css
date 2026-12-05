@@ -500,6 +500,25 @@ textarea.input { resize: vertical; min-height: 90px; }
 .date-popover-day.selected { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; }
 .date-popover-foot { display: flex; gap: 8px; margin-top: 10px; }
 .date-popover-foot .btn { flex: 1; }
+/* localized time picker */
+.time-field { display: flex; gap: 8px; align-items: center; }
+.time-field .input { flex: 1; min-width: 0; cursor: pointer; font-variant-numeric: tabular-nums; }
+.time-field .icon-btn { flex: none; }
+.time-popover {
+  position: fixed; z-index: 80; width: min(330px, calc(100vw - 16px)); padding: 14px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--panel); color: var(--text); box-shadow: var(--shadow);
+}
+.time-popover[hidden] { display: none; }
+.time-popover-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.time-popover-title { font-weight: 650; }
+.time-popover-value { color: var(--brand); font-family: var(--mono); font-size: 15px; font-weight: 700; }
+.time-popover-fields { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: end; }
+.time-popover-fields .field { margin: 0; gap: 5px; }
+.time-popover-fields .select { width: 100%; }
+.time-sep { padding-bottom: 10px; color: var(--muted); font-weight: 700; }
+.time-popover-foot { display: flex; gap: 8px; margin-top: 14px; }
+.time-popover-foot .btn { flex: 1; }
 .egress-row {
   border: 1px solid var(--line); border-radius: var(--radius-sm);
   padding: 12px; background: color-mix(in srgb, var(--panel-2) 45%, transparent);

@@ -120,7 +120,17 @@
         <small class="hint">{{.T "settings.update_channel_help"}}</small>
       </label>
       <label class="field"><span>{{.T "settings.auto_update_time"}}</span>
-        <input class="input" type="time" name="auto_update_time" value="{{.Data.AutoTime}}">
+        <div class="time-field" data-time-picker
+             data-title="{{.T "settings.auto_update_time"}}"
+             data-hours="{{.T "settings.hours"}}"
+             data-minutes="{{.T "settings.minutes"}}"
+             data-now="{{.T "settings.now"}}"
+             data-done="{{.T "settings.done"}}">
+          <input class="input" type="text" readonly value="{{.Data.AutoTime}}" data-time-display>
+          <input type="hidden" name="auto_update_time" value="{{.Data.AutoTime}}" data-time-value>
+          <button class="icon-btn" type="button" data-time-open aria-label="{{.T "settings.auto_update_time"}}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></button>
+        </div>
+        <small class="hint">{{.T "settings.auto_update_time_help"}}</small>
       </label>
     </div>
     <div class="grid grid-2 compact">
