@@ -77,6 +77,6 @@ Browser → Noctra UI → mita daemon (TCP/UDP) → Internet
 
 ## See also
 
-- [Project README](../../README.md)
+- [Project README](../../README.en.md)
 - [mieru documentation](https://github.com/enfein/mieru/tree/main/docs)
 - [Hiddify](https://github.com/hiddify/hiddify-app)
