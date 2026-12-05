@@ -42,7 +42,7 @@ func (s *Server) stableUpdateAvailable(latest string) bool {
 	if versionNewer(latest, base) {
 		return true
 	}
-	return strings.Contains(installed, "-beta") && latest == base
+	return (strings.Contains(installed, "-beta") || strings.Contains(installed, "-dev")) && latest == base
 }
 
 func (s *Server) releaseAvailable(release *panelRelease) bool {
