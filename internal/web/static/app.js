@@ -728,6 +728,26 @@
     loadConnections();
   }
 
+  // diagnostics checks: show the port field and help text for the selected check
+  const checkForm = $("[data-check-form]");
+  if (checkForm) {
+    if (window.location.pathname === "/diagnostics/action") {
+      window.history.replaceState(null, "", "/diagnostics#checks");
+    }
+    const checkKind = $("[data-check-kind]", checkForm);
+    const checkPortField = $("[data-check-port-field]", checkForm);
+    const checkPortInput = checkPortField ? $("input", checkPortField) : null;
+    const checkDesc = $("[data-check-desc]", checkForm);
+    const syncCheck = () => {
+      const kind = checkKind ? checkKind.value : "ping";
+      if (checkPortField) checkPortField.hidden = kind !== "tcp";
+      if (checkPortInput) checkPortInput.required = kind === "tcp";
+      if (checkDesc) checkDesc.textContent = (checkDesc.dataset && checkDesc.dataset[kind]) || "";
+    };
+    if (checkKind) checkKind.addEventListener("change", syncCheck);
+    syncCheck();
+  }
+
   // traffic chart
   const chart = $("[data-traffic-chart]");
   if (chart) {
@@ -741,6 +761,7 @@
           if (d >= 0) vals.push(d);
         }
         if (!vals.length) return;
+        if (!vals.some((v) => v > 0)) return;
         const max = Math.max.apply(null, vals.concat([1]));
         const W = 600, H = 150, P = 8;
         const step = W / Math.max(vals.length - 1, 1);

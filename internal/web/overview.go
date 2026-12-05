@@ -14,11 +14,6 @@ import (
 	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
-type warningItem struct {
-	Level string `json:"level"`
-	Text  string `json:"text"`
-}
-
 type overviewData struct {
 	Installed   bool               `json:"installed"`
 	Running     bool               `json:"running"`
@@ -37,7 +32,6 @@ type overviewData struct {
 	DiskTotal   uint64             `json:"disk_total"`
 	Uptime      string             `json:"uptime"`
 	Ports       []mita.PortBinding `json:"ports"`
-	Warnings    []warningItem      `json:"warnings"`
 }
 
 func (s *Server) loadOverview(ctx context.Context, lang string) *overviewData {
@@ -75,58 +69,7 @@ func (s *Server) loadOverview(ctx context.Context, lang string) *overviewData {
 		}
 	}
 	o.Load, o.MemUsed, o.MemTotal, o.DiskUsed, o.DiskTotal, o.Uptime = systemStats()
-	o.Warnings = s.warnings(ctx, lang, o)
 	return o
-}
-
-func (s *Server) warnings(ctx context.Context, lang string, o *overviewData) []warningItem {
-	var out []warningItem
-	add := func(level, key string) { out = append(out, warningItem{Level: level, Text: T(lang, key)}) }
-	if !o.Installed {
-		add("error", "warn.mita_missing")
-	} else if o.Systemd != "active" {
-		add("error", "warn.systemd")
-	}
-	if len(o.Ports) == 0 {
-		add("error", "warn.no_ports")
-	} else {
-		hasUDP, hasTCP := false, false
-		for _, p := range o.Ports {
-			if strings.EqualFold(p.Protocol, "UDP") {
-				hasUDP = true
-			}
-			if strings.EqualFold(p.Protocol, "TCP") {
-				hasTCP = true
-			}
-		}
-		if !hasUDP {
-			add("warning", "warn.no_udp")
-		}
-		if !hasTCP {
-			add("warning", "warn.no_tcp")
-		}
-	}
-	if raw, err := s.st.GetServerConfig(); err == nil && raw != "" {
-		var cfg mita.ServerConfig
-		if json.Unmarshal([]byte(raw), &cfg) == nil {
-			if cfg.AdvancedSettings == nil || !cfg.AdvancedSettings.UserHintIsMandatory {
-				add("warning", "warn.user_hint")
-			}
-			if cfg.MTU != 0 && (cfg.MTU < 1280 || cfg.MTU > 1400) {
-				add("warning", "warn.mtu")
-			}
-		}
-	}
-	if !isPublicHost(effectiveHost(s)) {
-		add("warning", "warn.public_host")
-	}
-	if v := checkNTPSynced(ctx); v != "" && v != "yes" {
-		add("warning", "warn.ntp")
-	}
-	if cc := checkBBR(ctx); cc != "" && !strings.Contains(cc, "bbr") {
-		add("warning", "warn.bbr")
-	}
-	return out
 }
 
 func isPublicHost(host string) bool {

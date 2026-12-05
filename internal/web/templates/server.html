@@ -81,10 +81,14 @@
       </label>
       <label class="field"><span>{{.T "server.logging"}}</span>
         <select class="select" name="logging">
-          {{range $lvl := list "FATAL" "ERROR" "WARN" "INFO" "DEBUG" "TRACE"}}
-          <option value="{{$lvl}}" {{if eq $c.LoggingLevel $lvl}}selected{{end}}>{{$lvl}}</option>
-          {{end}}
+          <option value="FATAL" {{if eq $c.LoggingLevel "FATAL"}}selected{{end}}>{{.T "server.log_fatal"}}</option>
+          <option value="ERROR" {{if eq $c.LoggingLevel "ERROR"}}selected{{end}}>{{.T "server.log_error"}}</option>
+          <option value="WARN" {{if eq $c.LoggingLevel "WARN"}}selected{{end}}>{{.T "server.log_warn"}}</option>
+          <option value="INFO" {{if eq $c.LoggingLevel "INFO"}}selected{{end}}>{{.T "server.log_info"}}</option>
+          <option value="DEBUG" {{if eq $c.LoggingLevel "DEBUG"}}selected{{end}}>{{.T "server.log_debug"}}</option>
+          <option value="TRACE" {{if eq $c.LoggingLevel "TRACE"}}selected{{end}}>{{.T "server.log_trace"}}</option>
         </select>
+        <small class="hint">{{.T "server.logging_help"}}</small>
       </label>
       <label class="switch-row"><input type="checkbox" name="user_hint" {{if and $c.AdvancedSettings $c.AdvancedSettings.UserHintIsMandatory}}checked{{end}}>
         <span><b>{{.T "server.user_hint"}}</b><small>{{.T "server.user_hint_help"}}</small></span>
@@ -92,6 +96,7 @@
       <div class="grid grid-2 compact">
         <label class="field"><span>{{.T "server.metrics_interval"}}</span>
           <input class="input mono" name="metrics_interval" value="{{if $c.AdvancedSettings}}{{$c.AdvancedSettings.MetricsLoggingInterval}}{{end}}" placeholder="10m">
+          <small class="hint">{{.T "server.metrics_interval_help"}}</small>
         </label>
         <label class="field"><span>{{.T "server.tcp_idle"}}</span>
           <input class="input mono" name="tcp_idle" value="{{if $c.AdvancedSettings}}{{$c.AdvancedSettings.TCPIdleTimeout}}{{end}}" placeholder="15m">
@@ -107,9 +112,11 @@
       <label class="field"><span>{{.T "server.dns_policy"}}</span>
         <select class="select" name="dns_policy">
           {{$policy := "PREFER_IPv4"}}{{if $c.DNS}}{{$policy = $c.DNS.DualStack}}{{end}}
-          {{range $p := list "USE_FIRST_IP" "PREFER_IPv4" "PREFER_IPv6" "ONLY_IPv4" "ONLY_IPv6"}}
-          <option value="{{$p}}" {{if eq $policy $p}}selected{{end}}>{{$p}}</option>
-          {{end}}
+          <option value="USE_FIRST_IP" {{if eq $policy "USE_FIRST_IP"}}selected{{end}}>{{.T "server.dns_use_first"}}</option>
+          <option value="PREFER_IPv4" {{if eq $policy "PREFER_IPv4"}}selected{{end}}>{{.T "server.dns_prefer_ipv4"}}</option>
+          <option value="PREFER_IPv6" {{if eq $policy "PREFER_IPv6"}}selected{{end}}>{{.T "server.dns_prefer_ipv6"}}</option>
+          <option value="ONLY_IPv4" {{if eq $policy "ONLY_IPv4"}}selected{{end}}>{{.T "server.dns_only_ipv4"}}</option>
+          <option value="ONLY_IPv6" {{if eq $policy "ONLY_IPv6"}}selected{{end}}>{{.T "server.dns_only_ipv6"}}</option>
         </select>
         <small class="hint">{{.T "server.dns_help"}}</small>
       </label>
@@ -123,7 +130,7 @@
 
 {{$tp := $c.TrafficPattern}}
 <section class="card">
-  <div class="card-head"><h2>{{.T "server.traffic_pattern"}}</h2><span class="badge badge-muted">{{default "off" .Data.Preset}}</span></div>
+  <div class="card-head"><h2>{{.T "server.traffic_pattern"}}</h2><span class="badge badge-muted">{{if eq .Data.Preset "off"}}{{.T "server.preset_off"}}{{else if eq .Data.Preset "medium"}}{{.T "server.preset_medium"}}{{else if eq .Data.Preset "strong"}}{{.T "server.preset_strong"}}{{else}}{{.T "server.preset_light"}}{{end}}</span></div>
   <div class="card-body stack">
     <p class="hint">{{.T "server.preset_help"}}</p>
     <div class="segmented" data-tp-preset>
@@ -131,6 +138,12 @@
       <button type="button" data-preset="light" class="{{if eq .Data.Preset "light"}}active{{end}}">{{.T "server.preset_light"}}</button>
       <button type="button" data-preset="medium" class="{{if eq .Data.Preset "medium"}}active{{end}}">{{.T "server.preset_medium"}}</button>
       <button type="button" data-preset="strong" class="{{if eq .Data.Preset "strong"}}active{{end}}">{{.T "server.preset_strong"}}</button>
+    </div>
+    <div class="grid grid-4 compact">
+      <div><b>{{.T "server.preset_off"}}</b><p class="hint">{{.T "server.preset_off_desc"}}</p></div>
+      <div><b>{{.T "server.preset_light"}}</b><p class="hint">{{.T "server.preset_light_desc"}}</p></div>
+      <div><b>{{.T "server.preset_medium"}}</b><p class="hint">{{.T "server.preset_medium_desc"}}</p></div>
+      <div><b>{{.T "server.preset_strong"}}</b><p class="hint">{{.T "server.preset_strong_desc"}}</p></div>
     </div>
     <input type="hidden" name="preset" value="{{default "light" .Data.Preset}}" data-preset-input>
     <label class="switch-row"><input type="checkbox" name="tp_enable" data-tp-enable {{if $tp}}checked{{end}}>
@@ -153,16 +166,18 @@
         <label class="field"><span>{{.T "server.tp_nonce"}}</span>
           {{$nonce := "NONCE_TYPE_RANDOM"}}{{if and $tp $tp.Nonce}}{{$nonce = $tp.Nonce.Type}}{{end}}
           <select class="select" name="tp_nonce">
-            {{range $n := list "NONCE_TYPE_RANDOM" "NONCE_TYPE_PRINTABLE" "NONCE_TYPE_PRINTABLE_SUBSET" "NONCE_TYPE_FIXED"}}
-            <option value="{{$n}}" {{if eq $nonce $n}}selected{{end}}>{{$n}}</option>
-            {{end}}
+            <option value="NONCE_TYPE_RANDOM" {{if eq $nonce "NONCE_TYPE_RANDOM"}}selected{{end}}>{{.T "server.tp_nonce_random"}}</option>
+            <option value="NONCE_TYPE_PRINTABLE" {{if eq $nonce "NONCE_TYPE_PRINTABLE"}}selected{{end}}>{{.T "server.tp_nonce_printable"}}</option>
+            <option value="NONCE_TYPE_PRINTABLE_SUBSET" {{if eq $nonce "NONCE_TYPE_PRINTABLE_SUBSET"}}selected{{end}}>{{.T "server.tp_nonce_subset"}}</option>
+            <option value="NONCE_TYPE_FIXED" {{if eq $nonce "NONCE_TYPE_FIXED"}}selected{{end}}>{{.T "server.tp_nonce_fixed"}}</option>
           </select>
           <small class="hint">{{.T "server.tp_nonce_help"}}</small>
         </label>
-        <label class="field"><span>{{.T "server.tp_padding"}} (middle)</span>
+        <label class="field"><span>{{.T "server.tp_padding_mid"}}</span>
           <input class="input" type="number" min="0" max="255" name="tp_padding_mid" value="{{if and $tp $tp.Padding}}{{$tp.Padding.MaxMiddlePaddingLen}}{{else}}0{{end}}">
+          <small class="hint">{{.T "server.tp_padding_mid_help"}}</small>
         </label>
-        <label class="field"><span>{{.T "server.tp_padding"}} (end)</span>
+        <label class="field"><span>{{.T "server.tp_padding_end"}}</span>
           <input class="input" type="number" min="0" max="255" name="tp_padding_end" value="{{if and $tp $tp.Padding}}{{$tp.Padding.MaxEndPaddingLen}}{{else}}0{{end}}">
           <small class="hint">{{.T "server.tp_padding_help"}}</small>
         </label>
@@ -175,9 +190,11 @@
         <label class="field"><span>{{.T "server.tp_low_entropy"}}</span>
           {{$le := "LOW_ENTROPY_MODE_OFF"}}{{if and $tp $tp.LowEntropy}}{{$le = $tp.LowEntropy.Mode}}{{end}}
           <select class="select" name="tp_low_entropy">
-            {{range $m := list "LOW_ENTROPY_MODE_OFF" "LOW_ENTROPY_MODE_32" "LOW_ENTROPY_MODE_40" "LOW_ENTROPY_MODE_48" "LOW_ENTROPY_MODE_56"}}
-            <option value="{{$m}}" {{if eq $le $m}}selected{{end}}>{{$m}}</option>
-            {{end}}
+            <option value="LOW_ENTROPY_MODE_OFF" {{if eq $le "LOW_ENTROPY_MODE_OFF"}}selected{{end}}>{{.T "server.tp_low_entropy_off"}}</option>
+            <option value="LOW_ENTROPY_MODE_32" {{if eq $le "LOW_ENTROPY_MODE_32"}}selected{{end}}>{{.T "server.tp_low_entropy_32"}}</option>
+            <option value="LOW_ENTROPY_MODE_40" {{if eq $le "LOW_ENTROPY_MODE_40"}}selected{{end}}>{{.T "server.tp_low_entropy_40"}}</option>
+            <option value="LOW_ENTROPY_MODE_48" {{if eq $le "LOW_ENTROPY_MODE_48"}}selected{{end}}>{{.T "server.tp_low_entropy_48"}}</option>
+            <option value="LOW_ENTROPY_MODE_56" {{if eq $le "LOW_ENTROPY_MODE_56"}}selected{{end}}>{{.T "server.tp_low_entropy_56"}}</option>
           </select>
           <small class="hint">{{.T "server.tp_low_entropy_help"}}</small>
         </label>

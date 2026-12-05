@@ -71,33 +71,37 @@
     <div class="grid grid-2 compact">
       <label class="field"><span>{{.T "settings.title_field"}}</span>
         <input class="input" name="panel_title" value="{{index $s "panel_title"}}" maxlength="48">
+        <small class="hint">{{.T "settings.title_help"}}</small>
       </label>
-      <label class="switch-row"><input type="checkbox" name="logout_all"><span><b>{{.T "settings.logout_all"}}</b></span></label>
+      <label class="switch-row"><input type="checkbox" name="logout_all"><span><b>{{.T "settings.logout_all"}}</b><small>{{.T "settings.logout_all_help"}}</small></span></label>
     </div>
     <h3 class="subhead">{{.T "settings.network"}}</h3>
     <label class="switch-row"><input type="checkbox" name="bbr" {{if eq .Data.BBR "bbr"}}checked{{end}} {{if not .Data.BBRAvailable}}disabled{{end}}>
       <span><b>{{.T "settings.bbr"}}</b><small>{{.T "settings.bbr_help"}}</small></span>
     </label>
-    <p class="hint">{{.T "settings.bbr_current"}}: <b>{{default "n/a" .Data.BBR}}</b>{{if not .Data.BBRAvailable}} · {{.T "settings.bbr_unavailable"}}{{end}}</p>
+    <p class="hint">{{.T "settings.bbr_current"}}: <b>{{default "—" .Data.BBR}}</b>{{if not .Data.BBRAvailable}} · {{.T "settings.bbr_unavailable"}}{{end}}</p>
     <h3 class="subhead">{{.T "settings.defaults"}}</h3>
     <p class="hint">{{.T "settings.defaults_help"}}</p>
     <div class="grid grid-3 compact">
-      <label class="field"><span>MTU</span>
+      <label class="field"><span>{{.T "settings.default_mtu"}}</span>
         <input class="input" type="number" min="1280" max="1400" name="default_mtu" value="{{index $s "default_mtu"}}">
+        <small class="hint">{{.T "settings.default_mtu_help"}}</small>
       </label>
-      <label class="field"><span>Multiplexing</span>
+      <label class="field"><span>{{.T "settings.multiplexing"}}</span>
         <select class="select" name="default_multiplexing">
-          {{range $m := list "MULTIPLEXING_OFF" "MULTIPLEXING_LOW" "MULTIPLEXING_MIDDLE" "MULTIPLEXING_HIGH"}}
-          <option value="{{$m}}" {{if eq (index $s "default_multiplexing") $m}}selected{{end}}>{{$m}}</option>
-          {{end}}
+          <option value="MULTIPLEXING_OFF" {{if eq (index $s "default_multiplexing") "MULTIPLEXING_OFF"}}selected{{end}}>{{.T "settings.multiplexing_off"}}</option>
+          <option value="MULTIPLEXING_LOW" {{if eq (index $s "default_multiplexing") "MULTIPLEXING_LOW"}}selected{{end}}>{{.T "settings.multiplexing_low"}}</option>
+          <option value="MULTIPLEXING_MIDDLE" {{if eq (index $s "default_multiplexing") "MULTIPLEXING_MIDDLE"}}selected{{end}}>{{.T "settings.multiplexing_middle"}}</option>
+          <option value="MULTIPLEXING_HIGH" {{if eq (index $s "default_multiplexing") "MULTIPLEXING_HIGH"}}selected{{end}}>{{.T "settings.multiplexing_high"}}</option>
         </select>
+        <small class="hint">{{.T "settings.multiplexing_help"}}</small>
       </label>
-      <label class="field"><span>Handshake</span>
+      <label class="field"><span>{{.T "settings.handshake"}}</span>
         <select class="select" name="default_handshake">
-          {{range $h := list "HANDSHAKE_STANDARD" "HANDSHAKE_NO_WAIT"}}
-          <option value="{{$h}}" {{if eq (index $s "default_handshake") $h}}selected{{end}}>{{$h}}</option>
-          {{end}}
+          <option value="HANDSHAKE_STANDARD" {{if eq (index $s "default_handshake") "HANDSHAKE_STANDARD"}}selected{{end}}>{{.T "settings.handshake_standard"}}</option>
+          <option value="HANDSHAKE_NO_WAIT" {{if eq (index $s "default_handshake") "HANDSHAKE_NO_WAIT"}}selected{{end}}>{{.T "settings.handshake_no_wait"}}</option>
         </select>
+        <small class="hint">{{.T "settings.handshake_help"}}</small>
       </label>
     </div>
   </form></section>

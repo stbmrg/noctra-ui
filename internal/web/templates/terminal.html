@@ -16,7 +16,7 @@
         <button class="btn btn-ghost" type="button" id="terminal-delete">{{.T "terminal.delete"}}</button>
       </div>
       <div class="grid grid-3 compact">
-        <label class="field"><span>{{.T "terminal.name"}}</span><input class="input" id="terminal-name" placeholder="Main server"></label>
+        <label class="field"><span>{{.T "terminal.name"}}</span><input class="input" id="terminal-name" placeholder="{{.T "terminal.name_ph"}}"></label>
         <label class="field"><span>{{.T "terminal.host"}}</span><input class="input mono" id="terminal-host" placeholder="203.0.113.10"></label>
         <label class="field"><span>{{.T "terminal.port"}}</span><input class="input" type="number" id="terminal-port" min="1" max="65535" value="22"></label>
       </div>
@@ -38,7 +38,7 @@
   </section>
 
   <section class="card">
-    <div class="card-head"><h2>Terminal</h2><div class="actions"><span class="badge badge-muted" id="terminal-status">{{.T "terminal.ready"}}</span><button class="btn btn-danger btn-sm" type="button" id="terminal-disconnect" disabled>{{.T "terminal.disconnect"}}</button></div></div>
+    <div class="card-head"><h2>{{.T "terminal.console"}}</h2><div class="actions"><span class="badge badge-muted" id="terminal-status">{{.T "terminal.ready"}}</span><button class="btn btn-danger btn-sm" type="button" id="terminal-disconnect" disabled>{{.T "terminal.disconnect"}}</button></div></div>
     <div class="card-body"><div id="terminal" class="terminal-host"></div><p class="hint">{{.T "terminal.initial"}}</p></div>
   </section>
 </form>

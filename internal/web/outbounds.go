@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -85,15 +86,15 @@ func (s *Server) handleOutboundsSave(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if name == "" || host == "" || port < 1 || port > 65535 {
-			errs = append(errs, "SOCKS5 proxy needs name, host and port")
+			errs = append(errs, T(lang, "outbounds.err_proxy_fields"))
 			continue
 		}
 		if names[name] {
-			errs = append(errs, "duplicate SOCKS5 proxy name: "+name)
+			errs = append(errs, T(lang, "outbounds.err_duplicate")+": "+name)
 			continue
 		}
 		if (user == "") != (password == "") {
-			errs = append(errs, "SOCKS5 proxy "+name+": user and password must be set together")
+			errs = append(errs, fmt.Sprintf(T(lang, "outbounds.err_auth_pair"), name))
 			continue
 		}
 		p := mita.EgressProxy{Name: name, Protocol: "SOCKS5_PROXY_PROTOCOL", Host: host, Port: int32(port)}
@@ -130,16 +131,16 @@ func (s *Server) handleOutboundsSave(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if action != "DIRECT" && action != "PROXY" && action != "REJECT" {
-			errs = append(errs, "unknown outbound action: "+action)
+			errs = append(errs, T(lang, "outbounds.err_action"))
 			continue
 		}
 		if action == "PROXY" && len(proxyNames) == 0 {
-			errs = append(errs, "PROXY rule requires at least one proxy")
+			errs = append(errs, T(lang, "outbounds.err_proxy_required"))
 			continue
 		}
 		for _, pn := range proxyNames {
 			if !names[pn] {
-				errs = append(errs, "rule references unknown proxy: "+pn)
+				errs = append(errs, fmt.Sprintf(T(lang, "outbounds.err_unknown_proxy"), pn))
 			}
 		}
 		rules = append(rules, mita.EgressRule{IPRanges: ips, DomainNames: domains, Action: action, ProxyNames: proxyNames})

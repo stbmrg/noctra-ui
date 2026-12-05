@@ -18,7 +18,7 @@
   <aside class="sidebar" id="sidebar">
     <a class="brand" href="/">
       <span class="brand-mark">{{template "i-logo"}}</span>
-      <span class="brand-text"><b>{{.PanelTitle}}</b><small>mieru control</small></span>
+      <span class="brand-text"><b>{{.PanelTitle}}</b><small>{{.T "app.brand_sub"}}</small></span>
     </a>
     <nav class="nav">
       <a class="nav-item {{if eq .Active "dashboard"}}active{{end}}" href="/">{{template "i-dash"}}<span>{{.T "nav.dashboard"}}</span></a>

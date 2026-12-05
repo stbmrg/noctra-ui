@@ -79,6 +79,9 @@ ul { margin: 0; padding: 0; list-style: none; }
 .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .grid.compact { gap: 10px; }
+.items-start { align-items: start; }
+.dash-main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+.examples-grid { margin-top: 8px; }
 
 /* shell */
 .app { display: grid; grid-template-columns: 258px minmax(0, 1fr); min-height: 100vh; }
@@ -559,6 +562,7 @@ body.drawer-open .drawer-backdrop { opacity: 1; pointer-events: auto; }
   .content { padding: 16px; }
   .flash { margin: 0 16px 4px; }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .dash-main { grid-template-columns: 1fr; }
   .user-grid { grid-template-columns: 1fr; }
   .transport-grid { grid-template-columns: 1fr; }
   .topbar-sub { display: none; }

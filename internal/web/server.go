@@ -50,24 +50,66 @@ func divide(a, b int) int {
 func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *Server {
 	s := &Server{cfg: cfg, st: st, mita: runner, key: key, jobs: newJobManager()}
 	funcs := template.FuncMap{
-		"human":     mita.HumanBytes,
-		"shortTime": shortTime,
-		"upper":     strings.ToUpper,
-		"lower":     strings.ToLower,
-		"join":      strings.Join,
-		"pct":       percent,
-		"add":       func(a, b int) int { return a + b },
-		"default":   defaultStr,
-		"u64":       func(v uint64) int64 { return int64(v) },
-		"div":       divide,
-		"list":      func(items ...string) []string { return items },
-		"safeURL":   func(s string) template.URL { return template.URL(s) },
+		"human":       mita.HumanBytes,
+		"shortTime":   shortTime,
+		"upper":       strings.ToUpper,
+		"lower":       strings.ToLower,
+		"join":        strings.Join,
+		"pct":         percent,
+		"add":         func(a, b int) int { return a + b },
+		"default":     defaultStr,
+		"u64":         func(v uint64) int64 { return int64(v) },
+		"div":         divide,
+		"list":        func(items ...string) []string { return items },
+		"safeURL":     func(s string) template.URL { return template.URL(s) },
+		"statusText":  statusText,
+		"systemdText": systemdText,
+		"ntpText":     ntpText,
 	}
 	s.pages = buildTemplates(funcs, []string{
 		"login", "dashboard", "users", "user", "connections", "server", "outbounds", "terminal", "diagnostics", "settings", "sub",
 	})
 	s.startBackground()
 	return s
+}
+
+func statusText(status, lang string) string {
+	switch strings.ToUpper(strings.TrimSpace(status)) {
+	case "RUNNING":
+		return T(lang, "status.running")
+	case "IDLE", "STOPPED":
+		return T(lang, "status.idle")
+	case "", "UNKNOWN":
+		return T(lang, "status.unknown")
+	default:
+		return status
+	}
+}
+
+func systemdText(status, lang string) string {
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case "active":
+		return T(lang, "diag.systemd_active")
+	case "inactive", "failed", "dead":
+		return T(lang, "diag.systemd_inactive")
+	case "activating":
+		return T(lang, "diag.systemd_active")
+	case "", "unknown":
+		return T(lang, "diag.systemd_unknown")
+	default:
+		return status
+	}
+}
+
+func ntpText(status, lang string) string {
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case "yes":
+		return T(lang, "diag.ntp_yes")
+	case "no":
+		return T(lang, "diag.ntp_no")
+	default:
+		return T(lang, "diag.ntp_unknown")
+	}
 }
 
 func percent(part, total int64) int {

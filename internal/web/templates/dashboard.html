@@ -4,14 +4,14 @@
   <div class="card stat">
     <span class="stat-label">{{.T "dash.mita_status"}}</span>
     <div class="stat-value">
-      {{if $o.Installed}}{{if $o.Running}}<span class="dot dot-ok"></span> RUNNING{{else}}<span class="dot dot-warn"></span> {{$o.Status}}{{end}}{{else}}<span class="dot dot-err"></span> {{.T "dash.not_installed"}}{{end}}
+      {{if $o.Installed}}{{if $o.Running}}<span class="dot dot-ok"></span> {{statusText $o.Status .Lang}}{{else}}<span class="dot dot-warn"></span> {{statusText $o.Status .Lang}}{{end}}{{else}}<span class="dot dot-err"></span> {{.T "dash.not_installed"}}{{end}}
     </div>
     <span class="stat-sub">{{if $o.Version}}{{$o.Version}}{{else}}{{.T "common.unknown"}}{{end}}</span>
   </div>
   <div class="card stat">
     <span class="stat-label">{{.T "dash.users"}}</span>
     <div class="stat-value">{{$o.UsersActive}}<span class="stat-dim">/{{$o.Users}}</span></div>
-    <span class="stat-sub">{{.T "common.online"}} · {{$o.Connections}} {{.T "dash.active_conn"}}</span>
+    <span class="stat-sub">{{.T "common.online"}} · {{.T "dash.active_conn"}}: {{$o.Connections}}</span>
   </div>
   <div class="card stat">
     <span class="stat-label">{{.T "dash.traffic_today"}}</span>
@@ -25,39 +25,25 @@
   </div>
 </div>
 
-<section class="card chart-card">
-  <div class="card-head"><h2>{{.T "dash.chart"}}</h2><span class="badge badge-muted">{{.T "common.month"}}</span></div>
-  <div class="card-body">
-    <div class="chart" data-traffic-chart data-empty="{{.T "dash.chart_empty"}}">
-      <svg viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true"></svg>
-      <div class="chart-empty muted">{{.T "dash.chart_empty"}}</div>
-    </div>
-  </div>
-</section>
-
-<div class="grid grid-2">
-  <section class="card">
-    <div class="card-head"><h2>{{.T "dash.warnings"}}</h2></div>
+<div class="dash-main">
+  <section class="card chart-card">
+    <div class="card-head"><h2>{{.T "dash.chart"}}</h2><span class="badge badge-muted">{{.T "common.month"}}</span></div>
     <div class="card-body">
-      {{if $o.Warnings}}
-        <ul class="checks">
-        {{range $o.Warnings}}
-          <li class="check check-{{.Level}}"><span class="dot dot-{{if eq .Level "error"}}err{{else}}warn{{end}}"></span><span>{{.Text}}</span></li>
-        {{end}}
-        </ul>
-      {{else}}
-        <div class="empty-inline"><span class="dot dot-ok"></span> {{.T "dash.no_warnings"}}</div>
-      {{end}}
+      <div class="chart" data-traffic-chart data-empty="{{.T "dash.chart_empty"}}">
+        <svg viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="chart-empty muted">{{.T "dash.chart_empty"}}</div>
+      </div>
     </div>
   </section>
+
   <section class="card">
     <div class="card-head"><h2>{{.T "dash.system"}}</h2></div>
     <div class="card-body">
       <dl class="kv">
-        <dt>{{.T "dash.load"}}</dt><dd>{{default "n/a" $o.Load}}</dd>
+        <dt>{{.T "dash.load"}}</dt><dd>{{default "—" $o.Load}}</dd>
         <dt>{{.T "dash.memory"}}</dt><dd>{{human (u64 $o.MemUsed)}} / {{human (u64 $o.MemTotal)}}</dd>
         <dt>{{.T "dash.disk"}}</dt><dd>{{human (u64 $o.DiskUsed)}} / {{human (u64 $o.DiskTotal)}}</dd>
-        <dt>{{.T "dash.uptime"}}</dt><dd>{{default "n/a" $o.Uptime}}</dd>
+        <dt>{{.T "dash.uptime"}}</dt><dd>{{default "—" $o.Uptime}}</dd>
         <dt>{{.T "dash.ports"}}</dt><dd>{{range $i, $p := $o.Ports}}{{if $i}}, {{end}}{{$p.Protocol}} {{if $p.PortRange}}{{$p.PortRange}}{{else}}{{$p.Port}}{{end}}{{end}}</dd>
       </dl>
     </div>

@@ -9,6 +9,22 @@
 <div class="flash flash-err"><div><b>{{.T "outbounds.validation"}}</b><ul class="err-list">{{range $d.Errors}}<li>{{.}}</li>{{end}}</ul></div></div>
 {{end}}
 
+<section class="card">
+  <div class="card-head"><h2>{{.T "outbounds.intro_title"}}</h2><span class="badge badge-muted">{{.T "outbounds.badge"}}</span></div>
+  <div class="card-body stack">
+    <p class="hint">{{.T "outbounds.intro"}}</p>
+    <div>
+      <b>{{.T "outbounds.examples_title"}}</b>
+      <div class="grid grid-2 compact examples-grid">
+        <p class="hint">{{.T "outbounds.example1"}}</p>
+        <p class="hint">{{.T "outbounds.example2"}}</p>
+        <p class="hint">{{.T "outbounds.example3"}}</p>
+        <p class="hint">{{.T "outbounds.example4"}}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <form id="outbounds-form" method="post" action="/outbounds" class="stack" data-dirty-form>
   <input type="hidden" name="csrf" value="{{.CSRF}}">
   <div class="form-dock">
@@ -29,13 +45,13 @@
             <button class="icon-btn" type="button" data-egress-remove title="{{$.T "outbounds.remove"}}">✕</button>
           </div></div>
           <div class="grid grid-3 compact">
-            <label class="field"><span>{{$.T "outbounds.name"}}</span><input class="input" name="proxy_name" value="{{.Name}}" placeholder="cloudflare"></label>
-            <label class="field"><span>{{$.T "outbounds.host"}}</span><input class="input mono" name="proxy_host" value="{{.Host}}" placeholder="127.0.0.1"></label>
-            <label class="field"><span>{{$.T "outbounds.port"}}</span><input class="input" type="number" min="1" max="65535" name="proxy_port" value="{{.Port}}"></label>
+            <label class="field"><span>{{$.T "outbounds.name"}}</span><input class="input" name="proxy_name" value="{{.Name}}" placeholder="germany"><small class="hint">{{$.T "outbounds.proxy_name_help"}}</small></label>
+            <label class="field"><span>{{$.T "outbounds.host"}}</span><input class="input mono" name="proxy_host" value="{{.Host}}" placeholder="10.0.0.2"><small class="hint">{{$.T "outbounds.proxy_host_help"}}</small></label>
+            <label class="field"><span>{{$.T "outbounds.port"}}</span><input class="input" type="number" min="1" max="65535" name="proxy_port" value="{{.Port}}" placeholder="1080"><small class="hint">{{$.T "outbounds.proxy_port_help"}}</small></label>
           </div>
           <div class="grid grid-2 compact">
             <label class="field"><span>{{$.T "outbounds.user"}}</span><input class="input" name="proxy_user" value="{{if .Socks5Authentication}}{{.Socks5Authentication.User}}{{end}}" autocomplete="off"></label>
-            <label class="field"><span>{{$.T "outbounds.password"}}</span><input class="input" type="password" name="proxy_password" value="{{if .Socks5Authentication}}{{.Socks5Authentication.Password}}{{end}}" autocomplete="new-password"></label>
+            <label class="field"><span>{{$.T "outbounds.password"}}</span><input class="input" type="password" name="proxy_password" value="{{if .Socks5Authentication}}{{.Socks5Authentication.Password}}{{end}}" autocomplete="new-password"><small class="hint">{{$.T "outbounds.proxy_auth_help"}}</small></label>
           </div>
         </div>
         {{end}}
@@ -58,8 +74,8 @@
             <button class="icon-btn" type="button" data-egress-remove title="{{$.T "outbounds.remove"}}">✕</button>
           </div></div>
           <div class="grid grid-2 compact">
-            <label class="field"><span>{{$.T "outbounds.domains"}}</span><textarea class="input mono" name="rule_domains" rows="3">{{join .DomainNames "\n"}}</textarea></label>
-            <label class="field"><span>{{$.T "outbounds.ips"}}</span><textarea class="input mono" name="rule_ips" rows="3">{{join .IPRanges "\n"}}</textarea></label>
+            <label class="field"><span>{{$.T "outbounds.domains"}}</span><textarea class="input mono" name="rule_domains" rows="3" placeholder="chatgpt.com, openai.com">{{join .DomainNames "\n"}}</textarea><small class="hint">{{$.T "outbounds.rules_help"}}</small></label>
+            <label class="field"><span>{{$.T "outbounds.ips"}}</span><textarea class="input mono" name="rule_ips" rows="3" placeholder="8.8.8.8/32">{{join .IPRanges "\n"}}</textarea></label>
           </div>
           <div class="grid grid-3 compact">
             <label class="field"><span>{{$.T "outbounds.action"}}</span>
@@ -68,8 +84,9 @@
                 <option value="PROXY" {{if eq .Action "PROXY"}}selected{{end}}>{{$.T "outbounds.proxy"}}</option>
                 <option value="REJECT" {{if eq .Action "REJECT"}}selected{{end}}>{{$.T "outbounds.reject"}}</option>
               </select>
+              <small class="hint">{{$.T "outbounds.action_help"}}</small>
             </label>
-            <label class="field"><span>{{$.T "outbounds.proxy_names"}}</span><input class="input mono" name="rule_proxies" value="{{join .ProxyNames ","}}" placeholder="cloudflare"></label>
+            <label class="field"><span>{{$.T "outbounds.proxy_names"}}</span><input class="input mono" name="rule_proxies" value="{{join .ProxyNames ","}}" placeholder="germany"><small class="hint">{{$.T "outbounds.proxy_names_help"}}</small></label>
           </div>
         </div>
         {{end}}
@@ -88,13 +105,13 @@
       <button class="icon-btn" type="button" data-egress-remove title="{{.T "outbounds.remove"}}">✕</button>
     </div></div>
     <div class="grid grid-3 compact">
-      <label class="field"><span>{{.T "outbounds.name"}}</span><input class="input" name="proxy_name" placeholder="cloudflare"></label>
-      <label class="field"><span>{{.T "outbounds.host"}}</span><input class="input mono" name="proxy_host" placeholder="127.0.0.1"></label>
-      <label class="field"><span>{{.T "outbounds.port"}}</span><input class="input" type="number" min="1" max="65535" name="proxy_port"></label>
+      <label class="field"><span>{{.T "outbounds.name"}}</span><input class="input" name="proxy_name" placeholder="germany"><small class="hint">{{.T "outbounds.proxy_name_help"}}</small></label>
+      <label class="field"><span>{{.T "outbounds.host"}}</span><input class="input mono" name="proxy_host" placeholder="10.0.0.2"><small class="hint">{{.T "outbounds.proxy_host_help"}}</small></label>
+      <label class="field"><span>{{.T "outbounds.port"}}</span><input class="input" type="number" min="1" max="65535" name="proxy_port" placeholder="1080"><small class="hint">{{.T "outbounds.proxy_port_help"}}</small></label>
     </div>
     <div class="grid grid-2 compact">
       <label class="field"><span>{{.T "outbounds.user"}}</span><input class="input" name="proxy_user" autocomplete="off"></label>
-      <label class="field"><span>{{.T "outbounds.password"}}</span><input class="input" type="password" name="proxy_password" autocomplete="new-password"></label>
+      <label class="field"><span>{{.T "outbounds.password"}}</span><input class="input" type="password" name="proxy_password" autocomplete="new-password"><small class="hint">{{.T "outbounds.proxy_auth_help"}}</small></label>
     </div>
   </div>
 </template>
@@ -107,7 +124,7 @@
       <button class="icon-btn" type="button" data-egress-remove title="{{.T "outbounds.remove"}}">✕</button>
     </div></div>
     <div class="grid grid-2 compact">
-      <label class="field"><span>{{.T "outbounds.domains"}}</span><textarea class="input mono" name="rule_domains" rows="3" placeholder="chatgpt.com"></textarea></label>
+      <label class="field"><span>{{.T "outbounds.domains"}}</span><textarea class="input mono" name="rule_domains" rows="3" placeholder="chatgpt.com, openai.com"></textarea><small class="hint">{{.T "outbounds.rules_help"}}</small></label>
       <label class="field"><span>{{.T "outbounds.ips"}}</span><textarea class="input mono" name="rule_ips" rows="3" placeholder="8.8.8.8/32"></textarea></label>
     </div>
     <div class="grid grid-3 compact">
@@ -117,8 +134,9 @@
           <option value="PROXY">{{.T "outbounds.proxy"}}</option>
           <option value="REJECT">{{.T "outbounds.reject"}}</option>
         </select>
+        <small class="hint">{{.T "outbounds.action_help"}}</small>
       </label>
-      <label class="field"><span>{{.T "outbounds.proxy_names"}}</span><input class="input mono" name="rule_proxies" placeholder="cloudflare"></label>
+      <label class="field"><span>{{.T "outbounds.proxy_names"}}</span><input class="input mono" name="rule_proxies" placeholder="germany"><small class="hint">{{.T "outbounds.proxy_names_help"}}</small></label>
     </div>
   </div>
 </template>
