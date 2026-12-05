@@ -52,6 +52,12 @@ func TestCreateAndRestore(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(restoreDir, "secret.key"), make([]byte, 32), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.MkdirAll(filepath.Join(restoreDir, "tls"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(restoreDir, "tls", "panel.crt"), []byte("current certificate"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	rm := NewManager(root, restoreDir, "test")
 	if _, err := rm.RestoreArchive(file.Path, "wrong password", "https://new.example", "new.example"); err == nil {
 		t.Fatal("wrong password accepted")
@@ -79,7 +85,8 @@ func TestCreateAndRestore(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(restoreDir, "secret.key")); err != nil {
 		t.Fatalf("secret key not restored: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(restoreDir, "tls")); !os.IsNotExist(err) {
-		t.Fatal("restore must not create or overwrite TLS material")
+	cert, err := os.ReadFile(filepath.Join(restoreDir, "tls", "panel.crt"))
+	if err != nil || string(cert) != "current certificate" {
+		t.Fatalf("restore changed TLS material: %q, %v", cert, err)
 	}
 }
