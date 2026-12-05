@@ -124,7 +124,17 @@ Test the restore procedure on a spare machine — a backup is only useful if it 
 
 ## Update
 
-**Panel** — re-run the installer. It replaces the binary and unit, keeps `/etc/noctra-ui` and
+**Panel** — use the **“Panel version”** tile on the dashboard:
+
+1. Click **“Check”** — the panel queries the latest GitHub release.
+2. If a newer version exists, it shows **“Update available vX.Y.Z”** and an **“Update”** link.
+3. The panel downloads the Release Assets archive, verifies SHA256, replaces the binary and restarts
+   the service. Users, `/etc/noctra-ui`, certificates and settings are preserved.
+4. The page refreshes automatically after a few seconds.
+
+The panel also checks for releases at startup and at most once every 6 hours. Self-update is
+available on Linux; in demo mode the tile shows “Unavailable in demo”. If the update cannot
+be installed, re-run the installer — it replaces the binary and unit, keeps `/etc/noctra-ui` and
 restarts the service:
 
 ```bash

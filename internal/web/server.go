@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/config"
@@ -25,12 +26,14 @@ var templatesFS embed.FS
 var staticFS embed.FS
 
 type Server struct {
-	cfg   *config.Config
-	st    *store.Store
-	mita  mita.Runner
-	key   []byte
-	pages map[string]*template.Template
-	jobs  *jobManager
+	cfg      *config.Config
+	st       *store.Store
+	mita     mita.Runner
+	key      []byte
+	pages    map[string]*template.Template
+	jobs     *jobManager
+	updateMu sync.Mutex
+	updating bool
 }
 
 func defaultStr(def, v string) string {
@@ -192,6 +195,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /diagnostics", s.auth(http.HandlerFunc(s.handleDiagnostics)))
 	mux.Handle("POST /diagnostics/action", s.auth(http.HandlerFunc(s.handleDiagAction)))
 	mux.Handle("POST /diagnostics/install", s.auth(http.HandlerFunc(s.handleInstall)))
+	mux.Handle("POST /updates/check", s.auth(http.HandlerFunc(s.handlePanelCheck)))
+	mux.Handle("POST /updates/install", s.auth(http.HandlerFunc(s.handlePanelInstall)))
 	mux.Handle("GET /settings", s.auth(http.HandlerFunc(s.handleSettings)))
 	mux.Handle("POST /settings", s.auth(http.HandlerFunc(s.handleSettingsSave)))
 	mux.Handle("POST /settings/password", s.auth(http.HandlerFunc(s.handlePasswordChange)))

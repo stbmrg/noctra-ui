@@ -805,4 +805,9 @@
     tick();
     window.addEventListener("beforeunload", () => clearTimeout(timer));
   }
+  // panel self-update: wait for the service to come back, then refresh
+  const query = new URLSearchParams(window.location.search);
+  if (query.get("m") === "panel.update_started") {
+    setTimeout(() => window.location.replace("/?m=panel.update_done"), 8000);
+  }
 })();
