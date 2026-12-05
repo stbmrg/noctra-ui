@@ -310,6 +310,12 @@ textarea.input { resize: vertical; min-height: 90px; }
 .stat-sub { color: var(--muted); font-size: 12px; }
 .stat-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: auto; }
 .panel-update { color: var(--warn); font-weight: 650; }
+.panel-version-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.panel-version-row .stat-value { margin: 0; }
+.panel-update-link, .panel-check-link { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12px; }
+.panel-update-link { color: var(--warn); }
+.panel-check-link { color: var(--brand); }
+.panel-update-link svg, .panel-check-link svg { flex: none; }
 .link-btn { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; }
 .subhead { margin-top: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 30px 10px; color: var(--muted); text-align: center; }

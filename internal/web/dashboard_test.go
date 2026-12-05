@@ -62,6 +62,9 @@ func TestDashboardPanelUpdateTile(t *testing.T) {
 	if !strings.Contains(got, "v0.3.3") || !strings.Contains(got, "v0.3.4") {
 		t.Fatal("dashboard is missing panel versions")
 	}
+	if !strings.Contains(got, T("ru", "dash.panel_update")+" v0.3.4") {
+		t.Fatal("dashboard update link does not include the target version")
+	}
 	if !strings.Contains(got, `action="/updates/install"`) {
 		t.Fatal("dashboard is missing the panel update action")
 	}
