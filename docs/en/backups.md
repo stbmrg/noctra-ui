@@ -63,6 +63,7 @@ During restore:
 - users, passwords, tokens and settings are replaced by the archive;
 - current TLS certificates are **not** changed;
 - current sessions are signed out;
+- current traffic history and audit are cleared (they are not part of the archive);
 - `panel_base_url` and `public_host` are updated to the current address when requested;
 - the `mita` configuration is applied automatically after restart.
 
