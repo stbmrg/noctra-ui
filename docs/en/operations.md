@@ -89,7 +89,7 @@ Everything needed to restore the panel is in `/etc/noctra-ui`:
 | File | Contents |
 |---|---|
 | `panel.db` | users, settings, sessions, audit, traffic history |
-| `secret.key` | AES-256-GCM key for client passwords |
+| `secret.key` | AES-256-GCM key for client passwords and the encrypted administrator password copy |
 | `initial_admin.txt` | first-run credentials (delete after changing the password) |
 
 ```bash
@@ -102,8 +102,7 @@ Also export the effective mita configuration for reference:
 mita describe config > /root/mita-config-$(date +%F).json
 ```
 
-Keep backups outside the server. Without `secret.key`, client passwords cannot be decrypted and links
-must be regenerated.
+Keep backups outside the server. Without `secret.key`, client passwords and the administrator password in the menu cannot be decrypted; links and access must be regenerated.
 
 ## Restore
 
@@ -173,7 +172,8 @@ What the panel already does:
 ## Monitoring
 
 ```bash
-curl -kfsS https://127.0.0.1:2096/healthz   # ok (self-signed certificate)
+curl -fsS https://127.0.0.1:2096/healthz   # trusted certificate
+# for self-signed: curl -kfsS https://127.0.0.1:2096/healthz
 systemctl is-active noctra-ui mita
 ss -tlnp | grep -E '2096|42242'
 free -m; df -h /

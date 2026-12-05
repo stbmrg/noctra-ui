@@ -15,6 +15,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
+	"github.com/stbmrg/noctra-ui/internal/cli"
 	"github.com/stbmrg/noctra-ui/internal/config"
 	"github.com/stbmrg/noctra-ui/internal/cryptox"
 	"github.com/stbmrg/noctra-ui/internal/mita"
@@ -23,6 +24,12 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 1 && cli.IsInteractive() {
+		if err := cli.Run(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	cfg := config.Load()
 	if err := run(cfg); err != nil {
 		log.Fatalf("noctra-ui: %v", err)
@@ -48,7 +55,7 @@ func run(cfg *config.Config) error {
 	if err := seed(st, cfg); err != nil {
 		return err
 	}
-	username, password, created, err := ensureAdmin(st, cfg.DataDir)
+	username, password, created, err := ensureAdmin(st, cfg.DataDir, key)
 	if err != nil {
 		return err
 	}
@@ -159,7 +166,7 @@ func seed(st *store.Store, cfg *config.Config) error {
 	return nil
 }
 
-func ensureAdmin(st *store.Store, dataDir string) (string, string, bool, error) {
+func ensureAdmin(st *store.Store, dataDir string, key []byte) (string, string, bool, error) {
 	n, err := st.CountAdmins()
 	if err != nil {
 		return "", "", false, err
@@ -174,6 +181,13 @@ func ensureAdmin(st *store.Store, dataDir string) (string, string, bool, error) 
 		return "", "", false, err
 	}
 	if _, err := st.CreateAdmin(username, string(hash), true); err != nil {
+		return "", "", false, err
+	}
+	enc, err := cryptox.Encrypt(key, password)
+	if err != nil {
+		return "", "", false, err
+	}
+	if err := st.SetSetting(store.AdminPasswordEncKey, enc); err != nil {
 		return "", "", false, err
 	}
 	path := filepath.Join(dataDir, "initial_admin.txt")

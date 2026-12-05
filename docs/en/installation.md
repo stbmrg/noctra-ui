@@ -50,19 +50,21 @@ sudo bash /tmp/noctra-install.sh
 | `--listen ADDR` | `0.0.0.0` | listen address; use `127.0.0.1` behind a reverse proxy |
 | `--domain DOMAIN` | — | domain for the certificate / Let’s Encrypt |
 | `--email EMAIL` | — | Let’s Encrypt account email (optional) |
+| `--ip-cert` | asked | trusted short-lived Let’s Encrypt certificate for the public IP |
 | `--self-signed` | asked | generate a self-signed certificate without prompting |
 | `--letsencrypt` | asked | obtain a Let’s Encrypt certificate for `--domain` |
+| `--lang ru\|en` | asked | installer language |
 | `--no-tls` | off | serve over HTTP only |
 | `--tls-cert PATH` / `--tls-key PATH` | — | serve the panel over HTTPS directly |
 | `--panel-url URL` | — | public base URL used in subscription links (e.g. `https://panel.example.com`) |
-| `--version V` | `0.3.4` | panel version to download |
+| `--version V` | `0.3.5` | panel version to download |
 | `--ref REF` | `refs/heads/main` | git ref (branch, tag, commit) for downloads |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | download source repository (forks) |
 | `--binary PATH` | — | install a local binary, skip download |
 | `--dry-run` | off | download and verify the archive, then exit without installing |
 | `--no-mita` | off | skip the automatic `mita` install (advanced) |
 | `--mita-version V` | latest | mita/mieru version to install |
-| `--yes` | off | non-interactive defaults (self-signed certificate) |
+| `--yes` | off | non-interactive defaults (IP certificate when possible, otherwise self-signed) |
 | `--no-start` | off | install without starting the service |
 | `--force` | off | bypass the OS version check |
 
@@ -73,9 +75,12 @@ sudo bash /tmp/noctra-install.sh
 3. Installs `/usr/local/bin/noctra-ui` (0755).
 4. Creates `/etc/noctra-ui` (0700) for the database, AES key and initial credentials.
 5. Installs the official `mita`/mieru package automatically (unless `--no-mita`) and enables its service.
-6. Creates a self-signed certificate or obtains a Let’s Encrypt certificate, then writes `/etc/systemd/system/noctra-ui.service`.
+6. Obtains a trusted short-lived Let’s Encrypt IP certificate via `acme.sh` (auto-renewed), a domain certificate, or a self-signed certificate, then writes `/etc/systemd/system/noctra-ui.service`.
 7. Starts the panel over HTTPS and waits for `/healthz` (the first login URL uses `https://`).
 8. Prints the URL and the generated administrator credentials.
+
+Before the questions, the installer asks you to choose Russian or English. An IP certificate needs
+an externally reachable port 80; `acme.sh` installs a cron job and renews the certificate automatically.
 
 The panel generates a random administrator password on the first start and stores it in
 `/etc/noctra-ui/initial_admin.txt` (0600). The file is not recreated on later starts.
@@ -103,22 +108,47 @@ by GitHub Actions and attached to Release Assets; they are not committed under `
 4. Language (RU/EN) and theme are switched in the top bar and in **Settings**.
 5. Over HTTPS the panel can be installed as a PWA using the install button or the browser menu.
 
+## Management
+
+On the server, run:
+
+```bash
+sudo noctra-ui
+```
+
+The menu provides:
+
+1. service status;
+2. stop;
+3. restart;
+4. start;
+5. access details — URL, port, version, data path and the **current** administrator
+   login/password;
+6. reset the administrator password to a new random value;
+7. full uninstall with confirmation.
+
+Full uninstall removes the service, binary and `/etc/noctra-ui`; the `mita` package and its
+configuration are left untouched.
+
 ## HTTPS certificate
 
-During an interactive install the script asks for the panel port and the certificate mode:
+During an interactive install the script asks for the language, panel port and certificate mode:
 
-1. **Self-signed** — works with an IP address; the browser shows a warning, like 3x-ui.
-2. **Let’s Encrypt** — needs a domain pointing to the server and a free port 80; if issuance fails,
-   the installer falls back to a self-signed certificate.
-3. **HTTP** — not recommended.
+1. **Let’s Encrypt for IP** — a trusted short-lived certificate for the public IP; requires an
+   externally reachable port 80. `acme.sh` renews it automatically via cron and restarts the panel.
+   This is the recommended mode without a domain; Hiddify accepts this certificate.
+2. **Let’s Encrypt for a domain** — needs a domain pointing to the server and a free port 80.
+3. **Self-signed** — the browser shows a warning; mobile clients may refuse to download subscriptions.
+4. **HTTP** — not recommended.
 
 Existing certificates can be supplied with `--tls-cert` and `--tls-key`. The generated certificate
-lives in `/etc/noctra-ui/tls/`; Let’s Encrypt renewals are copied there by a deploy hook.
+lives in `/etc/noctra-ui/tls/`; for an IP certificate `acme.sh` keeps the renewal configuration and
+cron job.
 
 A self-signed certificate is fine for signing in to the panel in a browser (after accepting the
 warning), but mobile clients such as Hiddify 5.9+ do not trust it and may refuse to download the
-subscription URL. For subscriptions, use a domain with Let’s Encrypt or import the direct Hiddify
-link from the user page.
+subscription URL. For subscriptions, use a trusted Let’s Encrypt IP certificate, a domain with a
+trusted certificate, or the direct Hiddify link from the user page.
 
 ## mieru (mita)
 

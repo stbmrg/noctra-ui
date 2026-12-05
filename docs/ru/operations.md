@@ -90,7 +90,7 @@ Service worker кэширует только статические файлы; 
 | Файл | Содержимое |
 |---|---|
 | `panel.db` | пользователи, настройки, сессии, аудит, история трафика |
-| `secret.key` | ключ AES-256-GCM для паролей клиентов |
+| `secret.key` | ключ AES-256-GCM для паролей клиентов и шифрованной копии пароля администратора |
 | `initial_admin.txt` | первичные данные (удалите после смены пароля) |
 
 ```bash
@@ -103,8 +103,7 @@ tar czf /root/noctra-backup-$(date +%F).tgz /etc/noctra-ui
 mita describe config > /root/mita-config-$(date +%F).json
 ```
 
-Храните бэкапы вне сервера. Без `secret.key` пароли клиентов не расшифровать — ссылки придётся
-перегенерировать.
+Храните бэкапы вне сервера. Без `secret.key` пароли клиентов и пароль администратора в меню не расшифровать — ссылки и доступ придётся перегенерировать.
 
 ## Восстановление
 
@@ -173,7 +172,8 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/in
 ## Мониторинг
 
 ```bash
-curl -kfsS https://127.0.0.1:2096/healthz   # ok (self-signed certificate)
+curl -fsS https://127.0.0.1:2096/healthz   # для доверенного сертификата
+# для self-signed: curl -kfsS https://127.0.0.1:2096/healthz
 systemctl is-active noctra-ui mita
 ss -tlnp | grep -E '2096|42242'
 free -m; df -h /
