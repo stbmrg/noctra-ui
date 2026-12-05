@@ -84,42 +84,35 @@ Hard-refresh after updating the panel.
 
 ## Backup
 
-Everything needed to restore the panel is in `/etc/noctra-ui`:
+The **Backups** section provides manual copies, a schedule (daily / 72 hours / weekly / monthly after
+04:00), 3 automatic copies and a separate pre-update copy. Archives are password-encrypted, stored in
+`/var/backups/noctra-ui` and contain `panel.db` (users, settings, outbounds) and `secret.key`. TLS
+certificates, sessions, audit and traffic history are excluded.
 
-| File | Contents |
-|---|---|
-| `panel.db` | users, settings, sessions, audit, traffic history |
-| `secret.key` | AES-256-GCM key for client passwords and the encrypted administrator password copy |
-| `initial_admin.txt` | first-run credentials (delete after changing the password) |
+See [Backups](backups.md) for details.
+
+A full manual archive is still available as an emergency fallback:
 
 ```bash
+systemctl stop noctra-ui
 tar czf /root/noctra-backup-$(date +%F).tgz /etc/noctra-ui
+systemctl start noctra-ui
 ```
 
-Also export the effective mita configuration for reference:
-
-```bash
-mita describe config > /root/mita-config-$(date +%F).json
-```
-
-Keep backups outside the server. Without `secret.key`, client passwords and the administrator password in the menu cannot be decrypted; links and access must be regenerated.
+Without `secret.key`, client passwords and the administrator password in the menu cannot be
+decrypted. Keep backups off the server.
 
 ## Restore
 
 1. Install the same or a newer panel version.
-2. Stop the panel: `systemctl stop noctra-ui`.
-3. Restore the archive:
+2. Open **Backups → Restore**, upload the `.ncbak`, enter the password and keep **Use the current
+   panel URL** checked when needed.
+3. The panel restarts; TLS certificates are not changed and the mita configuration is applied
+   automatically.
 
-   ```bash
-   tar xzf noctra-backup-YYYY-MM-DD.tgz -C /
-   chmod 700 /etc/noctra-ui
-   chmod 600 /etc/noctra-ui/secret.key /etc/noctra-ui/panel.db
-   ```
+The `sudo noctra-ui → Backups` SSH menu can restore a server-side file and shows paths for `scp`.
+After moving to a new IP, the certificate is issued/renewed for the new address separately.
 
-4. Start the panel and press **Save and apply** on the Server page.
-5. Verify users, links and traffic.
-
-Test the restore procedure on a spare machine — a backup is only useful if it restores.
 
 ## Update
 

@@ -19,6 +19,7 @@ type pageData struct {
 	CSRF       string
 	Flash      string
 	Error      string
+	Warning    string
 	Demo       bool
 	Version    string
 	Data       any
@@ -58,6 +59,9 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, dat
 	}
 	if data.Flash == "" && data.Error == "" {
 		data.Flash, data.Error = s.flash(r)
+	}
+	if w := r.URL.Query().Get("w"); w != "" {
+		data.Warning = T(lang, w)
 	}
 	data.Demo = s.cfg.Demo
 	data.Version = s.cfg.Version

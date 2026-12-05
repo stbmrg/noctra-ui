@@ -22,6 +22,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/stbmrg/noctra-ui/internal/backup"
 )
 
 const mitaLatestReleaseURL = "https://api.github.com/repos/enfein/mieru/releases/latest"
@@ -467,6 +469,21 @@ func (s *Server) handlePanelInstall(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/?e=panel.update_failed", http.StatusSeeOther)
 		return
 	}
+	if !versionNewer(normalizePanelVersion(release.TagName), s.cfg.Version) {
+		http.Redirect(w, r, "/?m=panel.update_done", http.StatusSeeOther)
+		return
+	}
+	backupWarning := false
+	if s.setting("backup_preupdate", "on") == "on" {
+		if file, backupErr := s.createDataBackup(backup.TypePreUpdate); backupErr != nil {
+			backupWarning = true
+			_ = s.st.Audit(actor, "backup_preupdate_failed", backupErr.Error(), s.clientIP(r))
+			_ = s.st.SetSetting("backup_last_status", "pre-update error: "+backupErr.Error())
+		} else {
+			_ = s.st.Audit(actor, "backup_preupdate", file.Name, s.clientIP(r))
+			_ = s.st.SetSetting("backup_last_status", "ok: "+file.Name)
+		}
+	}
 	version, err := s.installPanelUpdate(ctx, release)
 	if err != nil {
 		_ = s.st.Audit(actor, "panel_update", err.Error(), s.clientIP(r))
@@ -474,7 +491,11 @@ func (s *Server) handlePanelInstall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = s.st.Audit(actor, "panel_update", "v"+version, s.clientIP(r))
-	http.Redirect(w, r, "/?m=panel.update_started", http.StatusSeeOther)
+	target := "/?m=panel.update_started"
+	if backupWarning {
+		target += "&w=backup.preupdate_warning"
+	}
+	http.Redirect(w, r, target, http.StatusSeeOther)
 }
 
 func (s *Server) mitaUpdateInfo() (latest string, available bool, checked string) {

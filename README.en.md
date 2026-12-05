@@ -21,6 +21,7 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 - **One-command installation** on Ubuntu 24.04+, Debian 12+, RHEL/Rocky 9+ (amd64/arm64): asks for the language and panel port, and offers a trusted short-lived Let’s Encrypt IP certificate (auto-renewed by `acme.sh`), Let’s Encrypt for a domain, or self-signed.
 - **Automatic mieru (mita) install** during panel setup; one-click update and a weekly update check in the UI.
 - **Panel self-update**: a “Panel version” tile on the dashboard with GitHub release checks and one-click install with SHA256 verification.
+- **Backups**: manual and scheduled (daily/3 days/weekly/monthly after 04:00), 3 copies, a separate pre-update backup, archive download/upload and restore to a new IP without carrying old TLS certificates.
 - **SSH management**: `sudo noctra-ui` opens a menu with service status, start/stop/restart, **current** access credentials, password reset and a full uninstall.
 - **Users**: create, edit, enable/disable, delete, password generation, rolling quotas (days + GB),
   expiry date, `allowPrivateIP`/`allowLoopbackIP`, notes, subscription tokens.
@@ -168,6 +169,7 @@ domains inside a mieru profile.
 | [Clients](docs/en/clients.md) | [Клиенты](docs/ru/clients.md) |
 | [Subscriptions](docs/en/subscriptions.md) | [Подписки](docs/ru/subscriptions.md) |
 | [Operations and security](docs/en/operations.md) | [Эксплуатация и безопасность](docs/ru/operations.md) |
+| [Backups](docs/en/backups.md) | [Резервные копии](docs/ru/backups.md) |
 | [Architecture](docs/en/architecture.md) | [Архитектура](docs/ru/architecture.md) |
 | [Russia: blocking reality](docs/en/russia.md) | [Россия: блокировки](docs/ru/russia.md) |
 | [Troubleshooting and FAQ](docs/en/troubleshooting.md) | [Диагностика и FAQ](docs/ru/troubleshooting.md) |

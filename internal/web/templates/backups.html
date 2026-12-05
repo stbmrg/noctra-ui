@@ -1,0 +1,83 @@
+{{define "content"}}
+<div class="banner banner-info">{{template "i-info"}} {{.T "backups.intro"}}</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-head"><h2>{{.T "backups.manual"}}</h2></div>
+    <form class="card-body stack" method="post" action="/backups/create">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      {{if not .Data.PasswordSet}}<div class="banner banner-warn">{{template "i-alert"}} {{.T "backups.password_missing"}}</div>{{end}}
+      <p class="hint">{{.T "backups.manual_hint"}}</p>
+      <label class="field"><span>{{.T "backups.destination"}}</span>
+        <select class="select" name="destination">
+          <option value="server">{{.T "backups.destination_server"}}</option>
+          <option value="download">{{.T "backups.destination_download"}}</option>
+        </select>
+      </label>
+      <button class="btn btn-primary" type="submit" {{if not .Data.PasswordSet}}disabled{{end}}>{{.T "backups.create"}}</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>{{.T "backups.password"}}</h2></div>
+    <form class="card-body stack" method="post" action="/backups/password">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <p class="hint">{{.T "backups.password_hint"}}</p>
+      <label class="field"><span>{{.T "backups.password_new"}}</span><input class="input" type="password" name="backup_password" minlength="8" required autocomplete="new-password"></label>
+      <label class="field"><span>{{.T "backups.password_confirm"}}</span><input class="input" type="password" name="backup_password_confirm" minlength="8" required autocomplete="new-password"></label>
+      <button class="btn btn-muted" type="submit">{{.T "backups.password_save"}}</button>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "backups.schedule"}}</h2></div>
+  <form class="card-body stack" method="post" action="/backups/settings">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "backups.schedule_mode"}}</span>
+        <select class="select" name="backup_schedule">
+          <option value="off" {{if eq .Data.Schedule "off"}}selected{{end}}>{{.T "backups.schedule_off"}}</option>
+          <option value="daily" {{if eq .Data.Schedule "daily"}}selected{{end}}>{{.T "backups.schedule_daily"}}</option>
+          <option value="3days" {{if eq .Data.Schedule "3days"}}selected{{end}}>{{.T "backups.schedule_3days"}}</option>
+          <option value="weekly" {{if eq .Data.Schedule "weekly"}}selected{{end}}>{{.T "backups.schedule_weekly"}}</option>
+          <option value="monthly" {{if eq .Data.Schedule "monthly"}}selected{{end}}>{{.T "backups.schedule_monthly"}}</option>
+        </select>
+      </label>
+      <div class="field"><span>{{.T "backups.preupdate"}}</span>
+        <label class="check"><input type="checkbox" name="backup_preupdate" {{if .Data.PreUpdateOn}}checked{{end}}> {{.T "backups.preupdate_hint"}}</label>
+      </div>
+    </div>
+    <p class="hint">{{.T "backups.schedule_hint"}}</p>
+    {{if .Data.LastRun}}<p class="hint">{{.T "backups.last_run"}}: {{shortTime .Data.LastRun}}{{if .Data.LastStatus}} · {{.Data.LastStatus}}{{end}}</p>{{end}}
+    <button class="btn btn-primary" type="submit">{{.T "common.save"}}</button>
+  </form>
+</section>
+<section class="card">
+  <div class="card-head"><h2>{{.T "backups.list"}}</h2></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>{{.T "backups.type"}}</th><th>{{.T "backups.created_at"}}</th><th>{{.T "backups.size"}}</th><th>{{.T "common.actions"}}</th></tr></thead>
+      <tbody>
+      {{range .Data.Manual}}<tr><td><span class="badge badge-muted">{{$.T "backups.type_manual"}}</span></td><td>{{shortTime .CreatedAt}}</td><td>{{human .Size}}</td><td class="actions"><a class="btn btn-ghost btn-sm" href="/backups/download/{{.Type}}/{{.Name}}">{{$.T "backups.download"}}</a><form method="post" action="/backups/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="kind" value="{{.Type}}"><input type="hidden" name="name" value="{{.Name}}"><button class="btn btn-danger btn-sm" type="submit" data-confirm="{{$.T "backups.delete_confirm"}}">{{$.T "common.delete"}}</button></form></td></tr>{{end}}
+      {{range .Data.Scheduled}}<tr><td><span class="badge badge-ok">{{$.T "backups.type_scheduled"}}</span></td><td>{{shortTime .CreatedAt}}</td><td>{{human .Size}}</td><td class="actions"><a class="btn btn-ghost btn-sm" href="/backups/download/{{.Type}}/{{.Name}}">{{$.T "backups.download"}}</a><form method="post" action="/backups/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="kind" value="{{.Type}}"><input type="hidden" name="name" value="{{.Name}}"><button class="btn btn-danger btn-sm" type="submit" data-confirm="{{$.T "backups.delete_confirm"}}">{{$.T "common.delete"}}</button></form></td></tr>{{end}}
+      {{range .Data.PreUpdate}}<tr><td><span class="badge badge-warn">{{$.T "backups.type_preupdate"}}</span></td><td>{{shortTime .CreatedAt}}</td><td>{{human .Size}}</td><td class="actions"><a class="btn btn-ghost btn-sm" href="/backups/download/{{.Type}}/{{.Name}}">{{$.T "backups.download"}}</a><form method="post" action="/backups/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="kind" value="{{.Type}}"><input type="hidden" name="name" value="{{.Name}}"><button class="btn btn-danger btn-sm" type="submit" data-confirm="{{$.T "backups.delete_confirm"}}">{{$.T "common.delete"}}</button></form></td></tr>{{end}}
+      {{if and (not .Data.Manual) (not .Data.Scheduled) (not .Data.PreUpdate)}}<tr><td colspan="4" class="muted">{{.T "backups.empty"}}</td></tr>{{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "backups.restore"}}</h2></div>
+  <form class="card-body stack" method="post" action="/backups/restore" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <div class="banner banner-warn">{{template "i-alert"}} {{.T "backups.restore_warning"}}</div>
+    <label class="field"><span>{{.T "backups.archive"}}</span><input class="input" type="file" name="archive" accept=".ncbak" required></label>
+    <label class="field"><span>{{.T "backups.archive_password"}}</span><input class="input" type="password" name="backup_password" required autocomplete="off"></label>
+    <label class="check"><input type="checkbox" name="use_current_url" checked> {{.T "backups.use_current_url"}}</label>
+    <button class="btn btn-danger" type="submit" data-confirm="{{.T "backups.restore_confirm"}}">{{.T "backups.restore_now"}}</button>
+  </form>
+</section>
+{{end}}
+

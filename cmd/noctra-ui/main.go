@@ -15,6 +15,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
+	"github.com/stbmrg/noctra-ui/internal/backup"
 	"github.com/stbmrg/noctra-ui/internal/cli"
 	"github.com/stbmrg/noctra-ui/internal/config"
 	"github.com/stbmrg/noctra-ui/internal/cryptox"
@@ -26,6 +27,12 @@ import (
 func main() {
 	if len(os.Args) == 1 && cli.IsInteractive() {
 		if err := cli.Run(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "restore" {
+		if err := backup.RunRestoreCLI(os.Args[2:]); err != nil {
 			log.Fatal(err)
 		}
 		return

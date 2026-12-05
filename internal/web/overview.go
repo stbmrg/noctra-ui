@@ -154,6 +154,8 @@ func (s *Server) backgroundTick(ctx context.Context) {
 	s.disableExpiredUsers(ctx)
 	s.checkMitaUpdates(ctx)
 	s.checkPanelUpdates(ctx, false)
+	s.runScheduledBackup(ctx)
+	s.applyRestoreMarker(ctx)
 }
 
 func (s *Server) disableExpiredUsers(ctx context.Context) {

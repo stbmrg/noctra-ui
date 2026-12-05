@@ -124,8 +124,9 @@ The menu provides:
 4. start;
 5. access details — URL, port, version, data path and the **current** administrator
    login/password;
-6. reset the administrator password to a new random value;
-7. full uninstall with confirmation.
+6. full uninstall with confirmation;
+7. reset the administrator password to a new random value;
+8. backups — create, list paths, restore, delete, schedule and the pre-update copy.
 
 Full uninstall removes the service, binary and `/etc/noctra-ui`; the `mita` package and its
 configuration are left untouched.

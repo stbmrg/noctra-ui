@@ -810,4 +810,7 @@
   if (query.get("m") === "panel.update_started") {
     setTimeout(() => window.location.replace("/?m=panel.update_done"), 8000);
   }
+  if (query.get("m") === "backups.restore_started") {
+    setTimeout(() => window.location.replace("/backups"), 10000);
+  }
 })();
