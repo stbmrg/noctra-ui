@@ -163,7 +163,11 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 
 	// public
-	mux.Handle("GET /static/", http.FileServer(http.FS(staticFS)))
+	staticHandler := http.FileServer(http.FS(staticFS))
+	mux.HandleFunc("GET /static/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		staticHandler.ServeHTTP(w, r)
+	})
 	mux.HandleFunc("GET /manifest.webmanifest", func(w http.ResponseWriter, r *http.Request) {
 		s.serveEmbeddedFile(w, "manifest.webmanifest", "application/manifest+json")
 	})
