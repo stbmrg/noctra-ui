@@ -29,12 +29,12 @@ Noctra UI (Go, single binary)
    - only ports of enabled transports.
 3. The panel writes a temporary JSON file (0600) and runs `mita replace config`.
 4. It compares the “network fingerprint” (ports, listen IP, MTU, DNS, advanced settings, traffic
-   pattern, egress):
+   pattern, outbounds):
    - changed → `mita stop && mita start`;
    - users/logging only → `mita reload` (no connection drop).
-5. If the proxy is not `RUNNING`, it calls `mita start`.
+5. If the proxy is not `RUNNING`, it calls `mita start`. The UI displays this as **RUNNING/РАБОТАЕТ**.
 
-Validation happens on the panel side (ports, MTU, durations, traffic pattern, egress) and inside mita
+Validation happens on the panel side (ports, MTU, durations, traffic pattern, outbounds) and inside mita
 (`ValidateFullServerConfig`). If mita is not installed, settings are saved but the apply step reports
 the problem.
 
@@ -60,11 +60,27 @@ the problem.
 | GET | `/` | admin |
 | GET/POST | `/users`, `/users/{id}`, `/users/{id}/{action}` | admin |
 | GET/POST | `/server` | admin |
+| GET/POST | `/outbounds` | admin |
+| GET | `/terminal`, `/terminal/ws` | admin + Origin/WebSocket |
 | GET/POST | `/diagnostics`, `/diagnostics/action`, `/diagnostics/install` | admin |
 | GET/POST | `/settings`, `/settings/password` | admin |
+| GET | `/lang/{ru,en}`, `/theme/{dark,light}` | session/public switcher |
+| GET | `/manifest.webmanifest`, `/sw.js`, `/static/*` | public |
 | GET | `/sub/{token}` and `/sub/{token}/{hiddify,clash,json,links}` | user token |
 | GET | `/api/overview`, `/api/traffic`, `/api/users/{id}/links`, `/api/jobs/{id}` | admin |
 | GET | `/healthz` | public |
+
+## Outbounds, terminal and PWA
+
+- **Outbounds** is a dedicated page; SOCKS5 proxies and rules are stored in `server_config` as the
+  `egress` structure, but the UI edits them as fields instead of raw JSON. Saving validates proxy
+  names and rule order before applying the mita configuration.
+- **Terminal** uses the `/terminal/ws` WebSocket; the panel opens the SSH connection and relays the PTY
+  stream to xterm.js. Passwords/keys are not stored on the server; the browser vault is encrypted with
+  a key issued by the panel. Host keys use TOFU.
+- **PWA** files (`manifest.webmanifest`, `sw.js`, icons) are embedded in the binary. The service worker
+  caches `/static/*` and the manifest only; authenticated HTML and API responses are never cached.
+  Installation requires HTTPS.
 
 ## Background jobs
 
@@ -96,13 +112,15 @@ go vet ./...
 go run ./cmd/noctra-ui --demo --addr 127.0.0.1:2096 --data-dir ./data
 ```
 
-Demo mode replaces mita with a mock and does not touch the system. Release binaries are built with:
+Demo mode replaces mita with a mock and does not touch the system. Local build:
 
 ```bash
 make build-linux   # build/noctra-ui-linux-amd64, -arm64
 ```
 
-The installer downloads `dist/v<version>/noctra-ui-linux-<arch>.tar.gz` and verifies its SHA256.
+Releases are built by GitHub Actions for each `v*` tag: the workflow runs `go vet`/`go test`, builds
+amd64/arm64 archives and attaches them to Release Assets. The installer downloads the archive from
+Release Assets and verifies SHA256; prebuilt binaries are no longer stored in `dist/`.
 
 ## Limitations and roadmap
 

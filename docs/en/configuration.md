@@ -57,6 +57,18 @@ replacement for `/etc/hosts` and do not support wildcards.
 | Metrics interval | how often mita writes metrics to the journal (e.g. `10m`) |
 | TCP idle timeout | closes idle TCP underlays after the given time (e.g. `15m`); empty disables it |
 
+## Default client parameters
+
+**Settings → Default client parameters** controls values embedded into new links and configs:
+
+| Parameter | Meaning | Impact |
+|---|---|---|
+| MTU | UDP packet size | 1400 is typical; 1280 if the network drops large packets; must match the server |
+| Multiplexing | how many connections are packed into one stream | higher reduces overhead and improves masking, but may add latency on lossy links |
+| Handshake | `STANDARD` or `NO_WAIT` | `NO_WAIT` passes some blocking faster; old clients may not support it |
+
+Profiles already issued keep their old values — refresh the client profile after changing them.
+
 ## Traffic pattern
 
 Traffic pattern shapes packet sizes, padding, nonces and TCP fragmentation. Presets:
@@ -79,30 +91,29 @@ Fine-tuning fields:
 - `padding.maxMiddlePaddingLen`, `maxEndPaddingLen` (0–255);
 - `lowEntropy.mode` — `OFF`, `32`, `40`, `48`, `56` bits per 64-bit chunk.
 
-## Egress (proxy chain)
+## Outbounds
 
-Optional JSON with SOCKS5 proxies and rules. The first matching rule wins; the default action is
-`DIRECT`.
+The **Outbounds** page is a separate UI for SOCKS5 proxies and egress rules. Raw egress JSON on the
+Server page is no longer used.
 
-```json
-{
-  "proxies": [
-    {
-      "name": "warp",
-      "protocol": "SOCKS5_PROXY_PROTOCOL",
-      "host": "127.0.0.1",
-      "port": 4000
-    }
-  ],
-  "rules": [
-    { "domainNames": ["chatgpt.com", "grok.com"], "action": "PROXY", "proxyNames": ["warp"] },
-    { "ipRanges": ["*"], "domainNames": ["*"], "action": "DIRECT" }
-  ]
-}
-```
+| Element | Meaning |
+|---|---|
+| SOCKS5 proxy | name, host, port, optional username/password |
+| Rule | domains and/or IP/CIDR values plus an action |
+| Action | **Direct**, **Via SOCKS5** or **Block** |
+| Order | rules are checked top to bottom; the first match wins |
+| Default | if nothing matches, traffic goes direct |
 
-`PROXY` rules must reference existing proxy names. Invalid JSON or unknown names are rejected before
-saving.
+Examples:
+
+- `ads.example.com`, `tracker.example.com` → **Block**;
+- `chatgpt.com`, `openai.com` → **Via SOCKS5**, proxy `germany`;
+- `192.168.0.0/16` → **Direct**.
+
+The proxy must be reachable from the panel server; do not point it at the server itself or you create
+a loop. Rule names must match configured proxy names. Unknown names and `PROXY` rules without a proxy
+are rejected before saving. Proxy and rule rows can be reordered with the arrow buttons; order is
+preserved.
 
 ## Users
 
@@ -130,7 +141,7 @@ When you press **Save and apply**, the panel:
 1. builds a complete mita `server.json` from the stored settings and active users;
 2. runs `mita replace config` and validates the result;
 3. runs `mita reload` if only users/logging changed, or `mita stop && mita start` when ports, MTU,
-   DNS, advanced settings, traffic pattern or egress changed;
+   DNS, advanced settings, traffic pattern or outbounds changed;
 4. starts mita if it is not running.
 
 If mita is not installed, the settings are still saved, but the panel reports that mita is missing.

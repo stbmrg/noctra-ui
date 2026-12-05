@@ -20,14 +20,15 @@ inherit the network of the upstream provider — check the **AS number**, not th
 
 Russian applications detect VPNs and report the exit IP. Blocks are per IP (neighbours in the same /24
 may stay reachable) and can happen within days. The practical rule: **traffic must not exit from the
-same IP it enters**. Use WARP or a second server for egress.
+same IP it enters**. Use a SOCKS5 proxy on a second server for egress.
 
 ## What this means for mieru
 
 - mieru does not use TLS and is not fingerprinted like VLESS/Reality, but it still runs over TCP or UDP.
 - TCP is faster; UDP survives TCP freezing. Keep **both** transports enabled.
 - Several ports per transport improve resilience — the client chooses one at random.
-- MTU 1400 (or 1280 on mobile), `userHintIsMandatory=true`, BBR and NTP are baseline requirements.
+- MTU 1400 (or 1280 on mobile), `userHintIsMandatory=true`, NTP and BBR (enabled in Settings) are
+  baseline requirements.
 - Traffic pattern can help under active DPI; start with Light, escalate only if needed.
 
 ## Recommended setup
@@ -35,10 +36,10 @@ same IP it enters**. Use WARP or a second server for egress.
 | Risk | Measure |
 |---|---|
 | TCP freeze in the hosting AS | enable UDP; test from Russia before paying |
-| IP blocked after a few days | separate entry and exit (WARP/second server) |
+| IP blocked after a few days | separate entry and exit (SOCKS5 on a second server) |
 | Protocol probing | mieru without TLS, random padding, no domain required |
 | Port-based blocking | multiple ports/ranges, random selection |
-| Slow throughput | BBR, MTU 1400, lower multiplexing if CPU-bound |
+| Slow throughput | BBR in Settings, MTU 1400, lower multiplexing if CPU-bound |
 | Time drift | NTP on client and server (±4 min) |
 
 ## Test a server from Russia
@@ -66,10 +67,10 @@ A download that completes abroad and stalls in Russia means the network is froze
 
 1. Choose a hosting AS that passes the freeze test from your region.
 2. Install Noctra UI; enable TCP and UDP; open every port.
-3. Set MTU 1400, user hint on, NTP and BBR.
+3. Set MTU 1400, enable user hint and NTP; enable BBR in **Settings → Network and acceleration**.
 4. Create users; import the Hiddify/Clash subscription.
 5. Keep a spare server in a different AS; TTL 300–600 for fast DNS moves.
-6. Separate entry and exit IPs (WARP or a Russian VPS for local traffic).
+6. Separate entry and exit IPs (SOCKS5 on a second server, or a Russian VPS for local traffic).
 7. Re-test every 1–2 weeks; keep the panel and mita updated.
 
 ## Sources

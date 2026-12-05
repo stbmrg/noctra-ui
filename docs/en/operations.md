@@ -30,13 +30,53 @@ The panel runs as root because it installs packages and talks to mita's Unix soc
 
 Open **Diagnostics** and verify:
 
-1. **Status** — `RUNNING`, mita installed, systemd `active`.
-2. **NTP** — `yes`; mieru keys depend on time (±4 minutes).
-3. **BBR** — `bbr` for better throughput on lossy networks.
-4. **Ports** — configured mieru ports are listening (`ss -tlnp`, `ss -ulpn`).
-5. **Connections** — active sessions appear when clients connect.
-6. **Metrics** — `CurrEstablished > 0`, `FailedDirectDecrypt = 0`.
-7. **Warnings** — the dashboard lists missing transports, private public-host, disabled user hint, etc.
+1. **Status** — the UI shows **РАБОТАЕТ / RUNNING** and mita is installed.
+2. **systemd unit** — **active**; this is the systemd process that keeps mita running.
+3. **NTP** — **synchronised**; mieru keys depend on time (±4 minutes). `no data` means
+   `timedatectl`/timesyncd is unavailable.
+4. **TCP congestion control** — `cubic` or `bbr`. BBR is enabled in **Settings → Network and
+   acceleration**; the old dashboard warning was removed.
+5. **Ports** — configured mieru ports are listening (`ss -tlnp`, `ss -ulpn`).
+6. **Connections** — active sessions appear when clients connect.
+7. **Metrics** — `CurrEstablished > 0`, `FailedDirectDecrypt = 0`.
+8. **Service status** — click **Check service status** for the full `systemctl status mita` output;
+   the card should no longer show `n/a`.
+
+### Network checks
+
+The **Checks** card on the right side of Diagnostics provides:
+
+| Check | What it does | How to read it |
+|---|---|---|
+| Ping | four ICMP requests to a domain/IP | no reply is not always a failure; ICMP may be blocked |
+| TCP port | opens a TCP connection, similar to telnet | shows whether the connection succeeds and how long it takes |
+| Traceroute | builds the route to the target | shows where connectivity is lost; may take up to 25 seconds |
+
+Checks run **from the panel server**. Traceroute uses `traceroute`, then `mtr` or `tracepath` as a
+fallback. Use the output when opening a ticket or debugging a route.
+
+## SSH terminal
+
+**Terminal** opens an SSH session to another server through the panel. It is useful when the target is
+not reachable from your device but is reachable from the panel.
+
+- Password and private-key authentication are supported.
+- Passwords and keys are not stored on the server; they live in an encrypted browser vault.
+- Host keys use TOFU: the first key is remembered and a changed key blocks the connection.
+- The terminal WebSocket requires an authenticated session and validates the Origin.
+
+Do not use the terminal in a shared browser: saved connections are available in its vault.
+
+## PWA
+
+Install the panel as an app (Chrome/Edge/Safari) over HTTPS:
+
+1. Open the panel over HTTPS and accept the self-signed certificate warning.
+2. Click the install button in the top bar or use the browser menu.
+3. On iPhone Safari: **Share → Add to Home Screen**.
+
+The service worker caches static assets only; authenticated pages and API responses are not cached.
+Hard-refresh after updating the panel.
 
 ## Backup
 
@@ -119,7 +159,7 @@ What the panel already does:
 ## Monitoring
 
 ```bash
-curl -fsS http://127.0.0.1:2096/healthz   # ok
+curl -kfsS https://127.0.0.1:2096/healthz   # ok (self-signed certificate)
 systemctl is-active noctra-ui mita
 ss -tlnp | grep -E '2096|42242'
 free -m; df -h /
@@ -135,8 +175,12 @@ mieru derives keys from the current time; client and server must agree within 4 
 ```bash
 timedatectl set-ntp true
 timedatectl status
-sysctl -w net.ipv4.tcp_congestion_control=bbr   # persist in /etc/sysctl.d/
+sysctl net.ipv4.tcp_congestion_control
 ```
+
+Enable BBR in **Settings → Network and acceleration**. The panel checks kernel support first and
+persists the setting in `/etc/sysctl.d/99-noctra-bbr.conf`; if the module is unavailable, it refuses the
+change. `cubic` is the safe default; `bbr` usually performs better on lossy networks.
 
 ## Housekeeping
 
