@@ -42,6 +42,10 @@ Open **Diagnostics** and verify:
 8. **Service status** — click **Check service status** for the full `systemctl status mita` output;
    the card should no longer show `n/a`.
 
+If mieru is installed but there are no active users, the **dashboard** shows the same banner as
+Diagnostics: “Create your first user — the proxy starts automatically”. The **New user** button opens
+the Users page.
+
 ### Network checks
 
 The **Checks** card on the right side of Diagnostics provides:

@@ -181,6 +181,10 @@ No. Connections live in an encrypted browser vault; host keys use TOFU.
 **Can I install the panel as an app?**
 Yes, over HTTPS. Use the install button in the top bar or “Add to Home Screen” in Safari.
 
+**The panel is installed, but mita does not start?**
+If there are no active users, mita will not start by design. Create the first user — the dashboard
+and Diagnostics show a matching banner.
+
 **How do I reset statistics?**
 Stop mita and remove `/var/lib/mita/metrics.pb` (this resets mita counters), or clear the `traffic`
 table in the panel database.

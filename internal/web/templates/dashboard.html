@@ -25,6 +25,14 @@
   </div>
 </div>
 
+{{if and $o.Installed (ne $o.Status "RUNNING") (eq $o.UsersActive 0)}}
+<div class="banner banner-warn dashboard-hint">
+  {{template "i-alert"}}
+  <span class="grow">{{.T "diag.no_users_hint"}}</span>
+  <a class="btn btn-primary btn-sm" href="/users">{{.T "users.new"}}</a>
+</div>
+{{end}}
+
 <div class="dash-main">
   <section class="card chart-card">
     <div class="card-head"><h2>{{.T "dash.chart"}}</h2><span class="badge badge-muted">{{.T "common.month"}}</span></div>
