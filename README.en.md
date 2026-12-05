@@ -94,7 +94,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/
 
 The installer downloads a release archive from this repository's Release Assets, verifies its SHA256,
 installs `/usr/local/bin/noctra-ui`, creates `/etc/noctra-ui` (0700), writes a systemd unit,
-starts the panel and prints the generated administrator credentials. The official `mita` package is installed automatically; the panel checks for mieru updates once a week.
+starts the panel and prints the generated administrator credentials. The official `mita` package is installed automatically; the panel checks for mieru updates once a week, and the **Panel version** tile on the dashboard checks for panel updates.
 
 | Option | Description |
 |---|---|
