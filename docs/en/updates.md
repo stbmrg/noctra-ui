@@ -10,7 +10,8 @@ In **Settings → Updates** choose:
 - **Beta** — a rolling prerelease built from the `dev` branch.
 
 The beta build is rebuilt on every push to `dev` and published as a prerelease. It may be unstable; use
-the stable channel for production.
+the stable channel for production. The `stbmrg/noctra-ui-dev` repository must be public for the beta
+channel to work (otherwise the GitHub API returns `404`).
 
 After changing the channel, click **Check** on the dashboard. **What's new** shows the latest release
 or beta build notes.
