@@ -188,7 +188,13 @@
     <header class="modal-head"><h2>{{.T "users.import"}}</h2><button class="icon-btn" type="button" data-close-dialog>✕</button></header>
     <div class="modal-body stack">
       <p class="hint">{{.T "users.import_help"}}</p>
-      <label class="field"><span>{{.T "users.file"}}</span><input class="input" type="file" name="file" accept=".csv,.json"></label>
+      <div class="field"><span>{{.T "users.file"}}</span>
+        <label class="file-field" data-file-picker>
+          <input class="file-input" type="file" name="file" accept=".csv,.json" data-file-input>
+          <span class="btn btn-ghost btn-sm">{{.T "common.choose_file"}}</span>
+          <span class="file-name" data-file-name>{{.T "common.no_file"}}</span>
+        </label>
+      </div>
       <label class="field"><span>{{.T "users.or_paste"}}</span><textarea class="input" name="data" rows="8" placeholder="username,password,enabled,note,tags,quota_days,quota_gb,allow_private,allow_loopback,expires_at"></textarea></label>
     </div>
     <footer class="modal-foot"><button class="btn btn-ghost" type="button" data-close-dialog>{{.T "common.cancel"}}</button><button class="btn btn-primary" type="submit">{{.T "users.import_start"}}</button></footer>

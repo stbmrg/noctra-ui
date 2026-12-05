@@ -80,6 +80,22 @@
     });
   });
 
+  // file pickers: show the selected file name in a panel-styled field
+  $$("[data-file-picker]").forEach((picker) => {
+    const input = picker.querySelector("[data-file-input]");
+    const name = picker.querySelector("[data-file-name]");
+    if (!input || !name) return;
+    const empty = name.textContent;
+    const sync = () => {
+      const file = input.files && input.files[0];
+      name.textContent = file ? file.name : empty;
+      name.classList.toggle("has-file", !!file);
+    };
+    input.addEventListener("change", sync);
+    const form = picker.closest("form");
+    if (form) form.addEventListener("reset", () => setTimeout(sync, 0));
+  });
+
   // password generator
   const alphabet = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   function generatePassword(length) {
