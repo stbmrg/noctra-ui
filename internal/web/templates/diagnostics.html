@@ -59,7 +59,7 @@
         <div class="banner banner-warn">{{template "i-alert"}} {{.T "diag.idle_hint"}}</div>
         {{end}}
       {{end}}
-      <div class="actions">
+      <div class="actions diag-actions">
         <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="reload"><button class="btn {{if $o.Installed}}btn-accent{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.reload"}}</button></form>
         <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="restart"><button class="btn {{if $o.Installed}}btn-warn{{else}}btn-muted{{end}}" type="submit" data-confirm="{{.T "diag.confirm_restart"}}" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.restart"}}</button></form>
         <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="stop"><button class="btn {{if $o.Installed}}btn-danger{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.stop"}}</button></form>

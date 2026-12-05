@@ -223,6 +223,7 @@ var messages = map[string][2]string{
 	"users.import_too_large":        {"Слишком много строк для импорта.", "Too many import rows."},
 	"users.total":                   {"Всего", "Total"},
 	"users.username":                {"Имя пользователя", "Username"},
+	"users.login":                   {"Логин", "Login"},
 	"users.online":                  {"Подключён", "Connected"},
 	"users.offline":                 {"Не подключён", "Not connected"},
 	"users.online_help":             {"Зелёный — была активность за последние 3 минуты.", "Green means activity within the last 3 minutes."},
@@ -617,6 +618,7 @@ var messages = map[string][2]string{
 	"updates.weekly":                     {"Раз в неделю", "Weekly"},
 	"updates.no_notes":                   {"Описание изменений пока недоступно.", "Release notes are not available yet."},
 	"updates.release_page":               {"Страница релиза", "Release page"},
+	"updates.commit_page":                {"Коммит на GitHub", "Commit on GitHub"},
 	"settings.logout_all":                {"Завершить все сессии", "Sign out all sessions"},
 	"settings.logout_all_help":           {"После сохранения все браузеры, где открыта панель, потребуют войти заново. Полезно, если вы подозреваете чужой доступ.", "After saving, every browser with an open panel session must sign in again. Useful if you suspect unauthorised access."},
 

@@ -99,15 +99,16 @@ type panelReleaseAsset struct {
 }
 
 type panelRelease struct {
-	TagName     string              `json:"tag_name"`
-	Name        string              `json:"name"`
-	Body        string              `json:"body"`
-	HTMLURL     string              `json:"html_url"`
-	PublishedAt string              `json:"published_at"`
-	UpdatedAt   string              `json:"updated_at"`
-	ID          int64               `json:"id"`
-	Prerelease  bool                `json:"prerelease"`
-	Assets      []panelReleaseAsset `json:"assets"`
+	TagName         string              `json:"tag_name"`
+	Name            string              `json:"name"`
+	Body            string              `json:"body"`
+	HTMLURL         string              `json:"html_url"`
+	PublishedAt     string              `json:"published_at"`
+	UpdatedAt       string              `json:"updated_at"`
+	TargetCommitish string              `json:"target_commitish"`
+	ID              int64               `json:"id"`
+	Prerelease      bool                `json:"prerelease"`
+	Assets          []panelReleaseAsset `json:"assets"`
 }
 
 func normalizePanelVersion(v string) string {
@@ -176,6 +177,24 @@ func panelReleaseFingerprint(r *panelRelease) string {
 	return fmt.Sprintf("%d:%s:%x", r.ID, r.UpdatedAt, sum[:8])
 }
 
+func panelCommitURL(channel string, r *panelRelease) string {
+	repo := panelReleaseRepo
+	if channel == "beta" {
+		repo = panelBetaRepo
+	}
+	re := regexp.MustCompile(`(?i)commit[:\s]+` + "`?" + `([0-9a-f]{7,40})`)
+	if m := re.FindStringSubmatch(r.Body); len(m) == 2 {
+		return "https://github.com/" + repo + "/commit/" + m[1]
+	}
+	if len(r.TargetCommitish) >= 7 && len(r.TargetCommitish) <= 40 {
+		// target_commitish is normally a branch name; only use it when it is a hash.
+		if regexp.MustCompile(`^[0-9a-fA-F]{7,40}$`).MatchString(r.TargetCommitish) {
+			return "https://github.com/" + repo + "/commit/" + r.TargetCommitish
+		}
+	}
+	return ""
+}
+
 func (s *Server) checkPanelUpdates(ctx context.Context, force bool) error {
 	if s.cfg.Demo {
 		return fmt.Errorf("panel updates are unavailable in demo mode")
@@ -195,6 +214,7 @@ func (s *Server) checkPanelUpdates(ctx context.Context, force bool) error {
 	_ = s.st.SetSetting("panel_latest_name", release.Name)
 	_ = s.st.SetSetting("panel_latest_body", release.Body)
 	_ = s.st.SetSetting("panel_latest_url", release.HTMLURL)
+	_ = s.st.SetSetting("panel_latest_commit_url", panelCommitURL(s.panelChannel(), release))
 	_ = s.st.SetSetting("panel_latest_channel", s.panelChannel())
 	_ = s.st.SetSetting("panel_latest_fingerprint", panelReleaseFingerprint(release))
 	_ = s.st.SetSetting("panel_update_checked_at", time.Now().UTC().Format(time.RFC3339))
@@ -605,7 +625,7 @@ func (s *Server) handleWhatsNew(w http.ResponseWriter, r *http.Request) {
 	latest, available, checked, channel, body, name := s.panelUpdateDetails()
 	s.render(w, r, "whatsnew", pageData{
 		Title: T(s.lang(r), "updates.whats_new"), Active: "dashboard",
-		Data: &whatsNewData{Version: latest, Available: available, Checked: checked, Channel: channel, Body: body, Name: name, URL: s.setting("panel_latest_url", "")},
+		Data: &whatsNewData{Version: latest, Available: available, Checked: checked, Channel: channel, Body: body, Name: name, URL: s.setting("panel_latest_url", ""), CommitURL: s.setting("panel_latest_commit_url", "")},
 	})
 }
 
@@ -617,6 +637,7 @@ type whatsNewData struct {
 	Body      string
 	Name      string
 	URL       string
+	CommitURL string
 }
 
 func (s *Server) mitaUpdateInfo() (latest string, available bool, checked string) {

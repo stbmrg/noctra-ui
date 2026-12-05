@@ -50,6 +50,16 @@ func TestStableUpdateAfterBeta(t *testing.T) {
 	}
 }
 
+func TestPanelCommitURL(t *testing.T) {
+	got := panelCommitURL("beta", &panelRelease{Body: "- Commit: `e5a878c5060043f440353614da9b7afc12aaa587`"})
+	if got != "https://github.com/stbmrg/noctra-ui-dev/commit/e5a878c5060043f440353614da9b7afc12aaa587" {
+		t.Fatalf("commit URL = %q", got)
+	}
+	if got := panelCommitURL("stable", &panelRelease{Body: "**Full Changelog**"}); got != "" {
+		t.Fatalf("unexpected commit URL: %q", got)
+	}
+}
+
 func TestConfigDiff(t *testing.T) {
 	diff := buildConfigDiff("a\nb", "a\nc")
 	if len(diff) != 3 || diff[0].Kind != "same" || diff[1].Kind != "del" || diff[2].Kind != "add" {

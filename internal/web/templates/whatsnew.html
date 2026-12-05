@@ -7,7 +7,10 @@
   <div class="card-head"><h2>{{default "—" .Data.Name}} {{if .Data.Version}}v{{.Data.Version}}{{end}}</h2><span class="badge badge-muted">{{.T "updates.channel"}}: {{.Data.Channel}}</span></div>
   <div class="card-body stack">
     {{if .Data.Body}}<pre class="code">{{.Data.Body}}</pre>{{else}}<div class="muted">{{.T "updates.no_notes"}}</div>{{end}}
-    {{if .Data.URL}}<a class="btn btn-ghost" href="{{.Data.URL}}" target="_blank" rel="noopener">{{.T "updates.release_page"}}</a>{{end}}
+    {{if or .Data.URL .Data.CommitURL}}<div class="actions">
+      {{if .Data.URL}}<a class="link" href="{{.Data.URL}}" target="_blank" rel="noopener">{{.T "updates.release_page"}}</a>{{end}}
+      {{if .Data.CommitURL}}<a class="link" href="{{.Data.CommitURL}}" target="_blank" rel="noopener">{{.T "updates.commit_page"}}</a>{{end}}
+    </div>{{end}}
   </div>
 </section>
 {{end}}

@@ -22,15 +22,15 @@
       </div>
       <div class="grid grid-2 compact">
         <label class="field"><span>{{.T "terminal.user"}}</span><input class="input" id="terminal-user" value="root" autocomplete="username"></label>
-        <label class="field"><span>{{.T "terminal.auth"}}</span>
-          <select class="select" id="terminal-auth">
-            <option value="password">{{.T "terminal.auth_password"}}</option>
-            <option value="key">{{.T "terminal.auth_key"}}</option>
-          </select>
-        </label>
+        <label class="field" data-auth-password><span>{{.T "terminal.password"}}</span><input class="input" type="password" id="terminal-password" autocomplete="current-password"></label>
       </div>
-      <label class="field" data-auth-password><span>{{.T "terminal.password"}}</span><input class="input" type="password" id="terminal-password" autocomplete="current-password"></label>
       <label class="field" data-auth-key hidden><span>{{.T "terminal.private_key"}}</span><textarea class="input mono" id="terminal-key" rows="6" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea></label>
+      <label class="field"><span>{{.T "terminal.auth"}}</span>
+        <select class="select" id="terminal-auth">
+          <option value="password">{{.T "terminal.auth_password"}}</option>
+          <option value="key">{{.T "terminal.auth_key"}}</option>
+        </select>
+      </label>
       <label class="switch-row"><input type="checkbox" id="terminal-save"><span><b>{{.T "terminal.save_browser"}}</b></span></label>
       <div class="actions"><button class="btn btn-primary" type="button" id="terminal-connect">{{.T "terminal.connect"}}</button></div>
       <p class="hint">{{.T "terminal.note"}}</p>
