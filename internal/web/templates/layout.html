@@ -56,10 +56,14 @@
         <a class="icon-btn" href="/theme/{{if eq .Theme "dark"}}light{{else}}dark{{end}}?next={{urlquery .Path}}" aria-label="theme">{{if eq .Theme "dark"}}{{template "i-sun"}}{{else}}{{template "i-moon"}}{{end}}</a>
       </div>
     </header>
-    {{if .Demo}}<div class="banner banner-info">{{template "i-info"}} {{.T "app.demo"}}</div>{{end}}
-    {{if .Warning}}<div class="banner banner-warn">{{template "i-alert"}} {{.Warning}}</div>{{end}}
-    {{if .Flash}}<div class="flash flash-ok">{{template "i-check"}} {{.Flash}}</div>{{end}}
-    {{if .Error}}<div class="flash flash-err">{{template "i-alert"}} {{.Error}}</div>{{end}}
+    {{if or .Demo .Warning .Flash .Error}}
+    <div class="notices">
+      {{if .Demo}}<div class="banner banner-info">{{template "i-info"}} {{.T "app.demo"}}</div>{{end}}
+      {{if .Warning}}<div class="banner banner-warn">{{template "i-alert"}} {{.Warning}}</div>{{end}}
+      {{if .Flash}}<div class="flash flash-ok">{{template "i-check"}} {{.Flash}}</div>{{end}}
+      {{if .Error}}<div class="flash flash-err">{{template "i-alert"}} {{.Error}}</div>{{end}}
+    </div>
+    {{end}}
     <main class="content">{{template "content" .}}</main>
     <footer class="foot">{{.PanelTitle}} · v{{.Version}}</footer>
   </div>
