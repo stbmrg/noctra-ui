@@ -35,7 +35,7 @@ Open **Diagnostics** and verify:
 3. **NTP** — **synchronised**; mieru keys depend on time (±4 minutes). `no data` means
    `timedatectl`/timesyncd is unavailable.
 4. **TCP congestion control** — `cubic` or `bbr`. BBR is enabled in **Settings → Network and
-   acceleration**; the old dashboard warning was removed.
+   acceleration**; the old BBR dashboard warning was removed.
 5. **Ports** — configured mieru ports are listening (`ss -tlnp`, `ss -ulpn`).
 6. **Connections** — active sessions appear when clients connect.
 7. **Metrics** — `CurrEstablished > 0`, `FailedDirectDecrypt = 0`.
