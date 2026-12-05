@@ -5,6 +5,7 @@
 [![Go 1.24+](https://img.shields.io/badge/Go-1.24%2B-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
 [![Linux amd64/arm64](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-2ea043?style=flat-square&logo=linux&logoColor=white)](https://github.com/stbmrg/noctra-ui/releases)
 [![Release build](https://github.com/stbmrg/noctra-ui/actions/workflows/release.yml/badge.svg)](https://github.com/stbmrg/noctra-ui/actions/workflows/release.yml)
+[![Discussions](https://img.shields.io/badge/Discussions-open-6f5cff?style=flat-square&logo=github)](https://github.com/stbmrg/noctra-ui/discussions)
 
 🇷🇺 **Русский** · [🇺🇸 English](README.en.md)
 
@@ -161,6 +162,12 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/un
 на сессию и rate-limit входа. Пароли клиентов должны быть восстановимы для генерации ссылок,
 поэтому хранятся зашифрованными AES-256-GCM ключом `/etc/noctra-ui/secret.key` (0600).
 Поставьте панель за HTTPS, ограничьте её порт по IP/VPN и делайте бэкап `/etc/noctra-ui` вместе с ключом.
+
+## Обсуждения
+
+Вопросы по установке, настройке и предложения новых функций — в
+[GitHub Discussions](https://github.com/stbmrg/noctra-ui/discussions). Баги и воспроизводимые
+ошибки лучше оформлять через [Issues](https://github.com/stbmrg/noctra-ui/issues).
 
 ## Статус
 

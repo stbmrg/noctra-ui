@@ -5,6 +5,7 @@
 [![Go 1.24+](https://img.shields.io/badge/Go-1.24%2B-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
 [![Linux amd64/arm64](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-2ea043?style=flat-square&logo=linux&logoColor=white)](https://github.com/stbmrg/noctra-ui/releases)
 [![Release build](https://github.com/stbmrg/noctra-ui/actions/workflows/release.yml/badge.svg)](https://github.com/stbmrg/noctra-ui/actions/workflows/release.yml)
+[![Discussions](https://img.shields.io/badge/Discussions-open-6f5cff?style=flat-square&logo=github)](https://github.com/stbmrg/noctra-ui/discussions)
 
 [🇷🇺 Русский](README.md) · 🇺🇸 **English**
 
@@ -161,6 +162,12 @@ The administrator password is hashed with bcrypt. Sessions are HttpOnly/SameSite
 per-session CSRF tokens and a login rate limit. Client passwords must be recoverable to build links,
 so they are encrypted with AES-256-GCM using `/etc/noctra-ui/secret.key` (0600). Put the panel
 behind HTTPS, restrict its port by IP/VPN, and back up `/etc/noctra-ui` together with the key.
+
+## Discussions
+
+For setup questions, configuration help and feature ideas, use
+[GitHub Discussions](https://github.com/stbmrg/noctra-ui/discussions). Reproducible bugs are best
+reported through [Issues](https://github.com/stbmrg/noctra-ui/issues).
 
 ## Status
 
