@@ -1,0 +1,49 @@
+# Updates and channels
+
+The panel can check for updates, display release notes and install updates on a schedule.
+
+## Channels
+
+In **Settings → Updates** choose:
+
+- **Stable** — GitHub Releases from the public `main` repository;
+- **Beta** — a rolling prerelease built from the `dev` branch.
+
+The beta build is rebuilt on every push to `dev` and published as a prerelease. It may be unstable; use
+the stable channel for production. The `stbmrg/noctra-ui-dev` repository must be public for the beta
+channel to work (otherwise the GitHub API returns `404`).
+
+After changing the channel, click **Check** on the dashboard. **What's new** shows the latest release
+or beta build notes.
+
+## Automatic updates
+
+- Separate schedules for the panel and mita: off, daily, weekly.
+- The run time is server local time.
+- A pre-update backup is created before panel auto-update. If the backup password is missing or the
+  copy fails, auto-update is skipped.
+- After installing the panel, `/healthz` is checked; on failure the previous binary is restored and the
+  service is restarted automatically.
+- mita is updated from the official package and the panel configuration is applied afterwards.
+
+## Manual update
+
+On the dashboard **Panel version** tile:
+
+1. **Check** — refresh the latest release information.
+2. **Update** — download the archive, verify SHA256 and install.
+3. **What's new** — open release notes.
+
+A pre-update copy is also created for manual updates when **Pre-update backup** is enabled; if it
+fails, the update continues with a warning.
+
+## Rollback
+
+If the health check fails after an automatic panel update, `/usr/local/bin/noctra-ui.bak` is restored
+automatically. For a manual rollback, restore that file and restart the service.
+
+## Limitations
+
+- GitHub API rate limits may temporarily prevent checks.
+- The beta channel depends on GitHub Actions in the dev repository.
+- mita auto-update has no automatic package rollback; use the package manager if needed.

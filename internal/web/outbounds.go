@@ -173,6 +173,7 @@ func (s *Server) handleOutboundsSave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		actor := actorName(adminFrom(r))
+		s.recordConfigVersion(actor, "outbounds_update", raw, string(out), "egress/proxies")
 		key := s.applyAfterChange(ctx, actor, r)
 		_ = s.st.Audit(actor, "outbounds_update", "", s.clientIP(r))
 		if key != "" {

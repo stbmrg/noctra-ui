@@ -155,6 +155,7 @@ func (s *Server) backgroundTick(ctx context.Context) {
 	s.checkMitaUpdates(ctx)
 	s.checkPanelUpdates(ctx, false)
 	s.runScheduledBackup(ctx)
+	s.runAutoUpdates(ctx)
 	s.applyRestoreMarker(ctx)
 }
 

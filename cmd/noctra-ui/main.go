@@ -37,6 +37,12 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "rollback-check" {
+		if err := rollbackCheck(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	cfg := config.Load()
 	if err := run(cfg); err != nil {
 		log.Fatalf("noctra-ui: %v", err)
@@ -139,6 +145,11 @@ func seed(st *store.Store, cfg *config.Config) error {
 		"default_multiplexing": "MULTIPLEXING_HIGH",
 		"default_handshake":    "HANDSHAKE_NO_WAIT",
 		"traffic_preset":       "light",
+		"panel_update_channel": "stable",
+		"auto_panel_update":    "off",
+		"auto_mita_update":     "off",
+		"auto_update_time":     "04:00",
+		"monitoring_enabled":   "off",
 	}
 	for k, v := range defaults {
 		if _, ok, err := st.GetSetting(k); err != nil {

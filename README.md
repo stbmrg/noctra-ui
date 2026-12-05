@@ -24,7 +24,8 @@
 - **Бэкапы**: ручные и автоматические (день/3 дня/неделя/месяц после 04:00), 3 копии, отдельный бэкап перед обновлением, скачивание/загрузка архива и восстановление на новом IP без переноса старых TLS-сертификатов.
 - **Управление из SSH**: команда `sudo noctra-ui` открывает меню со статусом, стартом/стопом/перезапуском, **актуальными** параметрами входа, сбросом пароля и полным удалением.
 - **Пользователи**: создание, редактирование, включение/отключение, удаление, генерация пароля,
-  скользящие квоты (дни + ГБ), срок действия, `allowPrivateIP`/`allowLoopbackIP`, заметки, токены подписок.
+  скользящие квоты (дни + ГБ), срок действия, `allowPrivateIP`/`allowLoopbackIP`, заметки, теги,
+  массовые операции, импорт/экспорт CSV/JSON, токены подписок.
   Если активных пользователей нет, главная и «Диагностика» показывают подсказку создать первого.
 - **Транспорты**: отдельные переключатели TCP и UDP со своими списками портов и защитой от выключения
   обоих транспортов и от включённого транспорта без портов.
@@ -32,7 +33,9 @@
 - **Конфигурации клиентов**: Hiddify/sing-box JSON, mihomo/Clash Meta YAML, официальные `mieru://`
   (protobuf) и `mierus://` (simple), `client.json`, QR-коды и персональные подписки.
 - **Настройки сервера**: порты и диапазоны, адрес прослушивания, MTU, DNS-политика и статические хосты,
-  `userHintIsMandatory`, интервал метрик, TCP idle timeout, traffic patterns.
+  `userHintIsMandatory`, интервал метрик, TCP idle timeout, traffic patterns; история конфигурации с diff и откатом.
+- **Мониторинг**: защищённые токеном Prometheus `/metrics` и JSON `/api/monitoring`, готовый шаблон Zabbix.
+- **Обновления**: stable/beta каналы, кнопка «Что нового», автообновление панели и mita с pre-update backup и автооткатом.
 - **Диагностика**: статус mieru/systemd, проверка статуса службы, NTP, BBR, прослушиваемые порты, метрики,
   журнал, аудит, reload/restart/stop/start и сообщения о результате проверки обновлений.
 - **Проверки сети**: ping до домена/IP, проверка TCP-порта (аналог telnet) и traceroute прямо из панели.
@@ -167,6 +170,10 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/un
 | [Установка](docs/ru/installation.md) | [Installation](docs/en/installation.md) |
 | [Удаление](docs/ru/uninstall.md) | [Uninstall](docs/en/uninstall.md) |
 | [Сервер и пользователи](docs/ru/configuration.md) | [Server and users](docs/en/configuration.md) |
+| [Массовые операции](docs/ru/users-bulk.md) | [Bulk operations](docs/en/users-bulk.md) |
+| [История конфигурации](docs/ru/config-history.md) | [Configuration history](docs/en/config-history.md) |
+| [Мониторинг](docs/ru/monitoring.md) | [Monitoring](docs/en/monitoring.md) |
+| [Обновления](docs/ru/updates.md) | [Updates](docs/en/updates.md) |
 | [Клиенты](docs/ru/clients.md) | [Clients](docs/en/clients.md) |
 | [Подписки](docs/ru/subscriptions.md) | [Subscriptions](docs/en/subscriptions.md) |
 | [Эксплуатация и безопасность](docs/ru/operations.md) | [Operations and security](docs/en/operations.md) |

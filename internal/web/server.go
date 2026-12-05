@@ -64,6 +64,8 @@ func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *S
 		"join":        strings.Join,
 		"pct":         percent,
 		"add":         func(a, b int) int { return a + b },
+		"sub":         func(a, b int) int { return a - b },
+		"splitTags":   splitTags,
 		"default":     defaultStr,
 		"u64":         func(v uint64) int64 { return int64(v) },
 		"div":         divide,
@@ -74,7 +76,7 @@ func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *S
 		"ntpText":     ntpText,
 	}
 	s.pages = buildTemplates(funcs, []string{
-		"login", "dashboard", "users", "user", "connections", "server", "outbounds", "terminal", "diagnostics", "settings", "backups", "sub",
+		"login", "dashboard", "users", "user", "connections", "server", "outbounds", "terminal", "diagnostics", "settings", "backups", "config_history", "config_version", "whatsnew", "sub",
 	})
 	s.startBackground()
 	return s
@@ -180,6 +182,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /sub/{token}", s.handleSubscriptionPage)
 	mux.HandleFunc("GET /sub/{token}/{format}", s.handleSubscription)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
+	mux.HandleFunc("GET /metrics", s.handleMetrics)
+	mux.HandleFunc("GET /api/monitoring", s.handleMonitoringJSON)
 	mux.HandleFunc("GET /lang/{code}", s.handleLang)
 	mux.HandleFunc("GET /theme/{name}", s.handleTheme)
 
@@ -187,6 +191,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /{$}", s.auth(http.HandlerFunc(s.handleDashboard)))
 	mux.Handle("GET /users", s.auth(http.HandlerFunc(s.handleUsers)))
 	mux.Handle("POST /users", s.auth(http.HandlerFunc(s.handleUserCreate)))
+	mux.Handle("POST /users/bulk", s.auth(http.HandlerFunc(s.handleUsersBulk)))
+	mux.Handle("POST /users/export", s.auth(http.HandlerFunc(s.handleUsersExport)))
+	mux.Handle("POST /users/import", s.auth(http.HandlerFunc(s.handleUsersImport)))
 	mux.Handle("GET /users/{id}", s.auth(http.HandlerFunc(s.handleUserPage)))
 	mux.Handle("POST /users/{id}", s.auth(http.HandlerFunc(s.handleUserUpdate)))
 	mux.Handle("POST /users/{id}/delete", s.auth(http.HandlerFunc(s.handleUserDelete)))
@@ -196,6 +203,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /connections", s.auth(http.HandlerFunc(s.handleConnections)))
 	mux.Handle("GET /server", s.auth(http.HandlerFunc(s.handleServerPage)))
 	mux.Handle("POST /server", s.auth(http.HandlerFunc(s.handleServerSave)))
+	mux.Handle("GET /server/history", s.auth(http.HandlerFunc(s.handleConfigHistory)))
+	mux.Handle("GET /server/history/{id}", s.auth(http.HandlerFunc(s.handleConfigVersionPage)))
+	mux.Handle("POST /server/history/{id}/rollback", s.auth(http.HandlerFunc(s.handleConfigRollback)))
 	mux.Handle("GET /outbounds", s.auth(http.HandlerFunc(s.handleOutbounds)))
 	mux.Handle("POST /outbounds", s.auth(http.HandlerFunc(s.handleOutboundsSave)))
 	mux.Handle("GET /terminal", s.auth(http.HandlerFunc(s.handleTerminal)))
@@ -205,9 +215,13 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /diagnostics/install", s.auth(http.HandlerFunc(s.handleInstall)))
 	mux.Handle("POST /updates/check", s.auth(http.HandlerFunc(s.handlePanelCheck)))
 	mux.Handle("POST /updates/install", s.auth(http.HandlerFunc(s.handlePanelInstall)))
+	mux.Handle("GET /updates/whats-new", s.auth(http.HandlerFunc(s.handleWhatsNew)))
 	mux.Handle("GET /settings", s.auth(http.HandlerFunc(s.handleSettings)))
 	mux.Handle("POST /settings", s.auth(http.HandlerFunc(s.handleSettingsSave)))
+	mux.Handle("POST /settings/updates", s.auth(http.HandlerFunc(s.handleUpdateSettings)))
 	mux.Handle("POST /settings/password", s.auth(http.HandlerFunc(s.handlePasswordChange)))
+	mux.Handle("POST /settings/monitoring", s.auth(http.HandlerFunc(s.handleMonitoringSettings)))
+	mux.Handle("POST /settings/monitoring/token", s.auth(http.HandlerFunc(s.handleMonitoringToken)))
 	mux.Handle("GET /backups", s.auth(http.HandlerFunc(s.handleBackups)))
 	mux.Handle("POST /backups/create", s.auth(http.HandlerFunc(s.handleBackupCreate)))
 	mux.Handle("POST /backups/delete", s.auth(http.HandlerFunc(s.handleBackupDelete)))

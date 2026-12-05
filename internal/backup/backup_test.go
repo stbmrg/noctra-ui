@@ -54,6 +54,9 @@ func TestCreateAndRestore(t *testing.T) {
 	if err := st.AddTraffic([]store.TrafficPoint{{Username: "alice", TS: time.Now().Unix(), Down: 10, Up: 20}}); err != nil {
 		t.Fatal(err)
 	}
+	if err := st.AddConfigVersion("admin", "server_update", `{"a":1}`, `{"a":2}`, "test"); err != nil {
+		t.Fatal(err)
+	}
 	m := NewManager(root, dataDir, "test")
 	file, err := m.Create(st, nil, "correct horse battery staple", TypeManual)
 	if err != nil {
@@ -101,6 +104,9 @@ func TestCreateAndRestore(t *testing.T) {
 	}
 	if traffic, _ := restored.TrafficSeries(0); len(traffic) != 0 {
 		t.Fatalf("traffic data leaked into backup: %+v", traffic)
+	}
+	if versions, _ := restored.ListConfigVersions(10); len(versions) != 1 {
+		t.Fatalf("configuration history was not backed up: %+v", versions)
 	}
 	if _, err := os.Stat(filepath.Join(restoreDir, "secret.key")); err != nil {
 		t.Fatalf("secret key not restored: %v", err)

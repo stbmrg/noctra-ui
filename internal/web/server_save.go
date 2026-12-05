@@ -144,12 +144,14 @@ func (s *Server) handleServerSave(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
 		return
 	}
+	previous, _ := s.st.GetServerConfig()
 	if err := s.st.SetServerConfig(string(raw)); err != nil {
 		http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
 		return
 	}
 	_ = s.st.SetSetting("traffic_preset", r.FormValue("preset"))
 	actor := actorName(adminFrom(r))
+	s.recordConfigVersion(actor, "server_update", previous, string(raw), summarizePorts(cfg.PortBindings))
 	key := s.applyAfterChange(ctx, actor, r)
 	_ = s.st.Audit(actor, "server_config_update", summarizePorts(cfg.PortBindings), s.clientIP(r))
 	if key != "" {

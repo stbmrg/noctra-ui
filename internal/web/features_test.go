@@ -1,0 +1,76 @@
+package web
+
+import (
+	"net/http"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/stbmrg/noctra-ui/internal/config"
+	"github.com/stbmrg/noctra-ui/internal/store"
+)
+
+func newFeatureServer(t *testing.T) *Server {
+	t.Helper()
+	st, err := store.Open(filepath.Join(t.TempDir(), "panel.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	if err := st.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	return &Server{st: st, cfg: &config.Config{Version: "0.4.0"}}
+}
+
+func TestAutoUpdateDue(t *testing.T) {
+	now := time.Date(2026, 12, 6, 5, 0, 0, 0, time.Local)
+	if autoUpdateDue("off", "", now) {
+		t.Fatal("off schedule must not run")
+	}
+	if !autoUpdateDue("daily", "", now) {
+		t.Fatal("first daily run must be due")
+	}
+	if autoUpdateDue("daily", now.UTC().Format(time.RFC3339), now) {
+		t.Fatal("daily run must not repeat on the same day")
+	}
+	if !autoUpdateDue("weekly", now.Add(-8*24*time.Hour).UTC().Format(time.RFC3339), now) {
+		t.Fatal("weekly run must be due after 7 days")
+	}
+}
+
+func TestStableUpdateAfterBeta(t *testing.T) {
+	s := newFeatureServer(t)
+	s.cfg.Version = "0.4.0-beta.123"
+	if !s.stableUpdateAvailable("0.4.0") {
+		t.Fatal("stable 0.4.0 must replace a 0.4.0 beta build")
+	}
+	if s.stableUpdateAvailable("0.3.7") {
+		t.Fatal("older stable release must not replace a beta build")
+	}
+}
+
+func TestConfigDiff(t *testing.T) {
+	diff := buildConfigDiff("a\nb", "a\nc")
+	if len(diff) != 3 || diff[0].Kind != "same" || diff[1].Kind != "del" || diff[2].Kind != "add" {
+		t.Fatalf("unexpected diff: %+v", diff)
+	}
+}
+
+func TestMonitoringAuthorization(t *testing.T) {
+	s := newFeatureServer(t)
+	if err := s.st.SetSetting("monitoring_enabled", "on"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.st.SetSetting("monitoring_token", "secret-token"); err != nil {
+		t.Fatal(err)
+	}
+	req, _ := http.NewRequest("GET", "/metrics", nil)
+	if s.monitoringAuthorized(req) {
+		t.Fatal("request without token must be rejected")
+	}
+	req.Header.Set("Authorization", "Bearer secret-token")
+	if !s.monitoringAuthorized(req) {
+		t.Fatal("valid token must be accepted")
+	}
+}

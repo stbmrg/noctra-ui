@@ -44,8 +44,9 @@ the problem.
 |---|---|
 | `settings` | language, theme, public host, base URL, client defaults and backup settings |
 | `admins` | username, bcrypt hash, must-change flag |
-| `users` | username, AES-GCM password, flags, quotas, expiry, subscription token |
+| `users` | username, AES-GCM password, tags, flags, quotas, expiry, subscription token |
 | `server_config` | mita JSON configuration (single row) |
+| `config_versions` | mita configuration history and diff |
 | `traffic` | 30-day traffic snapshots per user |
 | `sessions` | token hash, CSRF token, IP/UA, expiry |
 | `audit` | actions of the administrator and system |
@@ -59,11 +60,17 @@ the problem.
 | POST | `/logout` | session |
 | GET | `/` | admin |
 | GET/POST | `/users`, `/users/{id}`, `/users/{id}/{action}` | admin |
+| POST | `/users/bulk`, `/users/import`, `/users/export` | admin |
 | GET/POST | `/server` | admin |
+| GET | `/server/history`, `/server/history/{id}` | admin |
+| POST | `/server/history/{id}/rollback` | admin |
 | GET/POST | `/outbounds` | admin |
 | GET | `/terminal`, `/terminal/ws` | admin + Origin/WebSocket |
 | GET/POST | `/diagnostics`, `/diagnostics/action`, `/diagnostics/install` | admin |
 | GET/POST | `/settings`, `/settings/password` | admin |
+| POST | `/settings/monitoring`, `/settings/monitoring/token`, `/settings/updates` | admin |
+| GET | `/updates/whats-new` | admin |
+| GET | `/metrics`, `/api/monitoring` | monitoring token |
 | GET/POST | `/backups`, `/backups/create`, `/backups/delete`, `/backups/settings`, `/backups/password`, `/backups/restore` | admin |
 | GET | `/backups/download/{kind}/{name}` | admin |
 | GET | `/lang/{ru,en}`, `/theme/{dark,light}` | session/public switcher |

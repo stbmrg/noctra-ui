@@ -24,7 +24,8 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 - **Backups**: manual and scheduled (daily/3 days/weekly/monthly after 04:00), 3 copies, a separate pre-update backup, archive download/upload and restore to a new IP without carrying old TLS certificates.
 - **SSH management**: `sudo noctra-ui` opens a menu with service status, start/stop/restart, **current** access credentials, password reset and a full uninstall.
 - **Users**: create, edit, enable/disable, delete, password generation, rolling quotas (days + GB),
-  expiry date, `allowPrivateIP`/`allowLoopbackIP`, notes, subscription tokens.
+  expiry date, `allowPrivateIP`/`allowLoopbackIP`, notes, tags, bulk operations, CSV/JSON import/export,
+  subscription tokens.
   When there are no active users, the dashboard and Diagnostics show a prompt to create the first one.
 - **Transports**: explicit TCP and UDP switches with independent port lists and a guard that
   prevents disabling both transports or leaving an enabled transport without ports.
@@ -32,7 +33,10 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 - **Client configs**: Hiddify/sing-box JSON, mihomo/Clash Meta YAML, official `mieru://` (protobuf),
   `mierus://` (simple), `client.json`, QR codes and per-user subscriptions.
 - **Server settings**: ports and ranges, listen address, MTU, DNS policy and static hosts,
-  `userHintIsMandatory`, metrics interval, TCP idle timeout, traffic patterns.
+  `userHintIsMandatory`, metrics interval, TCP idle timeout, traffic patterns; configuration history
+  with diff and rollback.
+- **Monitoring**: token-protected Prometheus `/metrics` and JSON `/api/monitoring`, plus a ready Zabbix template.
+- **Updates**: stable/beta channels, What's new, panel and mita auto-update with pre-update backup and auto-rollback.
 - **Diagnostics**: mieru/systemd status, service-status check, NTP, BBR, listening ports, metrics, journal,
   audit log, reload/restart/stop/start and update result messages.
 - **Network checks**: ping a domain/IP, TCP port check (telnet-like) and traceroute from the panel.
@@ -166,6 +170,10 @@ domains inside a mieru profile.
 | [Installation](docs/en/installation.md) | [Установка](docs/ru/installation.md) |
 | [Uninstall](docs/en/uninstall.md) | [Удаление](docs/ru/uninstall.md) |
 | [Server and users](docs/en/configuration.md) | [Сервер и пользователи](docs/ru/configuration.md) |
+| [Bulk operations](docs/en/users-bulk.md) | [Массовые операции](docs/ru/users-bulk.md) |
+| [Configuration history](docs/en/config-history.md) | [История конфигурации](docs/ru/config-history.md) |
+| [Monitoring](docs/en/monitoring.md) | [Мониторинг](docs/ru/monitoring.md) |
+| [Updates](docs/en/updates.md) | [Обновления](docs/ru/updates.md) |
 | [Clients](docs/en/clients.md) | [Клиенты](docs/ru/clients.md) |
 | [Subscriptions](docs/en/subscriptions.md) | [Подписки](docs/ru/subscriptions.md) |
 | [Operations and security](docs/en/operations.md) | [Эксплуатация и безопасность](docs/ru/operations.md) |

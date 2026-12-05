@@ -120,6 +120,10 @@
         <span>{{.T "users.note"}}</span>
         <input class="input" name="note" value="{{$v.User.Note}}" maxlength="200">
       </label>
+      <label class="field">
+        <span>{{.T "users.tags"}}</span>
+        <input class="input" name="tags" value="{{$v.User.Tags}}" maxlength="200" placeholder="{{.T "users.tags_ph"}}">
+      </label>
       <div class="grid grid-2 compact">
         <label class="field"><span>{{.T "users.quota_gb"}}</span>
           <input class="input" type="number" min="0" name="quota_gb" value="{{div $v.User.QuotaMB 1024}}">

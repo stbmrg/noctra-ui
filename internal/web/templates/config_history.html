@@ -1,0 +1,22 @@
+{{define "content"}}
+<div class="page-head">
+  <div class="page-title"><h2>{{.T "history.title"}}</h2></div>
+  <a class="btn btn-ghost" href="/server">{{.T "history.back_server"}}</a>
+</div>
+<section class="card">
+  {{if .Data.Versions}}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>{{.T "common.created"}}</th><th>{{.T "history.actor"}}</th><th>{{.T "history.action"}}</th><th>{{.T "common.note"}}</th><th class="right">{{.T "common.actions"}}</th></tr></thead>
+      <tbody>{{range .Data.Versions}}<tr>
+        <td class="muted">{{shortTime .TS}}</td>
+        <td>{{.Actor}}</td>
+        <td><span class="badge badge-muted">{{.Action}}</span></td>
+        <td class="muted">{{.Summary}}</td>
+        <td class="right actions"><a class="btn btn-ghost btn-sm" href="/server/history/{{.ID}}">{{$.T "history.view"}}</a></td>
+      </tr>{{end}}</tbody>
+    </table>
+  </div>
+  {{else}}<div class="card-body"><div class="muted">{{.T "history.empty"}}</div></div>{{end}}
+</section>
+{{end}}

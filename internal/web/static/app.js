@@ -45,6 +45,16 @@
       if (!window.confirm(form.dataset.confirm)) e.preventDefault();
     });
   });
+  $$("button[data-confirm]").forEach((button) => {
+    button.addEventListener("click", (e) => {
+      if (!window.confirm(button.dataset.confirm)) e.preventDefault();
+    });
+  });
+  $$("[data-select-all]").forEach((box) => {
+    box.addEventListener("change", () => {
+      $$("[data-select-item]").forEach((item) => { item.checked = box.checked; });
+    });
+  });
 
   // clipboard
   async function copyText(text) {

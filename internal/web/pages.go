@@ -21,6 +21,9 @@ type dashboardData struct {
 	PanelUpdateAvailable bool
 	PanelChecked         bool
 	PanelCanUpdate       bool
+	PanelChannel         string
+	PanelName            string
+	PanelHasNotes        bool
 }
 
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
@@ -33,7 +36,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		views = views[:5]
 	}
 	audit, _ := s.st.RecentAudit(8)
-	latestPanel, panelUpdate, panelChecked := s.panelUpdateInfo()
+	latestPanel, panelUpdate, panelChecked, panelChannel, panelBody, panelName := s.panelUpdateDetails()
 	s.render(w, r, "dashboard", pageData{
 		Title: T(lang, "dash.title"), Active: "dashboard",
 		Data: &dashboardData{
@@ -45,13 +48,22 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 			PanelUpdateAvailable: panelUpdate,
 			PanelChecked:         panelChecked != "",
 			PanelCanUpdate:       s.panelUpdateSupported(),
+			PanelChannel:         panelChannel,
+			PanelName:            panelName,
+			PanelHasNotes:        strings.TrimSpace(panelBody) != "",
 		},
 	})
 }
 
 type usersPageData struct {
-	Users []*userView
-	Query string
+	Users    []*userView
+	Query    string
+	Tag      string
+	AllTags  []string
+	Page     int
+	Pages    int
+	Total    int
+	PageSize int
 }
 
 func (s *Server) handleUsers(w http.ResponseWriter, r *http.Request) {
@@ -64,19 +76,67 @@ func (s *Server) handleUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
-	if q != "" {
-		filtered := make([]*userView, 0, len(views))
-		for _, v := range views {
-			if strings.Contains(strings.ToLower(v.User.Username), q) || strings.Contains(strings.ToLower(v.User.Note), q) {
-				filtered = append(filtered, v)
+	tag := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("tag")))
+	tagSet := make(map[string]bool)
+	filtered := make([]*userView, 0, len(views))
+	for _, v := range views {
+		tags := splitTags(v.User.Tags)
+		for _, t := range tags {
+			tagSet[strings.ToLower(t)] = true
+		}
+		if q != "" && !strings.Contains(strings.ToLower(v.User.Username), q) &&
+			!strings.Contains(strings.ToLower(v.User.Note), q) &&
+			!strings.Contains(strings.ToLower(v.User.Tags), q) {
+			continue
+		}
+		if tag != "" {
+			found := false
+			for _, t := range tags {
+				if strings.EqualFold(t, tag) {
+					found = true
+					break
+				}
+			}
+			if !found {
+				continue
 			}
 		}
-		views = filtered
+		filtered = append(filtered, v)
 	}
-	sort.Slice(views, func(i, j int) bool { return views[i].User.Username < views[j].User.Username })
+	sort.Slice(filtered, func(i, j int) bool { return filtered[i].User.Username < filtered[j].User.Username })
+	total := len(filtered)
+	pageSize := 50
+	pages := (total + pageSize - 1) / pageSize
+	if pages < 1 {
+		pages = 1
+	}
+	page := parseIntDefault(r.URL.Query().Get("page"), 1)
+	if page < 1 {
+		page = 1
+	}
+	if page > pages {
+		page = pages
+	}
+	start := (page - 1) * pageSize
+	if start > len(filtered) {
+		start = len(filtered)
+	}
+	end := start + pageSize
+	if end > len(filtered) {
+		end = len(filtered)
+	}
+	filtered = filtered[start:end]
+	allTags := make([]string, 0, len(tagSet))
+	for t := range tagSet {
+		allTags = append(allTags, t)
+	}
+	sort.Strings(allTags)
 	s.render(w, r, "users", pageData{
 		Title: T(lang, "users.title"), Active: "users",
-		Data: &usersPageData{Users: views, Query: r.URL.Query().Get("q")},
+		Data: &usersPageData{
+			Users: filtered, Query: r.URL.Query().Get("q"), Tag: tag, AllTags: allTags,
+			Page: page, Pages: pages, Total: total, PageSize: pageSize,
+		},
 	})
 }
 

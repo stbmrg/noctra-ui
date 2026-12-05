@@ -1,0 +1,48 @@
+name: beta
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Run tests
+        run: |
+          go vet ./...
+          go test ./...
+      - name: Build rolling beta archives
+        run: |
+          base="$(sed -n 's/^var Version = "\(.*\)"/\1/p' internal/config/config.go)"
+          version="${base}-beta.${GITHUB_SHA::7}"
+          make dist VERSION="$version"
+      - name: Publish rolling beta prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: beta
+          name: Noctra UI Beta
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          body: |
+            **Rolling beta build from the dev branch**
+
+            - Branch: `dev`
+            - Commit: `${{ github.sha }}`
+            - Built: `${{ github.event.head_commit.timestamp || github.run_started_at }}`
+
+            This is an untested beta build. Use the stable channel for production.
+          files: |
+            dist/v*/*.tar.gz
+            dist/v*/*.tar.gz.sha256
+            install.sh
+            uninstall.sh

@@ -77,10 +77,14 @@ go test ./...
 | [Installation](installation.md) | one-command install, flags, TLS, firewall, update |
 | [Uninstall](uninstall.md) | one-command removal, data and mita cleanup, verification |
 | [Server and users](configuration.md) | transports, ports, MTU, DNS, traffic pattern, SOCKS5 outbounds, users, quotas |
+| [Bulk operations](users-bulk.md) | tags, CSV/JSON import/export, bulk changes |
+| [Configuration history](config-history.md) | snapshots, diff and rollback of mita settings |
+| [Monitoring](monitoring.md) | Prometheus, Zabbix, `/metrics` and token |
 | [Clients](clients.md) | Hiddify, Karing/Clash, official mieru, links and import steps, QR |
 | [Subscriptions](subscriptions.md) | endpoints, formats, headers, tokens, expiry |
 | [Operations and security](operations.md) | systemd, logs, diagnostics, network checks, terminal, PWA, hardening |
 | [Backups](backups.md) | manual and scheduled copies, password, restore, moving to a new server |
+| [Updates](updates.md) | stable/beta, release notes, auto-update and rollback |
 | [Architecture](architecture.md) | components, config sync, database schema, HTTP routes |
 | [Russia: blocking reality](russia.md) | TCP freezing, IP blocks, practical recommendations |
 | [Troubleshooting and FAQ](troubleshooting.md) | symptoms, commands, checks, frequently asked questions |
