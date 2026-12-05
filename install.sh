@@ -5,7 +5,7 @@ set -euo pipefail
 
 REPO="${NOCTRA_REPO:-stbmrg/noctra-ui}"
 REF="${NOCTRA_REF:-refs/heads/main}"
-PANEL_VERSION="${NOCTRA_VERSION:-0.3.0}"
+PANEL_VERSION="${NOCTRA_VERSION:-0.3.1}"
 BIN_NAME="noctra-ui"
 PREFIX="/usr/local/bin"
 ETC_DIR="/etc/noctra-ui"
@@ -190,11 +190,19 @@ if [[ -n "$BINARY" ]]; then
 else
   PANEL_VERSION="${PANEL_VERSION#v}"
   PKG="${BIN_NAME}-linux-${ARCH}.tar.gz"
-  BASE="https://raw.githubusercontent.com/${REPO}/${REF}/dist/v${PANEL_VERSION}"
-  log "Downloading ${BASE}/${PKG}"
-  if ! curl -fsSL --retry 3 --connect-timeout 15 "$BASE/$PKG" -o "$TMP_DIR/$PKG"; then
-    die "cannot download ${BASE}/${PKG}
-Check that version ${PANEL_VERSION} exists; use --version/--ref, or install a local binary with --binary."
+  ASSET_BASE="https://github.com/${REPO}/releases/download/v${PANEL_VERSION}"
+  LEGACY_BASE="https://raw.githubusercontent.com/${REPO}/${REF}/dist/v${PANEL_VERSION}"
+  log "Downloading release asset ${ASSET_BASE}/${PKG}"
+  if ! curl -fsSL --retry 3 --connect-timeout 15 "$ASSET_BASE/$PKG" -o "$TMP_DIR/$PKG"; then
+    # Keep old installations working for forks that still keep dist/ in git.
+    warn "release asset not found; trying the legacy dist path"
+    if ! curl -fsSL --retry 2 --connect-timeout 15 "$LEGACY_BASE/$PKG" -o "$TMP_DIR/$PKG"; then
+      die "cannot download ${ASSET_BASE}/${PKG}
+Check that release v${PANEL_VERSION} has linux-${ARCH} assets; use --version/--ref, or install a local binary with --binary."
+    fi
+    BASE="$LEGACY_BASE"
+  else
+    BASE="$ASSET_BASE"
   fi
   if curl -fsSL --retry 2 "$BASE/$PKG.sha256" -o "$TMP_DIR/$PKG.sha256" 2>/dev/null; then
     if command -v sha256sum >/dev/null 2>&1; then
