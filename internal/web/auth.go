@@ -107,7 +107,16 @@ func (s *Server) handlePasswordChange(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
 		return
 	}
+	enc, err := cryptox.Encrypt(s.key, next)
+	if err != nil {
+		http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
+		return
+	}
 	if err := s.st.UpdateAdminPassword(admin.ID, string(hash), false); err != nil {
+		http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
+		return
+	}
+	if err := s.st.SetSetting(store.AdminPasswordEncKey, enc); err != nil {
 		http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
 		return
 	}

@@ -18,6 +18,11 @@ type Store struct {
 
 const timeLayout = time.RFC3339
 
+// AdminPasswordEncKey stores a reversibly encrypted copy of the current admin
+// password for the local management menu. The value is encrypted with the
+// panel's /etc/noctra-ui/secret.key; it is never returned by the web UI.
+const AdminPasswordEncKey = "admin_password_enc"
+
 func Open(path string) (*Store, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, err

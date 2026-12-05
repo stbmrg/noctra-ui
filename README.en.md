@@ -18,9 +18,10 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 
 ## Features
 
-- **One-command installation** on Ubuntu 24.04+, Debian 12+, RHEL/Rocky 9+ (amd64/arm64): asks for the panel port and creates an HTTPS certificate (self-signed or Let’s Encrypt).
+- **One-command installation** on Ubuntu 24.04+, Debian 12+, RHEL/Rocky 9+ (amd64/arm64): asks for the language and panel port, and offers a trusted short-lived Let’s Encrypt IP certificate (auto-renewed by `acme.sh`), Let’s Encrypt for a domain, or self-signed.
 - **Automatic mieru (mita) install** during panel setup; one-click update and a weekly update check in the UI.
 - **Panel self-update**: a “Panel version” tile on the dashboard with GitHub release checks and one-click install with SHA256 verification.
+- **SSH management**: `sudo noctra-ui` opens a menu with service status, start/stop/restart, **current** access credentials, password reset and a full uninstall.
 - **Users**: create, edit, enable/disable, delete, password generation, rolling quotas (days + GB),
   expiry date, `allowPrivateIP`/`allowLoopbackIP`, notes, subscription tokens.
   When there are no active users, the dashboard and Diagnostics show a prompt to create the first one.
@@ -37,8 +38,7 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 - **Outbounds**: a separate page for SOCKS5 proxies and Direct/Block rules.
 - **Web SSH terminal**: connect from the panel to another server; credentials stay in an encrypted browser vault.
 - **PWA**: install the panel as an app from Chrome/Edge/Safari (requires HTTPS).
-- **Security**: bcrypt admin password, sessions with CSRF, login rate limit, AES-256-GCM encryption
-  of client passwords at rest, CSP, audit trail.
+- **Security**: bcrypt admin password, an AES-256-GCM encrypted copy for the management menu, sessions with CSRF, login rate limit, client-password encryption, CSP, audit trail.
 - **RU/EN** interface with a localized date picker, dark/light theme, online status, sticky save bar, BBR toggle, responsive layout, no CDN or external assets.
 
 ## Source code and build
@@ -94,14 +94,19 @@ bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/
 
 The installer downloads a release archive from this repository's Release Assets, verifies its SHA256,
 installs `/usr/local/bin/noctra-ui`, creates `/etc/noctra-ui` (0700), writes a systemd unit,
-starts the panel and prints the generated administrator credentials. The official `mita` package is installed automatically; the panel checks for mieru updates once a week, and the **Panel version** tile on the dashboard checks for panel updates.
+starts the panel and prints the generated administrator credentials. It first asks for the language
+(Russian/English) and offers a trusted short-lived Let’s Encrypt IP certificate, a domain certificate,
+or self-signed. The official `mita` package is installed automatically; the panel checks for mieru
+updates once a week, and the **Panel version** tile on the dashboard checks for panel updates.
 
 | Option | Description |
 |---|---|
 | `--port N` | panel port (default `2096`, prompted interactively) |
 | `--listen ADDR` | listen address (default `0.0.0.0`) |
 | `--domain DOMAIN`, `--email EMAIL` | Let’s Encrypt certificate for a domain |
+| `--ip-cert` | trusted short-lived Let’s Encrypt certificate for the public IP |
 | `--self-signed`, `--letsencrypt`, `--no-tls` | certificate mode (prompted by default) |
+| `--lang ru\|en` | installer language, skipping the interactive question |
 | `--tls-cert PATH`, `--tls-key PATH` | serve the panel over HTTPS |
 | `--panel-url URL` | public base URL used in subscription links |
 | `--no-mita [--mita-version V]` | skip the automatic mieru server (`mita`) install |
@@ -112,13 +117,15 @@ starts the panel and prints the generated administrator credentials. The officia
 
 After installation:
 
-1. Open `http://SERVER_IP:2096` and sign in with the credentials printed by the installer
+1. Open `https://SERVER_IP:2096` and sign in with the credentials printed by the installer
    (also stored in `/etc/noctra-ui/initial_admin.txt`).
 2. Change the password when prompted.
 3. Create the first user — mieru starts automatically.
 4. Open the panel and mieru ports in your firewall/security group (`2096/tcp`, `42242/tcp`,
    `20200-20210/udp` by default).
 5. Create users and import the Hiddify link or subscription URL.
+6. Manage the panel with `sudo noctra-ui`; **Access details** shows the URL, login and initial
+   password if it has not been changed yet.
 
 Full instructions: [Installation](docs/en/installation.md) ·
 [Configuration](docs/en/configuration.md) · [Clients](docs/en/clients.md).

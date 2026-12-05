@@ -5,7 +5,7 @@ set -euo pipefail
 
 REPO="${NOCTRA_REPO:-stbmrg/noctra-ui}"
 REF="${NOCTRA_REF:-refs/heads/main}"
-PANEL_VERSION="${NOCTRA_VERSION:-0.3.4}"
+PANEL_VERSION="${NOCTRA_VERSION:-0.3.5}"
 BIN_NAME="noctra-ui"
 PREFIX="/usr/local/bin"
 ETC_DIR="/etc/noctra-ui"
@@ -14,7 +14,10 @@ PORT="${NOCTRA_PORT:-2096}"
 LISTEN="0.0.0.0"
 TLS_CERT=""
 TLS_KEY=""
-TLS_MODE="ask" # ask | self | le | none | manual
+TLS_MODE="ask" # ask | self | le | ip | none | manual
+INSTALL_LANG="${NOCTRA_LANG:-}"
+ACME_HOME="${NOCTRA_ACME_HOME:-/root/.acme.sh}"
+ACME_EMAIL="${NOCTRA_EMAIL:-}"
 PANEL_DOMAIN="${NOCTRA_DOMAIN:-}"
 LETSENCRYPT_EMAIL="${NOCTRA_EMAIL:-}"
 PANEL_URL=""
@@ -26,6 +29,8 @@ YES="no"
 WITH_MITA="yes"
 MITA_VERSION=""
 PORT_SET="no"
+PUBLIC_IP="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
+[[ -z "$PUBLIC_IP" ]] && PUBLIC_IP="$(hostname -f 2>/dev/null || true)"
 
 usage() {
   cat <<EOF
@@ -42,6 +47,9 @@ Options:
   --email EMAIL       Let's Encrypt account email (optional)
   --self-signed       generate a self-signed certificate (no prompt)
   --letsencrypt       obtain Let's Encrypt certificate for --domain (no prompt)
+  --ip-cert           obtain a short-lived Let's Encrypt certificate for the public IP
+                      (alias: --letsencrypt-ip)
+  --lang ru|en        installer language (otherwise asks on a TTY)
   --no-tls            serve the panel over HTTP
   --tls-cert PATH     use an existing TLS certificate (PEM)
   --tls-key PATH      use an existing TLS private key (PEM)
@@ -68,14 +76,46 @@ log()  { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mWARN:\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31mERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 
+say() {
+  if [[ "$INSTALL_LANG" == "ru" ]]; then printf '%s' "$2"; else printf '%s' "$1"; fi
+}
+logt()  { log "$(say "$1" "$2")"; }
+warnt() { warn "$(say "$1" "$2")"; }
+diet()  { die "$(say "$1" "$2")"; }
+
+choose_language() {
+  if [[ -n "$INSTALL_LANG" ]]; then
+    case "$INSTALL_LANG" in
+      ru|ru_RU|ru-RU|russian|русский) INSTALL_LANG="ru" ;;
+      *) INSTALL_LANG="en" ;;
+    esac
+    return 0
+  fi
+  if [[ "$YES" == "yes" || "$DRY_RUN" == "yes" || ! -r /dev/tty ]]; then
+    INSTALL_LANG="${LANG:-en}"
+    INSTALL_LANG="${INSTALL_LANG%%_*}"
+    [[ "$INSTALL_LANG" == "ru" ]] || INSTALL_LANG="en"
+    return 0
+  fi
+  printf 'Выберите язык установки / Choose installation language:\n  1) Русский\n  2) English\nВыбор / Choice [1]: ' >/dev/tty
+  local answer=""
+  read -r answer < /dev/tty || answer=""
+  case "${answer:-1}" in
+    2|en|EN|English|english) INSTALL_LANG="en" ;;
+    *) INSTALL_LANG="ru" ;;
+  esac
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --port) PORT="${2:?}"; PORT_SET="yes"; shift 2 ;;
     --listen) LISTEN="${2:?}"; shift 2 ;;
     --domain) PANEL_DOMAIN="${2:?}"; shift 2 ;;
-    --email) LETSENCRYPT_EMAIL="${2:?}"; shift 2 ;;
+    --email) LETSENCRYPT_EMAIL="${2:?}"; ACME_EMAIL="${2:?}"; shift 2 ;;
     --self-signed) TLS_MODE="self"; shift ;;
     --letsencrypt) TLS_MODE="le"; shift ;;
+    --ip-cert|--letsencrypt-ip) TLS_MODE="ip"; shift ;;
+    --lang) INSTALL_LANG="${2:?}"; shift 2 ;;
     --no-tls) TLS_MODE="none"; shift ;;
     --tls-cert) TLS_CERT="${2:?}"; TLS_MODE="manual"; shift 2 ;;
     --tls-key) TLS_KEY="${2:?}"; TLS_MODE="manual"; shift 2 ;;
@@ -96,6 +136,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+choose_language
+
 if [[ "${EUID}" -ne 0 && "$DRY_RUN" != "yes" ]]; then
   die "run as root:
   curl -fsSL https://raw.githubusercontent.com/${REPO}/${REF}/install.sh | sudo bash
@@ -111,23 +153,23 @@ command -v tar  >/dev/null 2>&1 || die "tar is required"
 . /etc/os-release
 OS_ID="${ID:-}"
 OS_VER="${VERSION_ID:-0}"
-log "Detected ${PRETTY_NAME:-$OS_ID $OS_VER}"
+logt "Detected ${PRETTY_NAME:-$OS_ID $OS_VER}" "Обнаружено: ${PRETTY_NAME:-$OS_ID $OS_VER}"
 case "$OS_ID" in
   ubuntu)
     if [[ "$(printf '%s\n' "24.04" "$OS_VER" | sort -V | head -n1)" != "24.04" && "$FORCE" != "yes" ]]; then
-      die "Ubuntu 24.04+ is required (detected $OS_VER). Use --force to override."
+      diet "Ubuntu 24.04+ is required (detected $OS_VER). Use --force to override." "Требуется Ubuntu 24.04+ (обнаружено $OS_VER). Используйте --force для обхода."
     fi ;;
   debian)
     if [[ "$(printf '%s\n' "12" "${OS_VER%%.*}" | sort -V | head -n1)" != "12" && "$FORCE" != "yes" ]]; then
-      die "Debian 12+ is required (detected $OS_VER). Use --force to override."
+      diet "Debian 12+ is required (detected $OS_VER). Use --force to override." "Требуется Debian 12+ (обнаружено $OS_VER). Используйте --force для обхода."
     fi ;;
   rhel|centos|rocky|almalinux|fedora)
     if [[ "${OS_VER%%.*}" -lt 9 && "$FORCE" != "yes" ]]; then
-      die "RHEL-compatible 9+ is required (detected $OS_VER). Use --force to override."
+      diet "RHEL-compatible 9+ is required (detected $OS_VER). Use --force to override." "Требуется RHEL-совместимая система 9+ (обнаружено $OS_VER). Используйте --force для обхода."
     fi ;;
   *)
     if [[ "$FORCE" != "yes" ]]; then
-      die "unsupported distribution '$OS_ID'. Use --force to continue anyway."
+      diet "unsupported distribution '$OS_ID'. Use --force to continue anyway." "неподдерживаемый дистрибутив '$OS_ID'. Используйте --force, чтобы продолжить."
     fi ;;
 esac
 
@@ -135,48 +177,60 @@ esac
 case "$(uname -m)" in
   x86_64|amd64) ARCH="amd64" ;;
   aarch64|arm64) ARCH="arm64" ;;
-  *) die "unsupported architecture: $(uname -m)" ;;
+  *) diet "unsupported architecture: $(uname -m)" "неподдерживаемая архитектура: $(uname -m)" ;;
 esac
-log "Architecture: $ARCH"
+logt "Architecture: $ARCH" "Архитектура: $ARCH"
 
 # ---------- interactive setup ----------
 if [[ "$YES" != "yes" && "$DRY_RUN" != "yes" && -r /dev/tty ]]; then
   if [[ "$PORT_SET" != "yes" ]]; then
-    printf 'Panel port [%s]: ' "$PORT" >/dev/tty
+    printf '%s' "$(say 'Panel port' 'Порт панели') [${PORT}]: " >/dev/tty
     read -r _answer < /dev/tty || _answer=""
     [[ -n "${_answer:-}" ]] && PORT="$_answer"
   fi
   if [[ "$TLS_MODE" == "ask" ]]; then
-    printf '\nHTTPS certificate:\n  1) self-signed (recommended for an IP, like 3x-ui)\n  2) Let'\''s Encrypt (needs a domain and free port 80)\n  3) HTTP only (not recommended)\nChoose [1]: ' >/dev/tty
+    if [[ "$INSTALL_LANG" == "ru" ]]; then
+      printf '\nСертификат HTTPS:\n  1) Let\x27s Encrypt для IP — короткоживущий, автопродление (нужен порт 80)\n  2) Let\x27s Encrypt для домена\n  3) самоподписанный (браузер покажет предупреждение)\n  4) только HTTP (не рекомендуется)\nВыбор [1]: ' >/dev/tty
+    else
+      printf '\nHTTPS certificate:\n  1) Let\x27s Encrypt for IP — short-lived, auto-renewing (needs port 80)\n  2) Let\x27s Encrypt for a domain\n  3) self-signed (browser warning)\n  4) HTTP only (not recommended)\nChoose [1]: ' >/dev/tty
+    fi
     read -r _tls_choice < /dev/tty || _tls_choice=""
     case "${_tls_choice:-1}" in
       2) TLS_MODE="le" ;;
-      3) TLS_MODE="none" ;;
-      *) TLS_MODE="self" ;;
+      3) TLS_MODE="self" ;;
+      4) TLS_MODE="none" ;;
+      *) TLS_MODE="ip" ;;
     esac
   fi
   if [[ "$TLS_MODE" == "le" && -z "$PANEL_DOMAIN" ]]; then
-    printf 'Domain for Let'\''s Encrypt: ' >/dev/tty
+    printf '%s' "$(say "Domain for Let's Encrypt: " "Домен для Let's Encrypt: ")" >/dev/tty
     read -r PANEL_DOMAIN < /dev/tty || PANEL_DOMAIN=""
     if [[ -z "$PANEL_DOMAIN" ]]; then
-      warn "empty domain; falling back to a self-signed certificate"
+      warnt "empty domain; falling back to a self-signed certificate" "пустой домен; использую самоподписанный сертификат"
       TLS_MODE="self"
     fi
   fi
-  if [[ "$TLS_MODE" == "le" && -z "$LETSENCRYPT_EMAIL" ]]; then
-    printf 'Email for Let'\''s Encrypt (optional): ' >/dev/tty
+  if [[ ( "$TLS_MODE" == "le" || "$TLS_MODE" == "ip" ) && -z "$LETSENCRYPT_EMAIL" ]]; then
+    printf '%s' "$(say "Email for Let's Encrypt (optional): " "Email для Let's Encrypt (необязательно): ")" >/dev/tty
     read -r LETSENCRYPT_EMAIL < /dev/tty || LETSENCRYPT_EMAIL=""
+    ACME_EMAIL="$LETSENCRYPT_EMAIL"
   fi
 fi
 if [[ "$TLS_MODE" == "ask" ]]; then
   if [[ -n "$PANEL_DOMAIN" ]]; then
     TLS_MODE="le"
+  elif [[ -n "$PUBLIC_IP" ]]; then
+    TLS_MODE="ip"
   else
     TLS_MODE="self"
   fi
 fi
+if [[ "$TLS_MODE" == "ip" && -z "$PUBLIC_IP" ]]; then
+  warnt "cannot detect a public IP; using a self-signed certificate" "не удалось определить публичный IP; использую самоподписанный сертификат"
+  TLS_MODE="self"
+fi
 if ! [[ "$PORT" =~ ^[0-9]+$ ]] || (( PORT < 1 || PORT > 65535 )); then
-  die "invalid panel port: $PORT"
+  diet "invalid panel port: $PORT" "неверный порт панели: $PORT"
 fi
 
 TMP_DIR="$(mktemp -d)"
@@ -192,10 +246,10 @@ else
   PKG="${BIN_NAME}-linux-${ARCH}.tar.gz"
   ASSET_BASE="https://github.com/${REPO}/releases/download/v${PANEL_VERSION}"
   LEGACY_BASE="https://raw.githubusercontent.com/${REPO}/${REF}/dist/v${PANEL_VERSION}"
-  log "Downloading release asset ${ASSET_BASE}/${PKG}"
+  logt "Downloading release asset ${ASSET_BASE}/${PKG}" "Скачиваю релизный архив ${ASSET_BASE}/${PKG}"
   if ! curl -fsSL --retry 3 --connect-timeout 15 "$ASSET_BASE/$PKG" -o "$TMP_DIR/$PKG"; then
     # Keep old installations working for forks that still keep dist/ in git.
-    warn "release asset not found; trying the legacy dist path"
+    warnt "release asset not found; trying the legacy dist path" "релизный архив не найден; пробую legacy dist"
     if ! curl -fsSL --retry 2 --connect-timeout 15 "$LEGACY_BASE/$PKG" -o "$TMP_DIR/$PKG"; then
       die "cannot download ${ASSET_BASE}/${PKG}
 Check that release v${PANEL_VERSION} has linux-${ARCH} assets; use --version/--ref, or install a local binary with --binary."
@@ -208,10 +262,10 @@ Check that release v${PANEL_VERSION} has linux-${ARCH} assets; use --version/--r
     if command -v sha256sum >/dev/null 2>&1; then
       (cd "$TMP_DIR" && sha256sum -c "$PKG.sha256") || die "SHA256 checksum mismatch"
     else
-      warn "sha256sum is unavailable; checksum verification skipped"
+      warnt "sha256sum is unavailable; checksum verification skipped" "sha256sum недоступен; проверка контрольной суммы пропущена"
     fi
   else
-    warn "checksum file is not published; verification skipped"
+    warnt "checksum file is not published; verification skipped" "файл контрольной суммы не опубликован; проверка пропущена"
   fi
   tar -xzf "$TMP_DIR/$PKG" -C "$TMP_DIR"
   SRC="$TMP_DIR/${BIN_NAME}"
@@ -219,7 +273,7 @@ fi
 [[ -f "$SRC" ]] || die "downloaded package does not contain ${BIN_NAME}"
 
 if [[ "$DRY_RUN" == "yes" ]]; then
-  log "Dry run: archive downloaded and verified successfully"
+  logt "Dry run: archive downloaded and verified successfully" "Dry run: архив скачан и проверен"
   printf '  binary:  %s\n  target:  %s\n  data:    %s\n  service: %s (%s:%s)\n  tls:     %s\n' \
     "$SRC" "${PREFIX}/${BIN_NAME}" "$ETC_DIR" "$SERVICE" "$LISTEN" "$PORT" "$TLS_MODE"
   if [[ "$WITH_MITA" == "yes" ]]; then
@@ -229,7 +283,7 @@ if [[ "$DRY_RUN" == "yes" ]]; then
 fi
 
 install -m 0755 "$SRC" "${PREFIX}/${BIN_NAME}"
-log "Installed ${PREFIX}/${BIN_NAME}"
+logt "Installed ${PREFIX}/${BIN_NAME}" "Установлен ${PREFIX}/${BIN_NAME}"
 install -d -m 0700 "$ETC_DIR"
 
 # ---------- optional mita ----------
@@ -237,7 +291,7 @@ install_mita() {
   local ver url pkg kind
   ver="${MITA_VERSION#v}"
   if [[ -z "$ver" ]]; then
-    log "Resolving the latest mita version…"
+    logt "Resolving the latest mita version…" "Определяю последнюю версию mita…"
     ver="$(curl -fsSL --retry 3 https://api.github.com/repos/enfein/mieru/releases/latest \
       | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n1)"
     [[ -n "$ver" ]] || die "cannot detect the latest mita version; pass --mita-version"
@@ -258,7 +312,7 @@ install_mita() {
     die "neither dpkg nor rpm is available"
   fi
   url="https://github.com/enfein/mieru/releases/download/v${ver}/${pkg}"
-  log "Installing mita ${ver} (${pkg})"
+  logt "Installing mita ${ver} (${pkg})" "Устанавливаю mita ${ver} (${pkg})"
   curl -fsSL --retry 3 "$url" -o "$TMP_DIR/$pkg" || die "cannot download $url"
   if [[ "$kind" == "deb" ]]; then
     dpkg -i "$TMP_DIR/$pkg"
@@ -267,7 +321,7 @@ install_mita() {
   fi
   systemctl daemon-reload
   systemctl enable --now mita
-  log "mita is installed and running"
+  logt "mita is installed and running" "mita установлен и запущен"
 }
 
 if [[ "$WITH_MITA" == "yes" ]]; then
@@ -276,14 +330,16 @@ fi
 
 # ---------- TLS ----------
 TLS_DIR="${ETC_DIR}/tls"
-PUBLIC_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
-[[ -z "$PUBLIC_IP" ]] && PUBLIC_IP="$(hostname -f 2>/dev/null || hostname)"
 PANEL_HOST="${PANEL_DOMAIN:-$PUBLIC_IP}"
+if [[ "$TLS_MODE" == "ip" ]]; then
+  PANEL_HOST="$PUBLIC_IP"
+  PANEL_DOMAIN=""
+fi
 
 install_certbot() {
   command -v certbot >/dev/null 2>&1 && return 0
   if command -v apt-get >/dev/null 2>&1; then
-    log "Installing certbot"
+    logt "Installing certbot" "Устанавливаю certbot"
     DEBIAN_FRONTEND=noninteractive apt-get update -qq
     DEBIAN_FRONTEND=noninteractive apt-get install -yqq certbot
   elif command -v dnf >/dev/null 2>&1; then
@@ -294,8 +350,53 @@ install_certbot() {
   fi
 }
 
+install_acme() {
+  local acme="$ACME_HOME/acme.sh"
+  if [[ -x "$acme" ]]; then
+    return 0
+  fi
+  logt "Installing acme.sh" "Устанавливаю acme.sh"
+  if ! curl -fsSL --retry 3 --connect-timeout 15 https://get.acme.sh -o "$TMP_DIR/acme-install.sh"; then
+    return 1
+  fi
+  local email="${ACME_EMAIL:-${LETSENCRYPT_EMAIL:-admin@noctra-ui.dev}}"
+  if ! sh "$TMP_DIR/acme-install.sh" "email=$email" >/tmp/noctra-acme-install.log 2>&1; then
+    return 1
+  fi
+  [[ -x "$acme" ]]
+}
+
+acme_issue_ip() {
+  local ip="$1" acme="$ACME_HOME/acme.sh" email="${ACME_EMAIL:-${LETSENCRYPT_EMAIL:-admin@noctra-ui.dev}}"
+  [[ -n "$ip" && -x "$acme" ]] || return 1
+  mkdir -p "$TLS_DIR"
+  logt "Requesting a short-lived Let's Encrypt certificate for ${ip}" \
+    "Запрашиваю короткоживущий сертификат Let's Encrypt для ${ip}"
+  "$acme" --set-default-ca --server letsencrypt >/dev/null 2>&1 || true
+  "$acme" --register-account -m "$email" --server letsencrypt >/tmp/noctra-acme-account.log 2>&1 || true
+  if ! "$acme" --issue -d "$ip" --keylength ec-256 --standalone --listen-v4 \
+      --server letsencrypt --certificate-profile shortlived --days 6 \
+      --httpport 80 --force >/tmp/noctra-acme-issue.log 2>&1; then
+    warnt "ACME issuance failed; see /tmp/noctra-acme-issue.log" \
+      "выпуск ACME не удался; смотрите /tmp/noctra-acme-issue.log"
+    return 1
+  fi
+  if ! "$acme" --install-cert -d "$ip" --ecc \
+      --key-file "${TLS_DIR}/panel.key" \
+      --fullchain-file "${TLS_DIR}/panel.crt" \
+      --reloadcmd "systemctl try-restart noctra-ui >/dev/null 2>&1 || true" \
+      >/tmp/noctra-acme-install.log 2>&1; then
+    return 1
+  fi
+  chmod 600 "${TLS_DIR}/panel.key"
+  chmod 644 "${TLS_DIR}/panel.crt"
+  logt "Trusted IP certificate installed; automatic renewal is enabled" \
+    "Доверенный IP-сертификат установлен; автопродление включено"
+  return 0
+}
+
 self_signed_cert() {
-  command -v openssl >/dev/null 2>&1 || die "openssl is required for a self-signed certificate"
+  command -v openssl >/dev/null 2>&1 || diet "openssl is required for a self-signed certificate" "для самоподписанного сертификата нужен openssl"
   mkdir -p "$TLS_DIR"
   local cn="$PANEL_HOST" san
   if [[ "$cn" =~ ^[0-9.]+$ ]]; then
@@ -306,7 +407,7 @@ self_signed_cert() {
   if [[ -n "$PUBLIC_IP" && "$PUBLIC_IP" != "$cn" ]]; then
     san="${san},IP:${PUBLIC_IP}"
   fi
-  log "Generating self-signed certificate for ${cn}"
+  logt "Generating self-signed certificate for ${cn}" "Создаю самоподписанный сертификат для ${cn}"
   openssl req -x509 -nodes -newkey rsa:2048 -sha256 -days 3650 \
     -keyout "${TLS_DIR}/panel.key" -out "${TLS_DIR}/panel.crt" \
     -subj "/CN=${cn}" -addext "subjectAltName=${san}" >/dev/null 2>&1
@@ -322,15 +423,35 @@ prepare_tls() {
       [[ -f "$TLS_CERT" && -f "$TLS_KEY" ]] || die "TLS certificate/key not found"
       return 0 ;;
     self) self_signed_cert; return 0 ;;
+    ip)
+      if [[ -z "$PUBLIC_IP" ]]; then
+        warnt "no public IP for an IP certificate; using self-signed" "нет публичного IP для сертификата; использую самоподписанный"
+        self_signed_cert
+        return 0
+      fi
+      if ! install_acme; then
+        warnt "acme.sh is unavailable; using self-signed" "acme.sh недоступен; использую самоподписанный сертификат"
+        self_signed_cert
+        return 0
+      fi
+      if acme_issue_ip "$PUBLIC_IP"; then
+        TLS_CERT="${TLS_DIR}/panel.crt"
+        TLS_KEY="${TLS_DIR}/panel.key"
+      else
+        warnt "IP certificate failed; using self-signed. See /tmp/noctra-acme-issue.log" \
+          "не удалось выпустить IP-сертификат; использую самоподписанный. Смотрите /tmp/noctra-acme-issue.log"
+        self_signed_cert
+      fi
+      return 0 ;;
     le)
       [[ -n "$PANEL_DOMAIN" ]] || { warn "no domain for Let's Encrypt; using self-signed"; self_signed_cert; return 0; }
       [[ "$PANEL_DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || { warn "invalid domain; using self-signed"; self_signed_cert; return 0; }
       if ! install_certbot; then
-        warn "certbot is unavailable; using self-signed"
+        warnt "certbot is unavailable; using self-signed" "certbot недоступен; использую самоподписанный сертификат"
         self_signed_cert
         return 0
       fi
-      log "Requesting Let's Encrypt certificate for ${PANEL_DOMAIN}"
+      logt "Requesting Let's Encrypt certificate for ${PANEL_DOMAIN}" "Запрашиваю сертификат Let's Encrypt для ${PANEL_DOMAIN}"
       local email_args=()
       if [[ -n "$LETSENCRYPT_EMAIL" ]]; then
         email_args=(--email "$LETSENCRYPT_EMAIL")
@@ -355,7 +476,7 @@ systemctl restart noctra-ui
 HOOK
         chmod 755 /etc/letsencrypt/renewal-hooks/deploy/noctra-ui.sh
       else
-        warn "Let's Encrypt failed; see /tmp/noctra-certbot.log. Falling back to self-signed"
+        warnt "Let's Encrypt failed; see /tmp/noctra-certbot.log. Falling back to self-signed" "Let's Encrypt не удался; смотрите /tmp/noctra-certbot.log. Использую самоподписанный"
         self_signed_cert
       fi
       return 0 ;;
@@ -399,7 +520,7 @@ systemctl daemon-reload
 systemctl enable noctra-ui >/dev/null
 
 if [[ "$START" == "yes" ]]; then
-  log "Starting Noctra UI on ${LISTEN}:${PORT}"
+  logt "Starting Noctra UI on ${LISTEN}:${PORT}" "Запускаю Noctra UI на ${LISTEN}:${PORT}"
   systemctl restart noctra-ui
   SCHEME="http"
   [[ -n "$TLS_CERT" ]] && SCHEME="https"
@@ -410,12 +531,29 @@ if [[ "$START" == "yes" ]]; then
   done
   if [[ "$OK" != "yes" ]]; then
     journalctl -u noctra-ui -n 40 --no-pager || true
-    die "service did not answer /healthz. Check: journalctl -u noctra-ui -e"
+    diet "service did not answer /healthz. Check: journalctl -u noctra-ui -e" "служба не ответила на /healthz. Проверьте: journalctl -u noctra-ui -e"
   fi
 fi
 
 # ---------- summary ----------
-cat <<EOF
+if [[ "$INSTALL_LANG" == "ru" ]]; then
+  cat <<EOF
+
+$(printf '\033[1;32mNoctra UI установлен\033[0m')
+
+  URL:      ${SCHEME}://${PANEL_HOST}:${PORT}
+  Данные:   ${ETC_DIR}
+  Служба:   systemctl status noctra-ui
+  Логи:     journalctl -u noctra-ui -f
+  Меню:     sudo noctra-ui
+EOF
+  if [[ "$SCHEME" == "https" && "$TLS_MODE" == "self" ]]; then
+    echo "  TLS:      самоподписанный сертификат (браузер покажет предупреждение)"
+  elif [[ "$TLS_MODE" == "ip" ]]; then
+    echo "  TLS:      Let's Encrypt для IP, автопродление (нужен порт 80 для renewal)"
+  fi
+else
+  cat <<EOF
 
 $(printf '\033[1;32mNoctra UI installed\033[0m')
 
@@ -423,25 +561,58 @@ $(printf '\033[1;32mNoctra UI installed\033[0m')
   Data:     ${ETC_DIR}
   Service:  systemctl status noctra-ui
   Logs:     journalctl -u noctra-ui -f
+  Menu:     sudo noctra-ui
 EOF
-if [[ "$SCHEME" == "https" && "$TLS_MODE" == "self" ]]; then
-  echo "  TLS:      self-signed certificate (the browser will show a warning)"
+  if [[ "$SCHEME" == "https" && "$TLS_MODE" == "self" ]]; then
+    echo "  TLS:      self-signed certificate (the browser will show a warning)"
+  elif [[ "$TLS_MODE" == "ip" ]]; then
+    echo "  TLS:      Let's Encrypt IP certificate, auto-renewing (port 80 is required for renewal)"
+  fi
 fi
 echo
 
 if [[ -f "${ETC_DIR}/initial_admin.txt" ]]; then
-  echo "First login credentials:"
+  if [[ "$INSTALL_LANG" == "ru" ]]; then
+    echo "Данные для первого входа:"
+  else
+    echo "First login credentials:"
+  fi
   sed 's/^/  /' "${ETC_DIR}/initial_admin.txt"
-  echo "  (the panel asks to change the password after the first login)"
+  if [[ "$INSTALL_LANG" == "ru" ]]; then
+    echo "  (панель попросит сменить пароль после первого входа)"
+  else
+    echo "  (the panel asks to change the password after the first login)"
+  fi
   echo
 fi
 
 if [[ "$START" != "yes" ]]; then
-  echo "Service was not started. Start it with: systemctl start noctra-ui"
+  if [[ "$INSTALL_LANG" == "ru" ]]; then
+    echo "Служба не запущена. Запустите: systemctl start noctra-ui"
+  else
+    echo "Service was not started. Start it with: systemctl start noctra-ui"
+  fi
   echo
 fi
 
-cat <<EOF
+if [[ "$INSTALL_LANG" == "ru" ]]; then
+  cat <<EOF
+Дальше:
+  1. Откройте панель и войдите.
+  2. Создайте первого пользователя. mieru (mita) уже установлен; прокси запустится автоматически.
+  3. Откройте порты панели и mieru в firewall/security group:
+       ufw allow ${PORT}/tcp
+       ufw allow 42242/tcp
+       ufw allow 20200:20210/udp
+  4. Импортируйте Hiddify-подписку или прямую ссылку.
+  5. Обновления mieru — в «Диагностика → Обновить mieru».
+  6. Управление панелью — команда sudo noctra-ui.
+
+Документация: https://github.com/${REPO}#documentation
+
+EOF
+else
+  cat <<EOF
 Next steps:
   1. Open the panel and sign in.
   2. Create the first user. mieru (mita) is already installed; the proxy starts automatically after the first user.
@@ -451,9 +622,11 @@ Next steps:
        ufw allow 20200:20210/udp
   4. Import the Hiddify subscription or direct link into your client.
   5. Future mieru updates are available from Diagnostics → Update mieru.
+  6. Manage the panel with: sudo noctra-ui
 
 Docs: https://github.com/${REPO}#documentation
 
 EOF
+fi
 
 

@@ -1,0 +1,368 @@
+// Package cli implements the interactive management menu shown when the
+// noctra-ui binary is started without server arguments on a terminal.
+package cli
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"golang.org/x/crypto/bcrypt"
+
+	"github.com/stbmrg/noctra-ui/internal/config"
+	"github.com/stbmrg/noctra-ui/internal/cryptox"
+	"github.com/stbmrg/noctra-ui/internal/store"
+)
+
+const (
+	serviceName = "noctra-ui"
+	unitPath    = "/etc/systemd/system/noctra-ui.service"
+	dataDir     = "/etc/noctra-ui"
+	binaryPath  = "/usr/local/bin/noctra-ui"
+)
+
+type accessInfo struct {
+	URL            string
+	Listen         string
+	DataDir        string
+	TLSCert        string
+	Unit           string
+	Version        string
+	AdminTxt       string
+	AdminLogin     string
+	AdminPassword  string
+	PasswordStored bool
+	PasswordError  string
+}
+
+func IsInteractive() bool {
+	fi, err := os.Stdin.Stat()
+	return err == nil && fi.Mode()&os.ModeCharDevice != 0
+}
+
+func Run() error {
+	if os.Geteuid() != 0 {
+		fmt.Println("Запустите меню от root / Run this menu as root: sudo noctra-ui")
+		return nil
+	}
+	if _, err := exec.LookPath("systemctl"); err != nil {
+		fmt.Println("systemctl not found: management menu is available on Linux with systemd")
+		return nil
+	}
+	reader := bufio.NewReader(os.Stdin)
+	for {
+		printMenu()
+		choice, err := readLine(reader, "> ")
+		if err != nil {
+			return nil
+		}
+		switch choice {
+		case "1":
+			printStatus()
+		case "2":
+			if confirm(reader, "Остановить Noctra UI? / Stop Noctra UI? [y/N]: ") {
+				runService("stop", "Служба остановлена / Service stopped")
+			}
+		case "3":
+			runService("restart", "Служба перезапущена / Service restarted")
+		case "4":
+			runService("start", "Служба запущена / Service started")
+		case "5":
+			printAccess()
+		case "6":
+			if fullUninstall(reader) {
+				return nil
+			}
+		case "7":
+			resetAdminPassword(reader)
+		case "0", "q", "Q":
+			return nil
+		default:
+			fmt.Println("Неверный выбор / Invalid choice")
+		}
+	}
+}
+
+func printMenu() {
+	fmt.Println()
+	fmt.Println("Noctra UI — управление / management")
+	fmt.Println("  1) Проверить статус службы / Service status")
+	fmt.Println("  2) Остановить / Stop")
+	fmt.Println("  3) Перезапустить / Restart")
+	fmt.Println("  4) Запустить / Start")
+	fmt.Println("  5) Параметры доступа / Access details")
+	fmt.Println("  6) Полное удаление / Full uninstall")
+	fmt.Println("  7) Сбросить пароль администратора / Reset admin password")
+	fmt.Println("  0) Выход / Exit")
+}
+
+func readLine(r *bufio.Reader, prompt string) (string, error) {
+	fmt.Print(prompt)
+	line, err := r.ReadString('\n')
+	if err != nil && len(line) == 0 {
+		return "", err
+	}
+	return strings.TrimSpace(line), nil
+}
+
+func confirm(r *bufio.Reader, prompt string) bool {
+	answer, err := readLine(r, prompt)
+	if err != nil {
+		return false
+	}
+	answer = strings.ToLower(answer)
+	return answer == "y" || answer == "yes" || answer == "д" || answer == "да"
+}
+
+func serviceActive() bool {
+	return exec.Command("systemctl", "is-active", "--quiet", serviceName).Run() == nil
+}
+
+func printStatus() {
+	fmt.Printf("Служба / service: %s\n", serviceName)
+	if serviceActive() {
+		fmt.Println("Состояние / state: active (running)")
+	} else {
+		fmt.Println("Состояние / state: inactive")
+	}
+	cmd := exec.Command("systemctl", "--no-pager", "--lines=8", "status", serviceName)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	_ = cmd.Run()
+}
+
+func runService(action, success string) {
+	cmd := exec.Command("systemctl", action, serviceName)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Run(); err != nil {
+		fmt.Printf("Ошибка / error: %v\n", err)
+		return
+	}
+	fmt.Println(success)
+	if action == "start" || action == "restart" {
+		printStatus()
+	}
+}
+
+func readUnit() string {
+	b, err := os.ReadFile(unitPath)
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
+
+func flagValue(fields []string, name string) string {
+	for i, field := range fields {
+		if field == name && i+1 < len(fields) {
+			return strings.Trim(fields[i+1], `"'`)
+		}
+		if strings.HasPrefix(field, name+"=") {
+			return strings.Trim(strings.TrimPrefix(field, name+"="), `"'`)
+		}
+	}
+	return ""
+}
+
+func loadStoredPassword(dataDir string) (login, password string, stored bool, err error) {
+	key, err := cryptox.LoadOrCreateKey(filepath.Join(dataDir, "secret.key"))
+	if err != nil {
+		return "", "", false, err
+	}
+	st, err := store.Open(filepath.Join(dataDir, "panel.db"))
+	if err != nil {
+		return "", "", false, err
+	}
+	defer st.Close()
+	admin, err := st.AdminByID(1)
+	if err != nil {
+		return "", "", false, err
+	}
+	if admin != nil {
+		login = admin.Username
+	}
+	enc, ok, err := st.GetSetting(store.AdminPasswordEncKey)
+	if err != nil || !ok || enc == "" {
+		return login, "", false, err
+	}
+	plain, err := cryptox.Decrypt(key, enc)
+	if err != nil {
+		return login, "", false, err
+	}
+	return login, plain, true, nil
+}
+
+func accessDetails() accessInfo {
+	info := accessInfo{
+		DataDir: dataDir,
+		Unit:    unitPath,
+		Version: config.Version,
+		TLSCert: "/etc/noctra-ui/tls/panel.crt",
+	}
+	unit := readUnit()
+	if unit == "" {
+		return info
+	}
+	for _, line := range strings.Split(unit, "\n") {
+		if !strings.HasPrefix(strings.TrimSpace(line), "ExecStart=") {
+			continue
+		}
+		fields := strings.Fields(strings.TrimPrefix(strings.TrimSpace(line), "ExecStart="))
+		info.Listen = flagValue(fields, "--addr")
+		info.URL = flagValue(fields, "--panel-url")
+		if v := flagValue(fields, "--data-dir"); v != "" {
+			info.DataDir = v
+		}
+		if v := flagValue(fields, "--tls-cert"); v != "" {
+			info.TLSCert = v
+		}
+		break
+	}
+	if info.URL == "" {
+		scheme := "http"
+		if _, err := os.Stat(info.TLSCert); err == nil {
+			scheme = "https"
+		}
+		host := "127.0.0.1"
+		if info.Listen != "" && !strings.HasPrefix(info.Listen, "0.0.0.0:") && !strings.HasPrefix(info.Listen, ":") {
+			host = info.Listen
+		}
+		if info.Listen != "" {
+			_, port, ok := strings.Cut(info.Listen, ":")
+			if ok {
+				host = host + ":" + port
+			}
+		}
+		info.URL = scheme + "://" + host
+	}
+	if b, err := os.ReadFile(info.DataDir + "/initial_admin.txt"); err == nil {
+		info.AdminTxt = string(b)
+	}
+	login, password, stored, err := loadStoredPassword(info.DataDir)
+	info.AdminLogin, info.AdminPassword, info.PasswordStored = login, password, stored
+	if err != nil {
+		info.PasswordError = err.Error()
+	}
+	return info
+}
+
+func printAccess() {
+	info := accessDetails()
+	fmt.Println()
+	fmt.Println("Параметры доступа / Access details")
+	fmt.Printf("  URL:      %s\n", info.URL)
+	fmt.Printf("  Listen:   %s\n", info.Listen)
+	fmt.Printf("  Data:     %s\n", info.DataDir)
+	fmt.Printf("  TLS:      %s\n", info.TLSCert)
+	fmt.Printf("  Version:  %s\n", info.Version)
+	if info.PasswordStored {
+		fmt.Println("  Credentials (current):")
+		if info.AdminLogin != "" {
+			fmt.Printf("    login: %s\n", info.AdminLogin)
+		}
+		fmt.Printf("    password: %s\n", info.AdminPassword)
+	} else if info.AdminTxt != "" {
+		fmt.Println("  Credentials from initial_admin.txt (may be stale):")
+		for _, line := range strings.Split(strings.TrimRight(info.AdminTxt, "\n"), "\n") {
+			fmt.Printf("    %s\n", line)
+		}
+		fmt.Println("  Актуальный пароль недоступен: он был изменён до включения хранения.")
+		fmt.Println("  Нажмите 7, чтобы сбросить его на новый. / Press 7 to reset it.")
+	} else {
+		fmt.Println("  Credentials: /etc/noctra-ui/initial_admin.txt not found")
+		fmt.Println("  Нажмите 7, чтобы задать новый пароль. / Press 7 to set a new password.")
+	}
+	if info.PasswordError != "" {
+		fmt.Printf("  Password storage error: %s\n", info.PasswordError)
+	}
+	if serviceActive() {
+		fmt.Println("  Service:  active")
+	} else {
+		fmt.Println("  Service:  inactive")
+	}
+}
+
+func resetAdminPassword(r *bufio.Reader) bool {
+	if !confirm(r, "Сбросить пароль администратора? / Reset the administrator password? [y/N]: ") {
+		return false
+	}
+	key, err := cryptox.LoadOrCreateKey(filepath.Join(dataDir, "secret.key"))
+	if err != nil {
+		fmt.Printf("Ошибка ключа / key error: %v\n", err)
+		return false
+	}
+	st, err := store.Open(filepath.Join(dataDir, "panel.db"))
+	if err != nil {
+		fmt.Printf("Ошибка базы / database error: %v\n", err)
+		return false
+	}
+	defer st.Close()
+	admin, err := st.AdminByID(1)
+	if err != nil || admin == nil {
+		fmt.Println("Администратор не найден / administrator not found")
+		return false
+	}
+	password := cryptox.RandomPassword(18)
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), 12)
+	if err != nil {
+		fmt.Printf("Ошибка хеша / hash error: %v\n", err)
+		return false
+	}
+	enc, err := cryptox.Encrypt(key, password)
+	if err != nil {
+		fmt.Printf("Ошибка шифрования / encryption error: %v\n", err)
+		return false
+	}
+	if err := st.UpdateAdminPassword(admin.ID, string(hash), false); err != nil {
+		fmt.Printf("Ошибка сохранения пароля / password update error: %v\n", err)
+		return false
+	}
+	if err := st.SetSetting(store.AdminPasswordEncKey, enc); err != nil {
+		fmt.Printf("Ошибка сохранения копии / password storage error: %v\n", err)
+		return false
+	}
+	_ = st.DeleteAdminSessions(admin.ID, "")
+	fmt.Println("Пароль администратора сброшен / administrator password reset:")
+	fmt.Printf("  login:    %s\n", admin.Username)
+	fmt.Printf("  password: %s\n", password)
+	return true
+}
+
+func fullUninstall(r *bufio.Reader) bool {
+	fmt.Println()
+	fmt.Println("ВНИМАНИЕ! / WARNING!")
+	fmt.Println("Будут удалены служба Noctra UI, бинарник и каталог /etc/noctra-ui.")
+	fmt.Println("Пользователи, настройки, TLS-сертификаты и история панели будут удалены.")
+	fmt.Println("Пакет mita/mieru и его конфигурация НЕ удаляются.")
+	fmt.Println("The Noctra UI service, binary and /etc/noctra-ui will be deleted.")
+	fmt.Println("mita/mieru and its configuration are NOT removed.")
+	answer, err := readLine(r, "Введите DELETE или УДАЛИТЬ для подтверждения / type DELETE to confirm: ")
+	if err != nil {
+		return false
+	}
+	if answer != "DELETE" && answer != "УДАЛИТЬ" && answer != "delete" && answer != "удалить" {
+		fmt.Println("Удаление отменено / Uninstall cancelled")
+		return false
+	}
+	fmt.Println("Останавливаю службу / stopping service…")
+	_ = exec.Command("systemctl", "stop", serviceName).Run()
+	_ = exec.Command("systemctl", "disable", serviceName).Run()
+	_ = os.Remove(unitPath)
+	_ = os.Remove("/etc/letsencrypt/renewal-hooks/deploy/noctra-ui.sh")
+	_ = exec.Command("systemctl", "daemon-reload").Run()
+	if err := os.RemoveAll(dataDir); err != nil {
+		fmt.Printf("Не удалось удалить %s: %v / failed to remove data: %v\n", dataDir, err, err)
+		return false
+	}
+	if err := os.Remove(binaryPath); err != nil && !os.IsNotExist(err) {
+		fmt.Printf("Не удалось удалить %s: %v / failed to remove binary: %v\n", binaryPath, err, err)
+		return false
+	}
+	fmt.Println("Noctra UI полностью удалён / Noctra UI removed.")
+	fmt.Println("mita/mieru не изменялся / untouched.")
+	return true
+}
