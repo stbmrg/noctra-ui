@@ -21,6 +21,7 @@
 - **Установка одной командой** на Ubuntu 24.04+, Debian 12+, RHEL/Rocky 9+ (amd64/arm64): спрашивает язык, порт панели и создаёт HTTPS-сертификат: доверенный короткоживущий Let’s Encrypt для IP (автопродление через `acme.sh`), Let’s Encrypt для домена или self-signed.
 - **Автоматическая установка mieru (mita)** вместе с панелью; обновление из UI и еженедельная проверка обновлений.
 - **Самообновление панели**: плитка «Версия панели» на главной, проверка последнего релиза на GitHub и установка в один клик с проверкой SHA256.
+- **Бэкапы**: ручные и автоматические (день/3 дня/неделя/месяц после 04:00), 3 копии, отдельный бэкап перед обновлением, скачивание/загрузка архива и восстановление на новом IP без переноса старых TLS-сертификатов.
 - **Управление из SSH**: команда `sudo noctra-ui` открывает меню со статусом, стартом/стопом/перезапуском, **актуальными** параметрами входа, сбросом пароля и полным удалением.
 - **Пользователи**: создание, редактирование, включение/отключение, удаление, генерация пароля,
   скользящие квоты (дни + ГБ), срок действия, `allowPrivateIP`/`allowLoopbackIP`, заметки, токены подписок.
@@ -169,6 +170,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/un
 | [Клиенты](docs/ru/clients.md) | [Clients](docs/en/clients.md) |
 | [Подписки](docs/ru/subscriptions.md) | [Subscriptions](docs/en/subscriptions.md) |
 | [Эксплуатация и безопасность](docs/ru/operations.md) | [Operations and security](docs/en/operations.md) |
+| [Резервные копии](docs/ru/backups.md) | [Backups](docs/en/backups.md) |
 | [Архитектура](docs/ru/architecture.md) | [Architecture](docs/en/architecture.md) |
 | [Россия: блокировки](docs/ru/russia.md) | [Russia: blocking reality](docs/en/russia.md) |
 | [Диагностика и FAQ](docs/ru/troubleshooting.md) | [Troubleshooting and FAQ](docs/en/troubleshooting.md) |

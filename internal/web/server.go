@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/stbmrg/noctra-ui/internal/backup"
 	"github.com/stbmrg/noctra-ui/internal/config"
 	"github.com/stbmrg/noctra-ui/internal/mita"
 	"github.com/stbmrg/noctra-ui/internal/store"
@@ -32,8 +33,10 @@ type Server struct {
 	key      []byte
 	pages    map[string]*template.Template
 	jobs     *jobManager
+	backups  *backup.Manager
 	updateMu sync.Mutex
 	updating bool
+	backupMu sync.Mutex
 }
 
 func defaultStr(def, v string) string {
@@ -52,6 +55,7 @@ func divide(a, b int) int {
 
 func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *Server {
 	s := &Server{cfg: cfg, st: st, mita: runner, key: key, jobs: newJobManager()}
+	s.backups = backup.NewManager(backup.DefaultRoot, cfg.DataDir, cfg.Version)
 	funcs := template.FuncMap{
 		"human":       mita.HumanBytes,
 		"shortTime":   shortTime,
@@ -70,7 +74,7 @@ func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *S
 		"ntpText":     ntpText,
 	}
 	s.pages = buildTemplates(funcs, []string{
-		"login", "dashboard", "users", "user", "connections", "server", "outbounds", "terminal", "diagnostics", "settings", "sub",
+		"login", "dashboard", "users", "user", "connections", "server", "outbounds", "terminal", "diagnostics", "settings", "backups", "sub",
 	})
 	s.startBackground()
 	return s
@@ -200,6 +204,13 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /settings", s.auth(http.HandlerFunc(s.handleSettings)))
 	mux.Handle("POST /settings", s.auth(http.HandlerFunc(s.handleSettingsSave)))
 	mux.Handle("POST /settings/password", s.auth(http.HandlerFunc(s.handlePasswordChange)))
+	mux.Handle("GET /backups", s.auth(http.HandlerFunc(s.handleBackups)))
+	mux.Handle("POST /backups/create", s.auth(http.HandlerFunc(s.handleBackupCreate)))
+	mux.Handle("POST /backups/delete", s.auth(http.HandlerFunc(s.handleBackupDelete)))
+	mux.Handle("POST /backups/settings", s.auth(http.HandlerFunc(s.handleBackupSettings)))
+	mux.Handle("POST /backups/password", s.auth(http.HandlerFunc(s.handleBackupPassword)))
+	mux.Handle("POST /backups/restore", s.auth(http.HandlerFunc(s.handleBackupRestore)))
+	mux.Handle("GET /backups/download/{kind}/{name}", s.auth(http.HandlerFunc(s.handleBackupDownload)))
 	mux.Handle("GET /api/overview", s.auth(http.HandlerFunc(s.handleAPIOverview)))
 	mux.Handle("GET /api/users/{id}/links", s.auth(http.HandlerFunc(s.handleAPILinks)))
 	mux.Handle("GET /api/jobs/{id}", s.auth(http.HandlerFunc(s.handleAPIJob)))

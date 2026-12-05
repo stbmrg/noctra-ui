@@ -46,6 +46,28 @@ func TestSettingsAndAdmin(t *testing.T) {
 	}
 }
 
+func TestSnapshot(t *testing.T) {
+	st := newTestStore(t)
+	if err := st.SetSetting("panel_lang", "ru"); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "snapshot.db")
+	if err := st.Snapshot(path); err != nil {
+		t.Fatalf("Snapshot: %v", err)
+	}
+	snapshot, err := Open(path)
+	if err != nil {
+		t.Fatalf("open snapshot: %v", err)
+	}
+	defer snapshot.Close()
+	if v, ok, err := snapshot.GetSetting("panel_lang"); err != nil || !ok || v != "ru" {
+		t.Fatalf("snapshot setting = %q, %v, %v", v, ok, err)
+	}
+	if err := snapshot.ClearRuntimeData(); err != nil {
+		t.Fatalf("ClearRuntimeData: %v", err)
+	}
+}
+
 func TestUserCRUD(t *testing.T) {
 	st := newTestStore(t)
 	u := &User{

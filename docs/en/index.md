@@ -79,7 +79,8 @@ go test ./...
 | [Server and users](configuration.md) | transports, ports, MTU, DNS, traffic pattern, SOCKS5 outbounds, users, quotas |
 | [Clients](clients.md) | Hiddify, Karing/Clash, official mieru, links and import steps, QR |
 | [Subscriptions](subscriptions.md) | endpoints, formats, headers, tokens, expiry |
-| [Operations and security](operations.md) | systemd, logs, diagnostics, network checks, terminal, PWA, backups, hardening |
+| [Operations and security](operations.md) | systemd, logs, diagnostics, network checks, terminal, PWA, hardening |
+| [Backups](backups.md) | manual and scheduled copies, password, restore, moving to a new server |
 | [Architecture](architecture.md) | components, config sync, database schema, HTTP routes |
 | [Russia: blocking reality](russia.md) | TCP freezing, IP blocks, practical recommendations |
 | [Troubleshooting and FAQ](troubleshooting.md) | symptoms, commands, checks, frequently asked questions |

@@ -41,6 +41,31 @@ func Open(path string) (*Store, error) {
 
 func (s *Store) Close() error { return s.db.Close() }
 
+func (s *Store) Snapshot(path string) error {
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	_, err := s.db.Exec(`VACUUM INTO ?`, path)
+	return err
+}
+
+// ClearRuntimeData removes data that must not be included in configuration
+// backups: traffic history, audit log, sessions and login attempts.
+func (s *Store) ClearRuntimeData() error {
+	for _, stmt := range []string{
+		`DELETE FROM traffic`,
+		`DELETE FROM audit`,
+		`DELETE FROM sessions`,
+		`DELETE FROM login_attempts`,
+	} {
+		if _, err := s.db.Exec(stmt); err != nil {
+			return err
+		}
+	}
+	_, err := s.db.Exec(`VACUUM`)
+	return err
+}
+
 func (s *Store) Migrate() error {
 	stmts := []string{
 		`CREATE TABLE IF NOT EXISTS settings (

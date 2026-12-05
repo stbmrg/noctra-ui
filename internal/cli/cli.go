@@ -12,6 +12,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
+	"github.com/stbmrg/noctra-ui/internal/backup"
 	"github.com/stbmrg/noctra-ui/internal/config"
 	"github.com/stbmrg/noctra-ui/internal/cryptox"
 	"github.com/stbmrg/noctra-ui/internal/store"
@@ -78,6 +79,8 @@ func Run() error {
 			}
 		case "7":
 			resetAdminPassword(reader)
+		case "8":
+			backupMenu(reader)
 		case "0", "q", "Q":
 			return nil
 		default:
@@ -96,6 +99,7 @@ func printMenu() {
 	fmt.Println("  5) Параметры доступа / Access details")
 	fmt.Println("  6) Полное удаление / Full uninstall")
 	fmt.Println("  7) Сбросить пароль администратора / Reset admin password")
+	fmt.Println("  8) Бэкапы / Backups")
 	fmt.Println("  0) Выход / Exit")
 }
 
@@ -365,4 +369,166 @@ func fullUninstall(r *bufio.Reader) bool {
 	fmt.Println("Noctra UI полностью удалён / Noctra UI removed.")
 	fmt.Println("mita/mieru не изменялся / untouched.")
 	return true
+}
+
+func loadBackupPassword() string {
+	key, err := cryptox.LoadOrCreateKey(filepath.Join(dataDir, "secret.key"))
+	if err != nil {
+		return ""
+	}
+	st, err := store.Open(filepath.Join(dataDir, "panel.db"))
+	if err != nil {
+		return ""
+	}
+	defer st.Close()
+	enc, ok, err := st.GetSetting("backup_password_enc")
+	if err != nil || !ok || enc == "" {
+		return ""
+	}
+	plain, err := cryptox.Decrypt(key, enc)
+	if err != nil {
+		return ""
+	}
+	return plain
+}
+
+func backupMenu(r *bufio.Reader) {
+	m := backup.NewManager(backup.DefaultRoot, dataDir, config.Version)
+	for {
+		fmt.Println()
+		fmt.Println("Бэкапы / Backups")
+		fmt.Println("  1) Создать бэкап на сервере / Create on server")
+		fmt.Println("  2) Список и пути для scp / List and paths")
+		fmt.Println("  3) Восстановить из файла / Restore from file")
+		fmt.Println("  4) Удалить бэкап / Delete")
+		fmt.Println("  5) Расписание / Schedule")
+		fmt.Println("  6) Бэкап перед обновлением вкл/выкл / Pre-update backup")
+		fmt.Println("  0) Назад / Back")
+		choice, err := readLine(r, "> ")
+		if err != nil || choice == "0" || choice == "q" || choice == "Q" {
+			return
+		}
+		switch choice {
+		case "1":
+			password := loadBackupPassword()
+			if password == "" {
+				fmt.Println("Пароль бэкапа не задан. Задайте его в панели: Резервные копии.")
+				continue
+			}
+			st, err := store.Open(filepath.Join(dataDir, "panel.db"))
+			if err != nil {
+				fmt.Printf("Ошибка базы / database error: %v\n", err)
+				continue
+			}
+			file, err := m.Create(st, nil, password, backup.TypeManual)
+			st.Close()
+			if err != nil {
+				fmt.Printf("Ошибка бэкапа / backup error: %v\n", err)
+				continue
+			}
+			fmt.Printf("Создан / created: %s\n  %s\n", file.Name, file.Path)
+		case "2":
+			for _, kind := range []string{backup.TypeManual, backup.TypeScheduled, backup.TypePreUpdate} {
+				files, _ := m.List(kind)
+				fmt.Printf("\n[%s]\n", kind)
+				if len(files) == 0 {
+					fmt.Println("  (пусто / empty)")
+				}
+				for _, file := range files {
+					fmt.Printf("  %s  %8d B  %s\n", file.CreatedAt.Local().Format("02.01.2006 15:04"), file.Size, file.Path)
+				}
+			}
+		case "3":
+			path, err := readLine(r, "Путь к архиву / archive path: ")
+			if err != nil || path == "" {
+				continue
+			}
+			password, err := readLine(r, "Пароль архива / archive password: ")
+			if err != nil || password == "" {
+				continue
+			}
+			baseURL, err := readLine(r, "Новый URL панели / new panel URL (Enter = не менять): ")
+			if err != nil {
+				continue
+			}
+			if !confirm(r, "Восстановить и перезапустить панель? / Restore and restart? [y/N]: ") {
+				continue
+			}
+			pwFile, err := os.CreateTemp("", "noctra-cli-restore-*")
+			if err != nil {
+				fmt.Printf("Ошибка / error: %v\n", err)
+				continue
+			}
+			pwPath := pwFile.Name()
+			_ = pwFile.Chmod(0o600)
+			_, _ = pwFile.WriteString(password)
+			_ = pwFile.Close()
+			manifest, err := backup.RestoreWithService(backup.RestoreOptions{
+				Archive: path, PasswordFile: pwPath, BaseURL: baseURL,
+				DataDir: dataDir, Root: backup.DefaultRoot, StopService: true,
+			})
+			_ = os.Remove(pwPath)
+			if err != nil {
+				fmt.Printf("Ошибка восстановления / restore error: %v\n", err)
+				continue
+			}
+			fmt.Printf("Восстановлено / restored: %s (%s)\n", manifest.CreatedAt, manifest.AppVersion)
+		case "4":
+			kind, _ := readLine(r, "Тип (manual/scheduled/pre-update): ")
+			name, _ := readLine(r, "Имя файла / file name: ")
+			if err := m.Remove(kind, name); err != nil {
+				fmt.Printf("Ошибка / error: %v\n", err)
+				continue
+			}
+			fmt.Println("Удалено / deleted")
+		case "5":
+			fmt.Println("  1) Выключено / off")
+			fmt.Println("  2) Каждый день / daily")
+			fmt.Println("  3) Каждые 72 часа / every 3 days")
+			fmt.Println("  4) Каждую неделю / weekly")
+			fmt.Println("  5) Каждый месяц / monthly")
+			answer, _ := readLine(r, "Выбор / choice: ")
+			schedule := backup.ScheduleOff
+			switch answer {
+			case "2":
+				schedule = backup.ScheduleDaily
+			case "3":
+				schedule = backup.Schedule3Days
+			case "4":
+				schedule = backup.ScheduleWeekly
+			case "5":
+				schedule = backup.ScheduleMonthly
+			}
+			st, err := store.Open(filepath.Join(dataDir, "panel.db"))
+			if err != nil {
+				fmt.Printf("Ошибка / error: %v\n", err)
+				continue
+			}
+			err = st.SetSetting("backup_schedule", schedule)
+			st.Close()
+			if err != nil {
+				fmt.Printf("Ошибка / error: %v\n", err)
+			} else {
+				fmt.Printf("Расписание / schedule: %s (запуск после 04:00 по времени сервера)\n", schedule)
+			}
+		case "6":
+			answer, _ := readLine(r, "Включить бэкап перед обновлением? / enable? [y/N]: ")
+			value := "off"
+			if strings.EqualFold(strings.TrimSpace(answer), "y") || strings.EqualFold(strings.TrimSpace(answer), "yes") {
+				value = "on"
+			}
+			st, err := store.Open(filepath.Join(dataDir, "panel.db"))
+			if err != nil {
+				fmt.Printf("Ошибка / error: %v\n", err)
+				continue
+			}
+			err = st.SetSetting("backup_preupdate", value)
+			st.Close()
+			if err != nil {
+				fmt.Printf("Ошибка / error: %v\n", err)
+			} else {
+				fmt.Printf("Бэкап перед обновлением: %s\n", value)
+			}
+		}
+	}
 }
