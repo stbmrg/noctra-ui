@@ -47,7 +47,7 @@
       <thead>
         <tr>
           <th class="check-cell"><input type="checkbox" data-select-all></th>
-          <th>{{.T "users.username"}}</th>
+          <th>{{.T "users.login"}}</th>
           <th>{{.T "users.tags"}}</th>
           <th>{{.T "users.online"}}</th>
           <th>{{.T "common.status"}}</th>
@@ -80,9 +80,9 @@
             {{else}}<span class="muted">{{$.T "common.unlimited"}}</span>{{end}}
           </td>
           <td class="muted">{{shortTime .LastActive}}</td>
-          <td class="right actions">
+          <td class="right actions users-actions">
             <a class="btn btn-ghost btn-sm" href="/users/{{.User.ID}}">{{$.T "users.edit"}}</a>
-            <button class="btn btn-ghost btn-sm" type="submit" form="bulk-users" formaction="/users/{{.User.ID}}/toggle" formmethod="post">{{if .User.Enabled}}{{$.T "common.disabled"}}{{else}}{{$.T "common.enabled"}}{{end}}</button>
+            <button class="btn btn-ghost btn-sm" type="submit" form="bulk-users" formaction="/users/{{.User.ID}}/toggle" formmethod="post">{{if .User.Enabled}}{{$.T "users.disable_action"}}{{else}}{{$.T "users.enable_action"}}{{end}}</button>
             <button class="btn btn-danger btn-sm" type="submit" form="bulk-users" formaction="/users/{{.User.ID}}/delete" formmethod="post" data-confirm="{{$.T "users.delete_confirm"}}">{{$.T "common.delete"}}</button>
           </td>
         </tr>
@@ -111,7 +111,7 @@
     </header>
     <div class="modal-body stack">
       <label class="field">
-        <span>{{.T "users.username"}}</span>
+        <span>{{.T "users.login"}}</span>
         <input class="input" name="username" required pattern="[A-Za-z0-9][A-Za-z0-9_.-]{0,31}" placeholder="{{.T "users.username_ph"}}">
         <small class="hint">A-Z a-z 0-9 _ . -</small>
       </label>
@@ -188,7 +188,13 @@
     <header class="modal-head"><h2>{{.T "users.import"}}</h2><button class="icon-btn" type="button" data-close-dialog>✕</button></header>
     <div class="modal-body stack">
       <p class="hint">{{.T "users.import_help"}}</p>
-      <label class="field"><span>{{.T "users.file"}}</span><input class="input" type="file" name="file" accept=".csv,.json"></label>
+      <div class="field"><span>{{.T "users.file"}}</span>
+        <label class="file-field" data-file-picker>
+          <input class="file-input" type="file" name="file" accept=".csv,.json" data-file-input>
+          <span class="btn btn-ghost btn-sm">{{.T "common.choose_file"}}</span>
+          <span class="file-name" data-file-name>{{.T "common.no_file"}}</span>
+        </label>
+      </div>
       <label class="field"><span>{{.T "users.or_paste"}}</span><textarea class="input" name="data" rows="8" placeholder="username,password,enabled,note,tags,quota_days,quota_gb,allow_private,allow_loopback,expires_at"></textarea></label>
     </div>
     <footer class="modal-foot"><button class="btn btn-ghost" type="button" data-close-dialog>{{.T "common.cancel"}}</button><button class="btn btn-primary" type="submit">{{.T "users.import_start"}}</button></footer>

@@ -57,7 +57,7 @@ sudo bash /tmp/noctra-install.sh
 | `--no-tls` | выкл | работать только по HTTP |
 | `--tls-cert PATH` / `--tls-key PATH` | — | отдавать панель по HTTPS напрямую |
 | `--panel-url URL` | — | публичный базовый URL для ссылок подписок |
-| `--version V` | `0.4.0` | версия панели для загрузки |
+| `--version V` | `0.4.1` | версия панели для загрузки |
 | `--ref REF` | `refs/heads/main` | git-ref (ветка, тег, коммит) для загрузки |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | репозиторий загрузки (для форков) |
 | `--binary PATH` | — | установить локальный бинарник без загрузки |

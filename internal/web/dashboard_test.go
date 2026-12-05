@@ -50,6 +50,24 @@ func TestDashboardNoUsersHintHiddenWhenRunning(t *testing.T) {
 	}
 }
 
+func TestDashboardPanelBetaUpdateTile(t *testing.T) {
+	got := renderDashboardData(t, &dashboardData{
+		Overview:             &overviewData{Installed: true, Status: "RUNNING", Running: true},
+		PanelVersion:         "0.4.1-beta.c5ae44d",
+		PanelLatest:          "beta",
+		PanelUpdateAvailable: true,
+		PanelChecked:         true,
+		PanelCanUpdate:       true,
+		PanelChannel:         "beta",
+	})
+	if !strings.Contains(got, T("ru", "dash.panel_update_beta")) {
+		t.Fatal("dashboard is missing the beta update label")
+	}
+	if strings.Contains(got, "vbeta") {
+		t.Fatal("dashboard must not render vbeta")
+	}
+}
+
 func TestDashboardPanelUpdateTile(t *testing.T) {
 	got := renderDashboardData(t, &dashboardData{
 		Overview:             &overviewData{Installed: true, Status: "RUNNING", Running: true},

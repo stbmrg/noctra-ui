@@ -80,6 +80,22 @@
     });
   });
 
+  // file pickers: show the selected file name in a panel-styled field
+  $$("[data-file-picker]").forEach((picker) => {
+    const input = picker.querySelector("[data-file-input]");
+    const name = picker.querySelector("[data-file-name]");
+    if (!input || !name) return;
+    const empty = name.textContent;
+    const sync = () => {
+      const file = input.files && input.files[0];
+      name.textContent = file ? file.name : empty;
+      name.classList.toggle("has-file", !!file);
+    };
+    input.addEventListener("change", sync);
+    const form = picker.closest("form");
+    if (form) form.addEventListener("reset", () => setTimeout(sync, 0));
+  });
+
   // password generator
   const alphabet = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   function generatePassword(length) {
@@ -483,6 +499,122 @@
   $$("dialog").forEach((dialog) => dialog.addEventListener("close", closeDatePicker));
   window.addEventListener("resize", positionDatePicker);
   window.addEventListener("scroll", positionDatePicker, true);
+
+  // localized time picker (the native time popup follows the OS theme and looks out of place)
+  const parseTime = (value) => {
+    const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec((value || "").trim());
+    return m ? { hour: pad2(Number(m[1])), minute: m[2] } : { hour: "04", minute: "00" };
+  };
+  const timePopover = document.createElement("div");
+  timePopover.className = "time-popover";
+  timePopover.hidden = true;
+  document.body.appendChild(timePopover);
+  let activeTimeField = null;
+  let activeTimeValue = "04:00";
+
+  function closeTimePicker() {
+    timePopover.hidden = true;
+    activeTimeField = null;
+  }
+  function positionTimePicker() {
+    if (!activeTimeField || timePopover.hidden) return;
+    const r = activeTimeField.getBoundingClientRect();
+    const w = timePopover.offsetWidth || 330;
+    const h = timePopover.offsetHeight || 220;
+    let left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
+    let top = r.bottom + 6;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    timePopover.style.left = left + "px";
+    timePopover.style.top = top + "px";
+  }
+  function syncTimeDisplay(field) {
+    const hidden = field.querySelector("[data-time-value]");
+    const display = field.querySelector("[data-time-display]");
+    const t = parseTime(hidden.value);
+    hidden.value = t.hour + ":" + t.minute;
+    activeTimeValue = hidden.value;
+    if (display) display.value = hidden.value;
+  }
+  function setTimeValue(hour, minute) {
+    if (!activeTimeField) return;
+    const hidden = activeTimeField.querySelector("[data-time-value]");
+    const display = activeTimeField.querySelector("[data-time-display]");
+    hidden.value = hour + ":" + minute;
+    display.value = hidden.value;
+    activeTimeValue = hidden.value;
+    const valueEl = timePopover.querySelector(".time-popover-value");
+    if (valueEl) valueEl.textContent = hidden.value;
+    hidden.dispatchEvent(new Event("input", { bubbles: true }));
+    hidden.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  function renderTimePicker() {
+    if (!activeTimeField) return;
+    const title = activeTimeField.dataset.title || "Time";
+    const hoursLabel = activeTimeField.dataset.hours || "Hours";
+    const minutesLabel = activeTimeField.dataset.minutes || "Minutes";
+    const t = parseTime(activeTimeValue);
+    let hours = "";
+    for (let h = 0; h < 24; h++) {
+      const value = pad2(h);
+      hours += '<option value="' + value + '"' + (value === t.hour ? " selected" : "") + ">" + value + "</option>";
+    }
+    let minutes = "";
+    for (let m = 0; m < 60; m++) {
+      const value = pad2(m);
+      minutes += '<option value="' + value + '"' + (value === t.minute ? " selected" : "") + ">" + value + "</option>";
+    }
+    timePopover.innerHTML =
+      '<div class="time-popover-head"><span class="time-popover-title">' + title + '</span><span class="time-popover-value">' + t.hour + ":" + t.minute + "</span></div>" +
+      '<div class="time-popover-fields">' +
+        '<label class="field"><span>' + hoursLabel + '</span><select class="select" data-time-hour>' + hours + "</select></label>" +
+        '<span class="time-sep">:</span>' +
+        '<label class="field"><span>' + minutesLabel + '</span><select class="select" data-time-minute>' + minutes + "</select></label>" +
+      "</div>" +
+      '<div class="time-popover-foot">' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-time-now>' + (activeTimeField.dataset.now || "Now") + "</button>" +
+        '<button class="btn btn-primary btn-sm" type="button" data-time-done>' + (activeTimeField.dataset.done || "Done") + "</button>" +
+      "</div>";
+    timePopover.querySelector("[data-time-hour]").addEventListener("change", (e) => {
+      const minute = timePopover.querySelector("[data-time-minute]").value;
+      setTimeValue(e.target.value, minute);
+    });
+    timePopover.querySelector("[data-time-minute]").addEventListener("change", (e) => {
+      const hour = timePopover.querySelector("[data-time-hour]").value;
+      setTimeValue(hour, e.target.value);
+    });
+    timePopover.querySelector("[data-time-now]").addEventListener("click", () => {
+      const now = new Date();
+      setTimeValue(pad2(now.getHours()), pad2(now.getMinutes()));
+      closeTimePicker();
+    });
+    timePopover.querySelector("[data-time-done]").addEventListener("click", closeTimePicker);
+  }
+  function openTimePicker(field) {
+    activeTimeField = field;
+    activeTimeValue = field.querySelector("[data-time-value]").value;
+    renderTimePicker();
+    timePopover.hidden = false;
+    positionTimePicker();
+  }
+  $$("[data-time-picker]").forEach((field) => {
+    syncTimeDisplay(field);
+    const display = field.querySelector("[data-time-display]");
+    display.addEventListener("click", () => openTimePicker(field));
+    field.querySelector("[data-time-open]").addEventListener("click", () => openTimePicker(field));
+    const form = field.closest("form");
+    if (form) form.addEventListener("reset", () => setTimeout(() => syncTimeDisplay(field), 0));
+  });
+  document.addEventListener("click", (e) => {
+    if (timePopover.hidden) return;
+    if (timePopover.contains(e.target) || e.target.closest("[data-time-picker]")) return;
+    closeTimePicker();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeTimePicker();
+  });
+  $$("dialog").forEach((dialog) => dialog.addEventListener("close", closeTimePicker));
+  window.addEventListener("resize", positionTimePicker);
+  window.addEventListener("scroll", positionTimePicker, true);
 
   // outbounds: add, remove and reorder SOCKS5 proxies / rules
   const outboundsForm = $("#outbounds-form");

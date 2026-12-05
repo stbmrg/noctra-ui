@@ -73,7 +73,13 @@
   <form class="card-body stack" method="post" action="/backups/restore" enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <div class="banner banner-warn">{{template "i-alert"}} {{.T "backups.restore_warning"}}</div>
-    <label class="field"><span>{{.T "backups.archive"}}</span><input class="input" type="file" name="archive" accept=".ncbak" required></label>
+    <div class="field"><span>{{.T "backups.archive"}}</span>
+      <label class="file-field" data-file-picker>
+        <input class="file-input" type="file" name="archive" accept=".ncbak" required data-file-input>
+        <span class="btn btn-ghost btn-sm">{{.T "common.choose_file"}}</span>
+        <span class="file-name" data-file-name>{{.T "common.no_file"}}</span>
+      </label>
+    </div>
     <label class="field"><span>{{.T "backups.archive_password"}}</span><input class="input" type="password" name="backup_password" required autocomplete="off"></label>
     <label class="check"><input type="checkbox" name="use_current_url" checked> {{.T "backups.use_current_url"}}</label>
     <button class="btn btn-danger" type="submit" data-confirm="{{.T "backups.restore_confirm"}}">{{.T "backups.restore_now"}}</button>

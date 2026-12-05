@@ -31,7 +31,7 @@
         {{if .Data.PanelUpdateAvailable}}
         <form method="post" action="/updates/install" class="inline">
           <input type="hidden" name="csrf" value="{{.CSRF}}">
-          <button class="link link-btn panel-update-link" type="submit">{{template "i-refresh"}} {{.T "dash.panel_update"}} v{{.Data.PanelLatest}}</button>
+          <button class="link link-btn panel-update-link" type="submit">{{template "i-refresh"}} {{if eq .Data.PanelChannel "beta"}}{{.T "dash.panel_update_beta"}}{{else}}{{.T "dash.panel_update"}} v{{.Data.PanelLatest}}{{end}}</button>
         </form>
         {{else}}
         <form method="post" action="/updates/check" class="inline">
