@@ -24,7 +24,7 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
   expiry date, `allowPrivateIP`/`allowLoopbackIP`, notes, subscription tokens.
 - **Transports**: explicit TCP and UDP switches with independent port lists and a guard that
   prevents disabling both transports or leaving an enabled transport without ports.
-- **Traffic**: 1/7/30-day usage from `mita get users`, quota status, 14-day trend chart.
+- **Traffic**: 1/7/30-day usage from `mita get users`, quota status, 30-day trend chart.
 - **Client configs**: Hiddify/sing-box JSON, mihomo/Clash Meta YAML, official `mieru://` (protobuf),
   `mierus://` (simple), `client.json`, QR codes and per-user subscriptions.
 - **Server settings**: ports and ranges, listen address, MTU, DNS policy and static hosts,

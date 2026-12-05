@@ -150,7 +150,7 @@ The **Effective mita configuration** block at the bottom of the page shows what 
 ## Traffic statistics
 
 `mita get users` provides 1/7/30-day counters per user; the panel shows them in the user list and on
-the user page. A background job stores a snapshot every 5 minutes and builds the 14-day trend chart on
+the user page. A background job stores a snapshot every 5 minutes and builds the 30-day trend chart on
 the dashboard. Traffic is counted by mita and survives panel restarts; deleting the panel database does
 not reset mita counters.
 
