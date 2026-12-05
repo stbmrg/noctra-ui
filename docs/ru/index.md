@@ -77,6 +77,6 @@ Noctra UI — веб-панель управления прокси-сервер
 
 ## См. также
 
-- [README проекта](../../README.ru.md)
+- [README проекта](../../README.md)
 - [Документация mieru](https://github.com/enfein/mieru/tree/main/docs)
 - [Hiddify](https://github.com/hiddify/hiddify-app)

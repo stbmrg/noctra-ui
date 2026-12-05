@@ -1,0 +1,141 @@
+package store
+
+import (
+	"path/filepath"
+	"testing"
+)
+
+func newTestStore(t *testing.T) *Store {
+	t.Helper()
+	st, err := Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	if err := st.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	return st
+}
+
+func TestSettingsAndAdmin(t *testing.T) {
+	st := newTestStore(t)
+	if err := st.SetSetting("panel_lang", "ru"); err != nil {
+		t.Fatal(err)
+	}
+	if v, ok, err := st.GetSetting("panel_lang"); err != nil || !ok || v != "ru" {
+		t.Fatalf("GetSetting = %q, %v, %v", v, ok, err)
+	}
+	if n, err := st.CountAdmins(); err != nil || n != 0 {
+		t.Fatalf("CountAdmins = %d, %v", n, err)
+	}
+	a, err := st.CreateAdmin("admin", "hash", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := st.AdminByUsername("admin")
+	if err != nil || got == nil || got.ID != a.ID || !got.MustChange {
+		t.Fatalf("AdminByUsername = %+v, %v", got, err)
+	}
+	if err := st.UpdateAdminPassword(a.ID, "hash2", false); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = st.AdminByID(a.ID)
+	if got.PasswordHash != "hash2" || got.MustChange {
+		t.Fatalf("password not updated: %+v", got)
+	}
+}
+
+func TestUserCRUD(t *testing.T) {
+	st := newTestStore(t)
+	u := &User{
+		Username: "alice", PasswordEnc: "enc", Enabled: true, Note: "phone",
+		QuotaDays: 30, QuotaMB: 10240, SubToken: "token1",
+	}
+	if err := st.CreateUser(u); err != nil {
+		t.Fatal(err)
+	}
+	if u.ID == 0 || u.CreatedAt == "" {
+		t.Fatalf("user not populated: %+v", u)
+	}
+	got, err := st.UserByUsername("alice")
+	if err != nil || got == nil || got.QuotaDays != 30 || !got.Enabled {
+		t.Fatalf("UserByUsername = %+v, %v", got, err)
+	}
+	if byToken, err := st.UserByToken("token1"); err != nil || byToken == nil || byToken.ID != u.ID {
+		t.Fatalf("UserByToken = %+v, %v", byToken, err)
+	}
+	u.Note = "tablet"
+	u.Enabled = false
+	if err := st.UpdateUser(u); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = st.UserByID(u.ID)
+	if got.Note != "tablet" || got.Enabled {
+		t.Fatalf("update failed: %+v", got)
+	}
+	list, err := st.ListUsers()
+	if err != nil || len(list) != 1 {
+		t.Fatalf("ListUsers = %d, %v", len(list), err)
+	}
+	if err := st.DeleteUser(u.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := st.UserByID(u.ID); got != nil {
+		t.Fatal("user not deleted")
+	}
+}
+
+func TestSessionsAndAudit(t *testing.T) {
+	st := newTestStore(t)
+	sess := &Session{TokenHash: "h", AdminID: 1, CSRF: "c", CreatedAt: 1, ExpiresAt: 9999999999, IP: "127.0.0.1"}
+	if err := st.CreateSession(sess); err != nil {
+		t.Fatal(err)
+	}
+	got, err := st.SessionByHash("h")
+	if err != nil || got == nil || got.CSRF != "c" {
+		t.Fatalf("SessionByHash = %+v, %v", got, err)
+	}
+	if err := st.Audit("admin", "login", "", "127.0.0.1"); err != nil {
+		t.Fatal(err)
+	}
+	if list, err := st.RecentAudit(10); err != nil || len(list) != 1 {
+		t.Fatalf("RecentAudit = %d, %v", len(list), err)
+	}
+	if err := st.AddLoginAttempt("1.2.3.4"); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := st.CountLoginAttempts("1.2.3.4", 0); err != nil || n != 1 {
+		t.Fatalf("CountLoginAttempts = %d, %v", n, err)
+	}
+	if err := st.DeleteSession("h"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := st.SessionByHash("h"); got != nil {
+		t.Fatal("session not deleted")
+	}
+}
+
+func TestServerConfigAndTraffic(t *testing.T) {
+	st := newTestStore(t)
+	if err := st.SetServerConfig(`{"portBindings":[]}`); err != nil {
+		t.Fatal(err)
+	}
+	if v, err := st.GetServerConfig(); err != nil || v == "" {
+		t.Fatalf("GetServerConfig = %q, %v", v, err)
+	}
+	if err := st.AddTraffic([]TrafficPoint{{Username: "a", TS: 1, Down: 10, Up: 5}}); err != nil {
+		t.Fatal(err)
+	}
+	points, err := st.TrafficSeries(0)
+	if err != nil || len(points) != 1 || points[0].Down != 10 {
+		t.Fatalf("TrafficSeries = %+v, %v", points, err)
+	}
+	if err := st.PruneTraffic(2); err != nil {
+		t.Fatal(err)
+	}
+	points, _ = st.TrafficSeries(0)
+	if len(points) != 0 {
+		t.Fatalf("traffic not pruned: %+v", points)
+	}
+}

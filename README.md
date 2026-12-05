@@ -1,148 +1,173 @@
 # Noctra UI
 
-**English** · [Русский](README.ru.md)
+[![Release](https://img.shields.io/github/v/release/stbmrg/noctra-ui?display_name=tag&sort=semver&style=flat-square)](https://github.com/stbmrg/noctra-ui/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+[![Go 1.24+](https://img.shields.io/badge/Go-1.24%2B-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
+[![Linux amd64/arm64](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-2ea043?style=flat-square&logo=linux&logoColor=white)](https://github.com/stbmrg/noctra-ui/releases)
+[![Release build](https://github.com/stbmrg/noctra-ui/actions/workflows/release.yml/badge.svg)](https://github.com/stbmrg/noctra-ui/actions/workflows/release.yml)
 
-Web control panel for the [mieru](https://github.com/enfein/mieru) proxy (`mita`).
-A lightweight single-binary alternative to 3x-ui for one protocol: users, quotas, traffic,
-TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
+🇷🇺 **Русский** · [🇺🇸 English](README.en.md)
 
-> The panel does not use Xray and is not a 3x-ui fork. It manages the official `mita` daemon
-> through its CLI and stores its own metadata (users, tokens, audit) in SQLite.
+Веб-панель управления прокси-сервером [mieru](https://github.com/enfein/mieru) (`mita`).
+Лёгкая альтернатива 3x-ui для одного протокола: пользователи, квоты, трафик, транспорты TCP/UDP,
+подписки и конфигурации, совместимые с Hiddify и Clash.
 
-## Features
+> Панель не использует Xray и не является форком 3x-ui. Она управляет официальным демоном `mita`
+> через его CLI и хранит собственные метаданные (пользователи, токены, аудит) в SQLite.
 
-- **One-command installation** on Ubuntu 24.04+, Debian 12+, RHEL/Rocky 9+ (amd64/arm64): asks for the panel port and creates an HTTPS certificate (self-signed or Let’s Encrypt).
-- **Automatic mieru (mita) install** during panel setup; one-click update and a weekly update check in the UI.
-- **Users**: create, edit, enable/disable, delete, password generation, rolling quotas (days + GB),
-  expiry date, `allowPrivateIP`/`allowLoopbackIP`, notes, subscription tokens.
-- **Transports**: explicit TCP and UDP switches with independent port lists and a guard that
-  prevents disabling both transports or leaving an enabled transport without ports.
-- **Traffic**: 1/7/30-day usage from `mita get users`, quota status, 14-day trend chart.
-- **Client configs**: Hiddify/sing-box JSON, mihomo/Clash Meta YAML, official `mieru://` (protobuf),
-  `mierus://` (simple), `client.json`, QR codes and per-user subscriptions.
-- **Server settings**: ports and ranges, listen address, MTU, DNS policy and static hosts,
-  `userHintIsMandatory`, metrics interval, TCP idle timeout, traffic patterns, egress (SOCKS5 + rules).
-- **Diagnostics**: mieru/systemd status, service-status check, NTP, BBR, listening ports, metrics, journal,
-  audit log, reload/restart/stop/start and update result messages.
-- **Outbounds**: ordered SOCKS5 egress proxies plus Direct/Block rules (mieru egress).
-- **Web SSH terminal**: connect from the panel to another server; credentials stay in an encrypted browser vault.
-- **PWA**: install the panel as an app from Chrome/Edge/Safari (requires HTTPS).
-- **Security**: bcrypt admin password, sessions with CSRF, login rate limit, AES-256-GCM encryption
-  of client passwords at rest, CSP, audit trail.
-- **RU/EN** interface with a localized date picker, dark/light theme, online status, sticky save bar, BBR toggle, responsive layout, no CDN or external assets.
+## Возможности
 
-## Screenshots
+- **Установка одной командой** на Ubuntu 24.04+, Debian 12+, RHEL/Rocky 9+ (amd64/arm64): спрашивает порт панели и создаёт HTTPS-сертификат (self-signed или Let’s Encrypt).
+- **Автоматическая установка mieru (mita)** вместе с панелью; обновление из UI и еженедельная проверка обновлений.
+- **Пользователи**: создание, редактирование, включение/отключение, удаление, генерация пароля,
+  скользящие квоты (дни + ГБ), срок действия, `allowPrivateIP`/`allowLoopbackIP`, заметки, токены подписок.
+- **Транспорты**: отдельные переключатели TCP и UDP со своими списками портов и защитой от выключения
+  обоих транспортов и от включённого транспорта без портов.
+- **Трафик**: 1/7/30 дней из `mita get users`, статус квот, график динамики за 14 дней.
+- **Конфигурации клиентов**: Hiddify/sing-box JSON, mihomo/Clash Meta YAML, официальные `mieru://`
+  (protobuf) и `mierus://` (simple), `client.json`, QR-коды и персональные подписки.
+- **Настройки сервера**: порты и диапазоны, адрес прослушивания, MTU, DNS-политика и статические хосты,
+  `userHintIsMandatory`, интервал метрик, TCP idle timeout, traffic patterns, egress (SOCKS5 + правила).
+- **Диагностика**: статус mieru/systemd, проверка статуса службы, NTP, BBR, прослушиваемые порты, метрики,
+  журнал, аудит, reload/restart/stop/start и сообщения о результате проверки обновлений.
+- **Проверки сети**: ping до домена/IP, проверка TCP-порта (аналог telnet) и traceroute прямо из панели.
+- **Исходящие**: упорядоченные SOCKS5-прокси и правила Direct/Block (egress mieru).
+- **SSH-терминал в браузере**: подключение к другому серверу; доступы хранятся в зашифрованном vault браузера.
+- **PWA**: установка панели как приложения из Chrome/Edge/Safari (требуется HTTPS).
+- **Безопасность**: bcrypt для пароля администратора, сессии с CSRF, rate-limit входа, шифрование
+  паролей клиентов AES-256-GCM, CSP, аудит действий.
+- **RU/EN** интерфейс с локализованным календарём, тёмная/светлая тема, онлайн-статус, закреплённая кнопка сохранения, переключатель BBR, адаптивная вёрстка, без CDN и внешних ресурсов.
+
+## Исходный код и сборка
+
+Проект полностью открыт: исходники панели, шаблоны, статические файлы и установщик лежат в этом
+репозитории. Готовые архивы не хранятся в `dist/` — GitHub Actions собирает Linux-бинарники
+(amd64/arm64) и прикладывает их к Release Assets при публикации тега `v*`.
+
+```bash
+git clone https://github.com/stbmrg/noctra-ui.git
+cd noctra-ui
+go build -trimpath -ldflags "-s -w -X github.com/stbmrg/noctra-ui/internal/config.Version=dev" \
+  -o build/noctra-ui ./cmd/noctra-ui
+```
+
+Требуется Go 1.24+. Проверка перед сборкой: `go vet ./... && go test ./...`.
+
+Релизный workflow: [`.github/workflows/release.yml`](.github/workflows/release.yml).
+
+## Скриншоты
 
 | | |
 |---|---|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![User](docs/screenshots/user-detail.png) |
-| ![Server](docs/screenshots/server.png) | ![Settings, English](docs/screenshots/settings-en.png) |
-| ![Users](docs/screenshots/users.png) | ![Mobile](docs/screenshots/mobile.png) |
+| ![Панель](docs/screenshots/dashboard.png) | ![Пользователь](docs/screenshots/user-detail.png) |
+| ![Сервер](docs/screenshots/server.png) | ![Настройки, английский](docs/screenshots/settings-en.png) |
+| ![Пользователи](docs/screenshots/users.png) | ![Мобильная версия](docs/screenshots/mobile.png) |
 
-## Install in one command
+## Установка одной командой
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
 ```
 
-With options (non-interactive):
+С параметрами (без интерактивных вопросов):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
   | sudo bash -s -- --port 2096
 ```
 
-Already root:
+Если вы уже root:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh)
 ```
 
-The installer downloads a release archive from this repository, verifies its SHA256,
-installs `/usr/local/bin/noctra-ui`, creates `/etc/noctra-ui` (0700), writes a systemd unit,
-starts the panel and prints the generated administrator credentials. The official `mita` package is installed automatically; the panel checks for mieru updates once a week.
+Установщик скачивает архив релиза из Release Assets этого репозитория, проверяет SHA256, ставит
+`/usr/local/bin/noctra-ui`, создаёт `/etc/noctra-ui` (0700), пишет systemd-службу, запускает
+панель и печатает сгенерированные данные администратора. Официальный пакет `mita` устанавливается автоматически; панель раз в неделю проверяет обновления mieru.
 
-| Option | Description |
+| Параметр | Описание |
 |---|---|
-| `--port N` | panel port (default `2096`, prompted interactively) |
-| `--listen ADDR` | listen address (default `0.0.0.0`) |
-| `--domain DOMAIN`, `--email EMAIL` | Let’s Encrypt certificate for a domain |
-| `--self-signed`, `--letsencrypt`, `--no-tls` | certificate mode (prompted by default) |
-| `--tls-cert PATH`, `--tls-key PATH` | serve the panel over HTTPS |
-| `--panel-url URL` | public base URL used in subscription links |
-| `--no-mita [--mita-version V]` | skip the automatic mieru server (`mita`) install |
-| `--version V`, `--ref REF` | panel version / git ref to download |
-| `--binary PATH` | install a local binary (offline) |
-| `--dry-run` | download and verify the archive, then exit without installing |
-| `--no-start`, `--force` | do not start the service / skip OS check |
+| `--port N` | порт панели (по умолчанию `2096`, спрашивается интерактивно) |
+| `--listen ADDR` | адрес прослушивания (по умолчанию `0.0.0.0`) |
+| `--domain DOMAIN`, `--email EMAIL` | сертификат Let’s Encrypt для домена |
+| `--self-signed`, `--letsencrypt`, `--no-tls` | режим сертификата (по умолчанию спрашивается) |
+| `--tls-cert PATH`, `--tls-key PATH` | отдавать панель по HTTPS |
+| `--panel-url URL` | публичный базовый URL для ссылок подписок |
+| `--no-mita [--mita-version V]` | не устанавливать сервер mieru (`mita`) автоматически |
+| `--version V`, `--ref REF` | версия панели / git-ref для загрузки |
+| `--binary PATH` | установить локальный бинарник (offline) |
+| `--dry-run` | скачать и проверить архив, затем выйти без установки |
+| `--no-start`, `--force` | не запускать службу / пропустить проверку ОС |
 
-After installation:
+После установки:
 
-1. Open `http://SERVER_IP:2096` and sign in with the credentials printed by the installer
-   (also stored in `/etc/noctra-ui/initial_admin.txt`).
-2. Change the password when prompted.
-3. Create the first user — mieru starts automatically.
-4. Open the panel and mieru ports in your firewall/security group (`2096/tcp`, `42242/tcp`,
-   `20200-20210/udp` by default).
-5. Create users and import the Hiddify link or subscription URL.
+1. Откройте `http://IP_СЕРВЕРА:2096` и войдите с данными, которые напечатал установщик
+   (они же лежат в `/etc/noctra-ui/initial_admin.txt`).
+2. Смените пароль по запросу панели.
+3. Создайте первого пользователя — mieru запустится автоматически.
+4. Откройте порты панели и mieru в firewall/security group (`2096/tcp`, `42242/tcp`,
+   `20200-20210/udp` по умолчанию).
+5. Создайте пользователей и импортируйте Hiddify-ссылку или URL подписки.
 
-Full instructions: [Installation](docs/en/installation.md) ·
-[Configuration](docs/en/configuration.md) · [Clients](docs/en/clients.md).
+Подробно: [Установка](docs/ru/installation.md) ·
+[Настройка](docs/ru/configuration.md) · [Клиенты](docs/ru/clients.md).
 
-## Uninstall
+## Удаление
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
 ```
 
-Full cleanup, including panel data and mita:
+Полная очистка, включая данные панели и mita:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash -s -- --all
 ```
 
-Without options the service and binary are removed; `/etc/noctra-ui` and mita stay.
-Full guide: [Uninstall](docs/en/uninstall.md).
+Без параметров удаляются служба и бинарник; `/etc/noctra-ui` и mita сохраняются.
+Полное руководство: [Удаление](docs/ru/uninstall.md).
 
-## Compatibility
+## Совместимость
 
-| Client | mieru | How to connect |
+| Клиент | mieru | Как подключать |
 |---|---|---|
-| **Hiddify** (Android/iOS/Windows/macOS/Linux) | yes | `/sub/<token>/hiddify` (sing-box JSON with a mieru outbound) or the Hiddify link |
-| Karing, ClashMi, Clash Verge Rev, Shadowrocket, ClashMetaForAndroid, husi | yes | `/sub/<token>/clash` (mihomo YAML) or mieru links |
-| Official mieru client | yes | `mieru://` (protobuf) or `mierus://` (simple) |
-| Clients without mihomo/mieru support | no | upstream sing-box has no mieru |
+| **Hiddify** (Android/iOS/Windows/macOS/Linux) | да | `/sub/<token>/hiddify` (sing-box JSON с mieru outbound) или Hiddify-ссылка |
+| Karing, ClashMi, Clash Verge Rev, Shadowrocket, ClashMetaForAndroid, husi | да | `/sub/<token>/clash` (mihomo YAML) или mieru-ссылки |
+| Официальный клиент mieru | да | `mieru://` (protobuf) или `mierus://` (simple) |
+| Клиенты без mihomo/mieru | нет | в upstream sing-box mieru отсутствует |
 
-For Hiddify ≤ 5.5.5 set an **IP** (not a domain) as the public host: those versions do not resolve
-domains inside a mieru profile.
+Для Hiddify ≤ 5.5.5 указывайте в настройках панели **IP**, а не домен: эти версии не резолвят
+домены внутри mieru-профиля.
 
-## Documentation
+## Документация
 
-| English | Русский |
+| Русский | English |
 |---|---|
-| [Documentation index](docs/en/index.md) | [Оглавление документации](docs/ru/index.md) |
-| [Installation](docs/en/installation.md) | [Установка](docs/ru/installation.md) |
-| [Uninstall](docs/en/uninstall.md) | [Удаление](docs/ru/uninstall.md) |
-| [Server and users](docs/en/configuration.md) | [Сервер и пользователи](docs/ru/configuration.md) |
-| [Clients](docs/en/clients.md) | [Клиенты](docs/ru/clients.md) |
-| [Subscriptions](docs/en/subscriptions.md) | [Подписки](docs/ru/subscriptions.md) |
-| [Operations and security](docs/en/operations.md) | [Эксплуатация и безопасность](docs/ru/operations.md) |
-| [Architecture](docs/en/architecture.md) | [Архитектура](docs/ru/architecture.md) |
-| [Russia: blocking reality](docs/en/russia.md) | [Россия: блокировки](docs/ru/russia.md) |
-| [Troubleshooting and FAQ](docs/en/troubleshooting.md) | [Диагностика и FAQ](docs/ru/troubleshooting.md) |
+| [Оглавление документации](docs/ru/index.md) | [Documentation index](docs/en/index.md) |
+| [Установка](docs/ru/installation.md) | [Installation](docs/en/installation.md) |
+| [Удаление](docs/ru/uninstall.md) | [Uninstall](docs/en/uninstall.md) |
+| [Сервер и пользователи](docs/ru/configuration.md) | [Server and users](docs/en/configuration.md) |
+| [Клиенты](docs/ru/clients.md) | [Clients](docs/en/clients.md) |
+| [Подписки](docs/ru/subscriptions.md) | [Subscriptions](docs/en/subscriptions.md) |
+| [Эксплуатация и безопасность](docs/ru/operations.md) | [Operations and security](docs/en/operations.md) |
+| [Архитектура](docs/ru/architecture.md) | [Architecture](docs/en/architecture.md) |
+| [Россия: блокировки](docs/ru/russia.md) | [Russia: blocking reality](docs/en/russia.md) |
+| [Диагностика и FAQ](docs/ru/troubleshooting.md) | [Troubleshooting and FAQ](docs/en/troubleshooting.md) |
 
-## Security in short
+## Безопасность кратко
 
-The administrator password is hashed with bcrypt. Sessions are HttpOnly/SameSite cookies with
-per-session CSRF tokens and a login rate limit. Client passwords must be recoverable to build links,
-so they are encrypted with AES-256-GCM using `/etc/noctra-ui/secret.key` (0600). Put the panel
-behind HTTPS, restrict its port by IP/VPN, and back up `/etc/noctra-ui` together with the key.
+Пароль администратора хранится как bcrypt-хеш. Сессии — HttpOnly/SameSite cookie с CSRF-токеном
+на сессию и rate-limit входа. Пароли клиентов должны быть восстановимы для генерации ссылок,
+поэтому хранятся зашифрованными AES-256-GCM ключом `/etc/noctra-ui/secret.key` (0600).
+Поставьте панель за HTTPS, ограничьте её порт по IP/VPN и делайте бэкап `/etc/noctra-ui` вместе с ключом.
 
-## Status
+## Статус
 
-Active development. Documentation and release binaries are published in this repository.
+Активная разработка. Исходный код открыт, релизные архивы собираются в GitHub Actions и
+публикуются в Release Assets. Перед установкой можно проверить исходники и собрать панель самостоятельно.
 
-## License
+## Лицензия
 
-MIT. mieru/mita is licensed under GPL-3.0 and installed as a separate package.
+MIT. mieru/mita распространяется под GPL-3.0 и устанавливается отдельным пакетом.
 

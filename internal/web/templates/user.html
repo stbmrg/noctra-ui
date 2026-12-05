@@ -1,0 +1,161 @@
+{{define "content"}}
+{{$v := .Data.View}}
+{{$l := .Data.Links}}
+<div class="page-head">
+  <div class="page-title">
+    <a class="back" href="/users">{{template "i-out"}}</a>
+    <h2>{{$v.User.Username}}</h2>
+    {{if $v.Online}}<span class="badge badge-ok"><span class="dot dot-ok"></span> {{.T "users.online"}}</span>{{else}}<span class="badge badge-muted"><span class="dot dot-err"></span> {{.T "users.offline"}}</span>{{end}}
+    {{if $v.Active}}<span class="badge badge-ok">{{.T "common.enabled"}}</span>{{else if $v.Expired}}<span class="badge badge-warn">{{.T "sub.expired"}}</span>{{else}}<span class="badge badge-muted">{{.T "common.disabled"}}</span>{{end}}
+  </div>
+  <div class="actions">
+    <form method="post" action="/users/{{$v.User.ID}}/toggle" class="inline">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="btn btn-ghost" type="submit">{{if $v.User.Enabled}}{{.T "common.disabled"}}{{else}}{{.T "common.enabled"}}{{end}}</button>
+    </form>
+    <form method="post" action="/users/{{$v.User.ID}}/delete" class="inline" data-confirm="{{.T "users.delete_confirm"}}">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="btn btn-danger" type="submit">{{.T "common.delete"}}</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid grid-2 user-grid">
+  <section class="card">
+    <div class="card-head"><h2>{{.T "user.links"}}</h2><span class="badge badge-muted">{{.T "user.link_hiddify"}}</span></div>
+    <div class="card-body stack">
+      <div class="qr-grid">
+        <div class="qr-box">
+          {{if $l.QRSub}}<img src="{{safeURL $l.QRSub}}" alt="{{.T "user.qr_sub"}}" width="160" height="160">{{end}}
+          <div class="qr-text">
+            <b>{{.T "user.qr_sub"}}</b>
+            <small class="muted">{{.T "user.qr_sub_hint"}}</small>
+          </div>
+        </div>
+        <div class="qr-box">
+          {{if $l.QRDirect}}<img src="{{safeURL $l.QRDirect}}" alt="{{.T "user.qr_direct"}}" width="160" height="160">{{end}}
+          <div class="qr-text">
+            <b>{{.T "user.qr_direct"}}</b>
+            <small class="muted">{{.T "user.qr_direct_hint"}}</small>
+          </div>
+        </div>
+      </div>
+      <label class="field">
+        <span>{{.T "user.link_hiddify"}}</span>
+        <div class="copy-row">
+          <input class="input mono" readonly value="{{$l.Hiddify}}">
+          <button class="btn btn-ghost" type="button" data-copy-sibling>{{.T "ui.copy"}}</button>
+        </div>
+      </label>
+      <label class="field">
+        <span>{{.T "user.link_sub_hiddify"}}</span>
+        <div class="copy-row">
+          <input class="input mono" readonly value="{{$l.SubHiddify}}">
+          <button class="btn btn-ghost" type="button" data-copy-sibling>{{.T "ui.copy"}}</button>
+        </div>
+        <small class="hint">{{.T "user.sub_hint_hiddify"}}</small>
+      </label>
+      <label class="field">
+        <span>{{.T "user.link_sub_clash"}}</span>
+        <div class="copy-row">
+          <input class="input mono" readonly value="{{$l.SubClash}}">
+          <button class="btn btn-ghost" type="button" data-copy-sibling>{{.T "ui.copy"}}</button>
+        </div>
+        <small class="hint">{{.T "user.sub_hint_clash"}}</small>
+      </label>
+      <details class="details">
+        <summary>{{.T "common.edit"}} / {{.T "ui.optional"}}</summary>
+        <div class="stack">
+          <label class="field"><span>{{.T "user.link_simple"}}</span>
+            <div class="copy-row"><input class="input mono" readonly value="{{$l.Simple}}"><button class="btn btn-ghost" type="button" data-copy-sibling>{{.T "ui.copy"}}</button></div>
+          </label>
+          <label class="field"><span>{{.T "user.link_standard"}}</span>
+            <div class="copy-row"><input class="input mono" readonly value="{{$l.Standard}}"><button class="btn btn-ghost" type="button" data-copy-sibling>{{.T "ui.copy"}}</button></div>
+          </label>
+          <label class="field"><span>{{.T "user.link_clash"}}</span>
+            <div class="copy-row"><input class="input mono" readonly value="{{$l.Clash}}"><a class="btn btn-ghost" href="{{$l.Clash}}" target="_blank" rel="noopener">{{.T "ui.open"}}</a></div>
+          </label>
+          <label class="field"><span>{{.T "user.link_singbox"}}</span>
+            <div class="copy-row"><input class="input mono" readonly value="{{$l.SingBox}}"><a class="btn btn-ghost" href="{{$l.SingBox}}" target="_blank" rel="noopener">{{.T "ui.open"}}</a></div>
+          </label>
+          <label class="field"><span>{{.T "user.link_json"}}</span>
+            <div class="copy-row"><input class="input mono" readonly value="{{$l.ClientJSON}}"><a class="btn btn-ghost" href="{{$l.ClientJSON}}">{{.T "ui.download"}}</a></div>
+          </label>
+          <label class="field"><span>{{.T "users.sub_token"}}</span>
+            <div class="copy-row"><input class="input mono" readonly value="{{$v.User.SubToken}}"><button class="btn btn-ghost" type="button" data-copy-sibling>{{.T "ui.copy"}}</button></div>
+          </label>
+          <form method="post" action="/users/{{$v.User.ID}}/rotate" class="inline">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <button class="btn btn-ghost btn-sm" type="submit">{{.T "user.rotate_token"}}</button>
+          </form>
+        </div>
+      </details>
+      <details class="details">
+        <summary>{{.T "user.howto"}}</summary>
+        <div class="stack">
+          <div class="howto"><b>Hiddify</b><span>{{.T "user.howto_hiddify"}}</span></div>
+          <div class="howto"><b>Karing / Clash</b><span>{{.T "user.howto_karing"}}</span></div>
+          <div class="howto"><b>mieru</b><span>{{.T "user.howto_mieru"}}</span></div>
+          <p class="hint">{{.T "user.howto_note"}}</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>{{.T "users.edit"}}</h2></div>
+    <form class="card-body stack" method="post" action="/users/{{$v.User.ID}}" data-dirty-form>
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="form-dock">
+        <span class="form-dock-state" data-dirty-state data-clean="{{.T "common.no_changes"}}" data-dirty="{{.T "common.unsaved"}}">{{.T "common.no_changes"}}</span>
+        <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button>
+      </div>
+      <label class="field"><span>{{.T "users.username"}}</span><input class="input" name="username" value="{{$v.User.Username}}" required pattern="[A-Za-z0-9][A-Za-z0-9_.-]{0,31}"></label>
+      <label class="field">
+        <span>{{.T "users.password"}} <small class="muted">({{.T "ui.optional"}})</small></span>
+        <input class="input" name="password" autocomplete="new-password" placeholder="{{.T "users.password_ph"}}">
+        <small class="hint">{{.T "user.password_once"}}</small>
+      </label>
+      <label class="field">
+        <span>{{.T "users.note"}}</span>
+        <input class="input" name="note" value="{{$v.User.Note}}" maxlength="200">
+      </label>
+      <div class="grid grid-2 compact">
+        <label class="field"><span>{{.T "users.quota_gb"}}</span>
+          <input class="input" type="number" min="0" name="quota_gb" value="{{div $v.User.QuotaMB 1024}}">
+          <small class="hint">{{.T "users.quota_help"}}</small>
+        </label>
+        <label class="field"><span>{{.T "users.quota_days"}}</span>
+          <input class="input" type="number" min="0" max="3650" name="quota_days" value="{{$v.User.QuotaDays}}">
+        </label>
+      </div>
+      <label class="field"><span>{{.T "users.expires"}}</span>
+        <div class="date-field" data-date-picker data-lang="{{.Lang}}" data-placeholder="{{.T "users.date_ph"}}" data-today="{{.T "users.date_today"}}" data-clear="{{.T "users.date_clear"}}">
+          <input class="input date-display" type="text" readonly placeholder="{{.T "users.date_ph"}}" data-date-display>
+          <input type="hidden" name="expires_at" value="{{$v.User.ExpiresAt}}" data-date-value>
+          <button class="icon-btn date-open" type="button" data-date-open aria-label="{{.T "users.expires"}}">{{template "i-calendar"}}</button>
+        </div>
+        <small class="hint">{{.T "users.expires_help"}}</small>
+      </label>
+      <label class="switch-row"><input type="checkbox" name="enabled" {{if $v.User.Enabled}}checked{{end}}><span><b>{{.T "common.enabled"}}</b></span></label>
+      <label class="switch-row"><input type="checkbox" name="allow_private" {{if $v.User.AllowPrivate}}checked{{end}}><span><b>{{.T "users.allow_private"}}</b><small>{{.T "users.allow_private_help"}}</small></span></label>
+      <label class="switch-row"><input type="checkbox" name="allow_loopback" {{if $v.User.AllowLoopback}}checked{{end}}><span><b>{{.T "users.allow_loopback"}}</b><small>{{.T "users.allow_loopback_help"}}</small></span></label>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "user.new_password"}}</h2><span class="badge badge-muted">{{.T "user.password_once"}}</span></div>
+  <div class="card-body actions">
+    <div class="copy-row grow">
+      <input class="input mono" readonly value="{{$v.Password}}" data-secret>
+      <button class="btn btn-ghost" type="button" data-reveal>{{.T "ui.show"}}</button>
+      <button class="btn btn-ghost" type="button" data-copy-sibling>{{.T "ui.copy"}}</button>
+    </div>
+    <form method="post" action="/users/{{$v.User.ID}}/password" class="inline">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="btn btn-ghost" type="submit">{{.T "users.regenerate"}}</button>
+    </form>
+  </div>
+</section>
+{{end}}

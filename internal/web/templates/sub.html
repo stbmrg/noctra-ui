@@ -1,0 +1,42 @@
+{{define "content"}}
+<div class="sub-card card">
+  <div class="sub-head">
+    <div class="brand"><span class="brand-mark">{{template "i-logo"}}</span><b>mieru</b></div>
+    <h2>{{.Data.User.Username}}</h2>
+    {{if .Data.Disabled}}<span class="badge badge-muted">{{.T "sub.disabled"}}</span>{{else if .Data.Expired}}<span class="badge badge-warn">{{.T "sub.expired"}}</span>{{else}}<span class="badge badge-ok">{{.T "common.enabled"}}</span>{{end}}
+  </div>
+
+  {{if .Data.Disabled}}
+    <div class="banner banner-warn">{{template "i-alert"}} {{.T "sub.disabled"}}</div>
+  {{else if .Data.Expired}}
+    <div class="banner banner-warn">{{template "i-alert"}} {{.T "sub.expired"}}</div>
+  {{else}}
+  <div class="sub-traffic">
+    <div><span class="stat-label">{{.T "users.traffic_1d"}}</span><b>{{human .Data.Traffic1d}}</b></div>
+    <div><span class="stat-label">{{.T "users.traffic_30d"}}</span><b>{{human .Data.Traffic30d}}</b></div>
+    {{if .Data.QuotaLimit}}<div><span class="stat-label">{{.T "common.quota"}}</span><b>{{human .Data.QuotaUsed}} / {{human .Data.QuotaLimit}}</b></div>{{end}}
+  </div>
+
+  <div class="qr-box big">
+    {{if .Data.Links.QRSub}}<img src="{{safeURL .Data.Links.QRSub}}" alt="{{.T "user.qr_sub"}}" width="220" height="220">{{end}}
+    <div class="qr-text">
+      <b>{{.T "sub.hiddify"}}</b>
+      <small class="muted">{{.T "sub.open_hint"}}</small>
+      <div class="copy-row">
+        <input class="input mono" readonly value="{{.Data.Links.SubHiddify}}">
+        <button class="btn btn-primary" type="button" data-copy-sibling>{{.T "ui.copy"}}</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sub-actions">
+    <a class="btn btn-ghost" href="{{.Data.Links.SingBox}}">{{.T "sub.hiddify"}}</a>
+    <a class="btn btn-ghost" href="{{.Data.Links.Clash}}">{{.T "sub.clash"}}</a>
+    <a class="btn btn-ghost" href="{{.Data.Links.ClientJSON}}">{{.T "sub.json"}}</a>
+    <a class="btn btn-ghost" href="{{.Data.Links.Links}}">{{.T "sub.links"}}</a>
+  </div>
+  {{end}}
+
+  <div class="auth-foot">mieru · {{.PanelTitle}}</div>
+</div>
+{{end}}

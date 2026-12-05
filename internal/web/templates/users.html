@@ -1,0 +1,126 @@
+{{define "content"}}
+<div class="page-head">
+  <form class="search" method="get" action="/users">
+    <input class="input" type="search" name="q" value="{{.Data.Query}}" placeholder="{{.T "users.search_ph"}}">
+    <button class="btn btn-ghost" type="submit">{{.T "common.search"}}</button>
+  </form>
+  <button class="btn btn-primary" data-open-dialog="new-user">{{.T "users.new"}}</button>
+</div>
+
+<section class="card">
+  {{if .Data.Users}}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{{.T "users.username"}}</th>
+          <th>{{.T "users.online"}}</th>
+          <th>{{.T "common.status"}}</th>
+          <th>{{.T "users.traffic_1d"}}</th>
+          <th>{{.T "users.traffic_30d"}}</th>
+          <th>{{.T "common.quota"}}</th>
+          <th>{{.T "users.last_active"}}</th>
+          <th class="right">{{.T "common.actions"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+      {{range .Data.Users}}
+        <tr>
+          <td>
+            <a class="link" href="/users/{{.User.ID}}">{{.User.Username}}</a>
+            {{if .User.Note}}<small class="muted block">{{.User.Note}}</small>{{end}}
+          </td>
+          <td><span class="conn-state {{if .Online}}on{{else}}off{{end}}" title="{{$.T "users.online_help"}}"><span class="dot dot-{{if .Online}}ok{{else}}err{{end}}"></span>{{if .Online}}{{$.T "users.online"}}{{else}}{{$.T "users.offline"}}{{end}}</span></td>
+          <td>
+            {{if .Active}}<span class="badge badge-ok">{{$.T "common.enabled"}}</span>{{else if .Expired}}<span class="badge badge-warn">{{$.T "sub.expired"}}</span>{{else}}<span class="badge badge-muted">{{$.T "common.disabled"}}</span>{{end}}
+          </td>
+          <td>{{human .Traffic1d}}</td>
+          <td>{{human .Traffic30d}}</td>
+          <td>
+            {{if .QuotaLimit}}
+              <div class="progress"><span style="width: {{pct .QuotaUsed .QuotaLimit}}%"></span></div>
+              <small class="muted">{{human .QuotaUsed}} / {{human .QuotaLimit}}</small>
+            {{else}}<span class="muted">{{$.T "common.unlimited"}}</span>{{end}}
+          </td>
+          <td class="muted">{{shortTime .LastActive}}</td>
+          <td class="right actions">
+            <a class="btn btn-ghost btn-sm" href="/users/{{.User.ID}}">{{$.T "users.edit"}}</a>
+            <form method="post" action="/users/{{.User.ID}}/toggle" class="inline">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <button class="btn btn-ghost btn-sm" type="submit">{{if .User.Enabled}}{{$.T "common.disabled"}}{{else}}{{$.T "common.enabled"}}{{end}}</button>
+            </form>
+            <form method="post" action="/users/{{.User.ID}}/delete" class="inline" data-confirm="{{$.T "users.delete_confirm"}}">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <button class="btn btn-danger btn-sm" type="submit">{{$.T "common.delete"}}</button>
+            </form>
+          </td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <div class="card-body"><div class="empty">{{.T "users.empty"}}<div><button class="btn btn-primary" data-open-dialog="new-user">{{.T "users.new"}}</button></div></div></div>
+  {{end}}
+</section>
+
+<dialog class="modal" id="new-user">
+  <form method="post" action="/users" class="modal-card">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <header class="modal-head">
+      <h2>{{.T "users.new"}}</h2>
+      <button class="icon-btn" type="button" data-close-dialog>✕</button>
+    </header>
+    <div class="modal-body stack">
+      <label class="field">
+        <span>{{.T "users.username"}}</span>
+        <input class="input" name="username" required pattern="[A-Za-z0-9][A-Za-z0-9_.-]{0,31}" placeholder="{{.T "users.username_ph"}}">
+        <small class="hint">A-Z a-z 0-9 _ . -</small>
+      </label>
+      <label class="field">
+        <span>{{.T "users.password"}}</span>
+        <div class="input-row">
+          <input class="input" name="password" id="new-password" autocomplete="new-password" placeholder="{{.T "users.password_ph"}}">
+          <button class="btn btn-ghost" type="button" data-generate-password="new-password">{{.T "users.gen_password"}}</button>
+        </div>
+      </label>
+      <label class="field">
+        <span>{{.T "users.note"}}</span>
+        <input class="input" name="note" maxlength="200" placeholder="{{.T "users.note_ph"}}">
+      </label>
+      <div class="grid grid-2 compact">
+        <label class="field">
+          <span>{{.T "users.quota_gb"}}</span>
+          <input class="input" type="number" min="0" step="1" name="quota_gb" value="0">
+          <small class="hint">{{.T "users.quota_help"}}</small>
+        </label>
+        <label class="field">
+          <span>{{.T "users.quota_days"}}</span>
+          <input class="input" type="number" min="0" max="3650" step="1" name="quota_days" value="0">
+        </label>
+      </div>
+      <label class="field">
+        <span>{{.T "users.expires"}} <small class="muted">({{.T "ui.optional"}})</small></span>
+        <div class="date-field" data-date-picker data-lang="{{.Lang}}" data-placeholder="{{.T "users.date_ph"}}" data-today="{{.T "users.date_today"}}" data-clear="{{.T "users.date_clear"}}">
+          <input class="input date-display" type="text" readonly placeholder="{{.T "users.date_ph"}}" data-date-display>
+          <input type="hidden" name="expires_at" value="" data-date-value>
+          <button class="icon-btn date-open" type="button" data-date-open aria-label="{{.T "users.expires"}}">{{template "i-calendar"}}</button>
+        </div>
+        <small class="hint">{{.T "users.expires_help"}}</small>
+      </label>
+      <label class="switch-row">
+        <input type="checkbox" name="allow_private">
+        <span><b>{{.T "users.allow_private"}}</b><small>{{.T "users.allow_private_help"}}</small></span>
+      </label>
+      <label class="switch-row">
+        <input type="checkbox" name="allow_loopback">
+        <span><b>{{.T "users.allow_loopback"}}</b><small>{{.T "users.allow_loopback_help"}}</small></span>
+      </label>
+    </div>
+    <footer class="modal-foot">
+      <button class="btn btn-ghost" type="button" data-close-dialog>{{.T "common.cancel"}}</button>
+      <button class="btn btn-primary" type="submit">{{.T "common.create"}}</button>
+    </footer>
+  </form>
+</dialog>
+{{end}}

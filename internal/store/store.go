@@ -1,0 +1,496 @@
+// Package store persists panel state in SQLite.
+package store
+
+import (
+	"database/sql"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
+	_ "modernc.org/sqlite"
+)
+
+type Store struct {
+	db *sql.DB
+}
+
+const timeLayout = time.RFC3339
+
+func Open(path string) (*Store, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return nil, err
+	}
+	dsn := fmt.Sprintf("file:%s?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=synchronous(NORMAL)", path)
+	db, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1)
+	if err := db.Ping(); err != nil {
+		return nil, err
+	}
+	return &Store{db: db}, nil
+}
+
+func (s *Store) Close() error { return s.db.Close() }
+
+func (s *Store) Migrate() error {
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS settings (
+			key TEXT PRIMARY KEY,
+			value TEXT NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS admins (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			username TEXT UNIQUE NOT NULL,
+			password_hash TEXT NOT NULL,
+			must_change INTEGER NOT NULL DEFAULT 0,
+			created_at TEXT NOT NULL,
+			last_login TEXT NOT NULL DEFAULT ''
+		)`,
+		`CREATE TABLE IF NOT EXISTS users (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			username TEXT UNIQUE NOT NULL,
+			password_enc TEXT NOT NULL,
+			enabled INTEGER NOT NULL DEFAULT 1,
+			note TEXT NOT NULL DEFAULT '',
+			quota_days INTEGER NOT NULL DEFAULT 0,
+			quota_mb INTEGER NOT NULL DEFAULT 0,
+			allow_private INTEGER NOT NULL DEFAULT 0,
+			allow_loopback INTEGER NOT NULL DEFAULT 0,
+			expires_at TEXT NOT NULL DEFAULT '',
+			sub_token TEXT UNIQUE NOT NULL,
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS server_config (
+			id INTEGER PRIMARY KEY CHECK (id = 1),
+			config_json TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS traffic (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			username TEXT NOT NULL,
+			ts INTEGER NOT NULL,
+			down INTEGER NOT NULL DEFAULT 0,
+			up INTEGER NOT NULL DEFAULT 0
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_traffic_ts ON traffic(ts)`,
+		`CREATE INDEX IF NOT EXISTS idx_traffic_user_ts ON traffic(username, ts)`,
+		`CREATE TABLE IF NOT EXISTS sessions (
+			token_hash TEXT PRIMARY KEY,
+			admin_id INTEGER NOT NULL,
+			csrf TEXT NOT NULL,
+			created_at INTEGER NOT NULL,
+			expires_at INTEGER NOT NULL,
+			ip TEXT NOT NULL DEFAULT '',
+			ua TEXT NOT NULL DEFAULT ''
+		)`,
+		`CREATE TABLE IF NOT EXISTS audit (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			ts TEXT NOT NULL,
+			actor TEXT NOT NULL,
+			action TEXT NOT NULL,
+			details TEXT NOT NULL DEFAULT '',
+			ip TEXT NOT NULL DEFAULT ''
+		)`,
+		`CREATE TABLE IF NOT EXISTS login_attempts (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			ip TEXT NOT NULL,
+			ts INTEGER NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_login_ip_ts ON login_attempts(ip, ts)`,
+	}
+	for _, stmt := range stmts {
+		if _, err := s.db.Exec(stmt); err != nil {
+			return fmt.Errorf("migrate: %w", err)
+		}
+	}
+	return nil
+}
+
+// ---------- settings ----------
+
+func (s *Store) GetSetting(key string) (string, bool, error) {
+	var v string
+	err := s.db.QueryRow(`SELECT value FROM settings WHERE key = ?`, key).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return v, true, nil
+}
+
+func (s *Store) SetSetting(key, value string) error {
+	_, err := s.db.Exec(`INSERT INTO settings(key, value) VALUES(?, ?)
+		ON CONFLICT(key) DO UPDATE SET value = excluded.value`, key, value)
+	return err
+}
+
+func (s *Store) AllSettings() (map[string]string, error) {
+	rows, err := s.db.Query(`SELECT key, value FROM settings`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			return nil, err
+		}
+		out[k] = v
+	}
+	return out, rows.Err()
+}
+
+// ---------- admins ----------
+
+type Admin struct {
+	ID           int64
+	Username     string
+	PasswordHash string
+	MustChange   bool
+	CreatedAt    string
+	LastLogin    string
+}
+
+func (s *Store) CountAdmins() (int, error) {
+	var n int
+	err := s.db.QueryRow(`SELECT COUNT(*) FROM admins`).Scan(&n)
+	return n, err
+}
+
+func (s *Store) CreateAdmin(username, hash string, mustChange bool) (*Admin, error) {
+	now := time.Now().UTC().Format(timeLayout)
+	res, err := s.db.Exec(`INSERT INTO admins(username, password_hash, must_change, created_at) VALUES(?,?,?,?)`,
+		username, hash, boolInt(mustChange), now)
+	if err != nil {
+		return nil, err
+	}
+	id, _ := res.LastInsertId()
+	return &Admin{ID: id, Username: username, PasswordHash: hash, MustChange: mustChange, CreatedAt: now}, nil
+}
+
+func (s *Store) AdminByUsername(username string) (*Admin, error) {
+	return s.scanAdmin(`SELECT id, username, password_hash, must_change, created_at, last_login FROM admins WHERE username = ?`, username)
+}
+
+func (s *Store) AdminByID(id int64) (*Admin, error) {
+	return s.scanAdmin(`SELECT id, username, password_hash, must_change, created_at, last_login FROM admins WHERE id = ?`, id)
+}
+
+func (s *Store) scanAdmin(query string, arg any) (*Admin, error) {
+	var a Admin
+	var must int
+	err := s.db.QueryRow(query, arg).Scan(&a.ID, &a.Username, &a.PasswordHash, &must, &a.CreatedAt, &a.LastLogin)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	a.MustChange = must != 0
+	return &a, nil
+}
+
+func (s *Store) UpdateAdminPassword(id int64, hash string, mustChange bool) error {
+	_, err := s.db.Exec(`UPDATE admins SET password_hash = ?, must_change = ? WHERE id = ?`, hash, boolInt(mustChange), id)
+	return err
+}
+
+func (s *Store) TouchAdminLogin(id int64) error {
+	_, err := s.db.Exec(`UPDATE admins SET last_login = ? WHERE id = ?`, time.Now().UTC().Format(timeLayout), id)
+	return err
+}
+
+// ---------- users ----------
+
+type User struct {
+	ID            int64
+	Username      string
+	PasswordEnc   string
+	Enabled       bool
+	Note          string
+	QuotaDays     int
+	QuotaMB       int
+	AllowPrivate  bool
+	AllowLoopback bool
+	ExpiresAt     string
+	SubToken      string
+	CreatedAt     string
+	UpdatedAt     string
+}
+
+const userColumns = `id, username, password_enc, enabled, note, quota_days, quota_mb,
+	allow_private, allow_loopback, expires_at, sub_token, created_at, updated_at`
+
+func (s *Store) ListUsers() ([]*User, error) {
+	rows, err := s.db.Query(`SELECT ` + userColumns + ` FROM users ORDER BY username`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []*User
+	for rows.Next() {
+		u, err := scanUser(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) UserByID(id int64) (*User, error) {
+	return s.scanUserOne(`SELECT `+userColumns+` FROM users WHERE id = ?`, id)
+}
+
+func (s *Store) UserByUsername(username string) (*User, error) {
+	return s.scanUserOne(`SELECT `+userColumns+` FROM users WHERE username = ?`, username)
+}
+
+func (s *Store) UserByToken(token string) (*User, error) {
+	return s.scanUserOne(`SELECT `+userColumns+` FROM users WHERE sub_token = ?`, token)
+}
+
+func (s *Store) scanUserOne(query string, arg any) (*User, error) {
+	u, err := scanUser(s.db.QueryRow(query, arg))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return u, err
+}
+
+type scanner interface{ Scan(dest ...any) error }
+
+func scanUser(sc scanner) (*User, error) {
+	var u User
+	var enabled, allowPriv, allowLoop int
+	err := sc.Scan(&u.ID, &u.Username, &u.PasswordEnc, &enabled, &u.Note, &u.QuotaDays, &u.QuotaMB,
+		&allowPriv, &allowLoop, &u.ExpiresAt, &u.SubToken, &u.CreatedAt, &u.UpdatedAt)
+	if err != nil {
+		return nil, err
+	}
+	u.Enabled = enabled != 0
+	u.AllowPrivate = allowPriv != 0
+	u.AllowLoopback = allowLoop != 0
+	return &u, nil
+}
+
+func (s *Store) CreateUser(u *User) error {
+	now := time.Now().UTC().Format(timeLayout)
+	if u.CreatedAt == "" {
+		u.CreatedAt = now
+	}
+	u.UpdatedAt = now
+	res, err := s.db.Exec(`INSERT INTO users(username, password_enc, enabled, note, quota_days, quota_mb,
+		allow_private, allow_loopback, expires_at, sub_token, created_at, updated_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
+		u.Username, u.PasswordEnc, boolInt(u.Enabled), u.Note, u.QuotaDays, u.QuotaMB,
+		boolInt(u.AllowPrivate), boolInt(u.AllowLoopback), u.ExpiresAt, u.SubToken, u.CreatedAt, u.UpdatedAt)
+	if err != nil {
+		return err
+	}
+	u.ID, _ = res.LastInsertId()
+	return nil
+}
+
+func (s *Store) UpdateUser(u *User) error {
+	u.UpdatedAt = time.Now().UTC().Format(timeLayout)
+	_, err := s.db.Exec(`UPDATE users SET username = ?, password_enc = ?, enabled = ?, note = ?,
+		quota_days = ?, quota_mb = ?, allow_private = ?, allow_loopback = ?, expires_at = ?, updated_at = ?
+		WHERE id = ?`,
+		u.Username, u.PasswordEnc, boolInt(u.Enabled), u.Note, u.QuotaDays, u.QuotaMB,
+		boolInt(u.AllowPrivate), boolInt(u.AllowLoopback), u.ExpiresAt, u.UpdatedAt, u.ID)
+	return err
+}
+
+func (s *Store) DeleteUser(id int64) error {
+	_, err := s.db.Exec(`DELETE FROM users WHERE id = ?`, id)
+	return err
+}
+
+func (s *Store) RotateSubToken(id int64, token string) error {
+	_, err := s.db.Exec(`UPDATE users SET sub_token = ?, updated_at = ? WHERE id = ?`,
+		token, time.Now().UTC().Format(timeLayout), id)
+	return err
+}
+
+// ---------- server config ----------
+
+func (s *Store) GetServerConfig() (string, error) {
+	var v string
+	err := s.db.QueryRow(`SELECT config_json FROM server_config WHERE id = 1`).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return v, err
+}
+
+func (s *Store) SetServerConfig(jsonStr string) error {
+	_, err := s.db.Exec(`INSERT INTO server_config(id, config_json, updated_at) VALUES(1, ?, ?)
+		ON CONFLICT(id) DO UPDATE SET config_json = excluded.config_json, updated_at = excluded.updated_at`,
+		jsonStr, time.Now().UTC().Format(timeLayout))
+	return err
+}
+
+// ---------- traffic ----------
+
+type TrafficPoint struct {
+	Username string
+	TS       int64
+	Down     int64
+	Up       int64
+}
+
+func (s *Store) AddTraffic(points []TrafficPoint) error {
+	if len(points) == 0 {
+		return nil
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	stmt, err := tx.Prepare(`INSERT INTO traffic(username, ts, down, up) VALUES(?,?,?,?)`)
+	if err != nil {
+		return err
+	}
+	defer stmt.Close()
+	for _, p := range points {
+		if _, err := stmt.Exec(p.Username, p.TS, p.Down, p.Up); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func (s *Store) TrafficSeries(since int64) ([]TrafficPoint, error) {
+	rows, err := s.db.Query(`SELECT username, ts, down, up FROM traffic WHERE ts >= ? ORDER BY ts`, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []TrafficPoint
+	for rows.Next() {
+		var p TrafficPoint
+		if err := rows.Scan(&p.Username, &p.TS, &p.Down, &p.Up); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) PruneTraffic(before int64) error {
+	_, err := s.db.Exec(`DELETE FROM traffic WHERE ts < ?`, before)
+	return err
+}
+
+// ---------- sessions ----------
+
+type Session struct {
+	TokenHash string
+	AdminID   int64
+	CSRF      string
+	CreatedAt int64
+	ExpiresAt int64
+	IP        string
+	UA        string
+}
+
+func (s *Store) CreateSession(sess *Session) error {
+	_, err := s.db.Exec(`INSERT INTO sessions(token_hash, admin_id, csrf, created_at, expires_at, ip, ua)
+		VALUES(?,?,?,?,?,?,?)`, sess.TokenHash, sess.AdminID, sess.CSRF, sess.CreatedAt, sess.ExpiresAt, sess.IP, sess.UA)
+	return err
+}
+
+func (s *Store) SessionByHash(hash string) (*Session, error) {
+	var sess Session
+	err := s.db.QueryRow(`SELECT token_hash, admin_id, csrf, created_at, expires_at, ip, ua FROM sessions WHERE token_hash = ?`, hash).
+		Scan(&sess.TokenHash, &sess.AdminID, &sess.CSRF, &sess.CreatedAt, &sess.ExpiresAt, &sess.IP, &sess.UA)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &sess, nil
+}
+
+func (s *Store) DeleteSession(hash string) error {
+	_, err := s.db.Exec(`DELETE FROM sessions WHERE token_hash = ?`, hash)
+	return err
+}
+
+func (s *Store) DeleteAdminSessions(adminID int64, exceptHash string) error {
+	_, err := s.db.Exec(`DELETE FROM sessions WHERE admin_id = ? AND token_hash <> ?`, adminID, exceptHash)
+	return err
+}
+
+func (s *Store) DeleteExpiredSessions(now int64) error {
+	_, err := s.db.Exec(`DELETE FROM sessions WHERE expires_at < ?`, now)
+	return err
+}
+
+// ---------- audit / login attempts ----------
+
+type AuditEntry struct {
+	ID      int64
+	TS      string
+	Actor   string
+	Action  string
+	Details string
+	IP      string
+}
+
+func (s *Store) Audit(actor, action, details, ip string) error {
+	_, err := s.db.Exec(`INSERT INTO audit(ts, actor, action, details, ip) VALUES(?,?,?,?,?)`,
+		time.Now().UTC().Format(timeLayout), actor, action, details, ip)
+	return err
+}
+
+func (s *Store) RecentAudit(limit int) ([]AuditEntry, error) {
+	rows, err := s.db.Query(`SELECT id, ts, actor, action, details, ip FROM audit ORDER BY id DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []AuditEntry
+	for rows.Next() {
+		var e AuditEntry
+		if err := rows.Scan(&e.ID, &e.TS, &e.Actor, &e.Action, &e.Details, &e.IP); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) AddLoginAttempt(ip string) error {
+	_, err := s.db.Exec(`INSERT INTO login_attempts(ip, ts) VALUES(?, ?)`, ip, time.Now().Unix())
+	return err
+}
+
+func (s *Store) CountLoginAttempts(ip string, since int64) (int, error) {
+	var n int
+	err := s.db.QueryRow(`SELECT COUNT(*) FROM login_attempts WHERE ip = ? AND ts >= ?`, ip, since).Scan(&n)
+	return n, err
+}
+
+func (s *Store) ClearLoginAttempts(ip string) error {
+	_, err := s.db.Exec(`DELETE FROM login_attempts WHERE ip = ?`, ip)
+	return err
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}

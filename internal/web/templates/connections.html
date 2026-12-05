@@ -1,0 +1,29 @@
+{{define "content"}}
+<div class="page-head">
+  <div class="page-title"><h2>{{.T "conn.count"}}: {{len .Data.Connections}}</h2></div>
+  <a class="btn btn-ghost" href="/connections">{{.T "common.refresh"}}</a>
+</div>
+<section class="card">
+  {{if .Data.Connections}}
+  <div class="table-wrap">
+    <table class="table mono-table">
+      <thead><tr>
+        <th>{{.T "conn.session"}}</th><th>{{.T "conn.protocol"}}</th><th>{{.T "conn.local"}}</th><th>{{.T "conn.remote"}}</th>
+        <th>{{.T "conn.state"}}</th><th>{{.T "conn.recv"}}</th><th>{{.T "conn.send"}}</th><th>{{.T "conn.last_recv"}}</th><th>{{.T "conn.last_send"}}</th>
+      </tr></thead>
+      <tbody>
+      {{range .Data.Connections}}
+        <tr>
+          <td>{{.SessionID}}</td><td><span class="badge badge-muted">{{.Protocol}}</span></td><td>{{.Local}}</td><td>{{.Remote}}</td>
+          <td>{{if eq .State "ESTABLISHED"}}<span class="badge badge-ok">{{.State}}</span>{{else}}{{.State}}{{end}}</td>
+          <td>{{.RecvQ}}</td><td>{{.SendQ}}</td><td>{{.LastRecv}}</td><td>{{.LastSend}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <div class="card-body"><div class="empty">{{.T "conn.empty"}}</div></div>
+  {{end}}
+</section>
+{{end}}

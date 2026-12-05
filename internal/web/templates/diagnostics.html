@@ -1,0 +1,167 @@
+{{define "content"}}
+{{$o := .Data.Overview}}
+<div class="grid grid-4">
+  <div class="card stat">
+    <span class="stat-label">{{.T "diag.status"}}</span>
+    <div class="stat-value">{{if $o.Running}}<span class="dot dot-ok"></span> {{statusText $o.Status .Lang}}{{else}}<span class="dot dot-warn"></span> {{statusText $o.Status .Lang}}{{end}}</div>
+    <span class="stat-sub">{{if $o.Installed}}{{.T "dash.installed"}}{{else}}{{.T "dash.not_installed"}}{{end}}</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">{{.T "diag.version"}}</span>
+    <div class="stat-value small">{{default "—" $o.Version}}</div>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">{{.T "diag.systemd"}}</span>
+    <div class="stat-value small">
+      {{if eq $o.Systemd "active"}}<span class="dot dot-ok"></span>{{else}}<span class="dot dot-warn"></span>{{end}}
+      {{systemdText $o.Systemd .Lang}}
+    </div>
+    <span class="stat-sub">{{.T "diag.systemd_short"}}</span>
+  </div>
+  <div class="card stat">
+    <span class="stat-label">{{.T "diag.time_tcp"}}</span>
+    <div class="stat-value small">{{ntpText .Data.NTP .Lang}}</div>
+    <span class="stat-sub">TCP: {{default "—" .Data.BBR}} · {{.T "diag.time_tcp_short"}}</span>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "diag.status_help_title"}}</h2></div>
+  <div class="card-body">
+    <div class="grid grid-3">
+      <div>
+        <b>{{.T "diag.systemd"}}</b>
+        <p class="hint">{{.T "diag.status_help_systemd"}}</p>
+      </div>
+      <div>
+        <b>{{.T "diag.ntp"}}</b>
+        <p class="hint">{{.T "diag.status_help_ntp"}}</p>
+      </div>
+      <div>
+        <b>{{.T "diag.bbr"}}</b>
+        <p class="hint">{{.T "diag.status_help_bbr"}}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="grid grid-2 items-start">
+  <section class="card">
+    <div class="card-head"><h2>{{.T "diag.title"}}</h2></div>
+    <div class="card-body stack">
+      {{if .Data.UpdateAvailable}}
+      <div class="banner banner-info">{{template "i-info"}} {{.T "diag.update_available"}} <b>v{{.Data.LatestMita}}</b>. {{.T "diag.update_hint_short"}}</div>
+      {{end}}
+      {{if and $o.Installed (ne $o.Status "RUNNING")}}
+        {{if eq $o.UsersActive 0}}
+        <div class="banner banner-warn">{{template "i-alert"}} {{.T "diag.no_users_hint"}} <a class="link" href="/users">{{.T "users.new"}}</a></div>
+        {{else}}
+        <div class="banner banner-warn">{{template "i-alert"}} {{.T "diag.idle_hint"}}</div>
+        {{end}}
+      {{end}}
+      <div class="actions">
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="reload"><button class="btn {{if $o.Installed}}btn-accent{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.reload"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="restart"><button class="btn {{if $o.Installed}}btn-warn{{else}}btn-muted{{end}}" type="submit" data-confirm="{{.T "diag.confirm_restart"}}" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.restart"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="stop"><button class="btn {{if $o.Installed}}btn-danger{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.stop"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="start"><button class="btn {{if $o.Installed}}btn-ok{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.start"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="sync"><button class="btn {{if $o.Installed}}btn-primary{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "server.apply"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="check_update"><button class="btn {{if $o.Installed}}btn-accent{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.check_update"}}</button></form>
+        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="service_status"><button class="btn btn-accent" type="submit">{{.T "diag.service_status"}}</button></form>
+      </div>
+      <p class="hint">{{.T "diag.actions_help"}}</p>
+      {{if $o.Installed}}
+      <div class="banner banner-info">{{template "i-info"}} {{.T "diag.update_hint"}}</div>
+      <form method="post" action="/diagnostics/install" class="input-row">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input class="input mono" name="version" placeholder="latest / {{default "3.40.0" $o.Version}}">
+        <button class="btn {{if .Data.UpdateAvailable}}btn-primary{{else}}btn-muted{{end}}" type="submit">{{.T "diag.reinstall"}}</button>
+      </form>
+      {{else}}
+      <div class="banner banner-warn">{{template "i-alert"}} {{.T "diag.install_missing"}}</div>
+      {{end}}
+      {{if .Data.JobID}}
+      <div class="job" data-job="{{.Data.JobID}}">
+        <div class="job-head"><b>{{.T "diag.job"}}</b><span class="badge badge-warn" data-job-status>{{.T "diag.job_running"}}</span></div>
+        <pre class="code" data-job-log></pre>
+      </div>
+      {{end}}
+    </div>
+  </section>
+
+  <section class="card" id="checks">
+    <div class="card-head"><h2>{{.T "diag.checks"}}</h2><span class="badge badge-muted">{{.T "diag.check_badge"}}</span></div>
+    <div class="card-body stack">
+      <form method="post" action="/diagnostics/action#checks" class="stack" data-check-form>
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="action" value="check">
+        <div class="grid grid-2 compact">
+          <label class="field"><span>{{.T "diag.check_kind"}}</span>
+            <select class="select" name="check_kind" data-check-kind>
+              <option value="ping" {{if or (eq .Data.CheckKind "") (eq .Data.CheckKind "ping")}}selected{{end}}>{{.T "diag.check_ping"}}</option>
+              <option value="tcp" {{if eq .Data.CheckKind "tcp"}}selected{{end}}>{{.T "diag.check_tcp"}}</option>
+              <option value="trace" {{if eq .Data.CheckKind "trace"}}selected{{end}}>{{.T "diag.check_trace"}}</option>
+            </select>
+          </label>
+          <label class="field"><span>{{.T "diag.check_target"}}</span>
+            <input class="input mono" name="check_target" value="{{.Data.CheckTarget}}" placeholder="{{.T "diag.check_target_ph"}}" required autocomplete="off">
+          </label>
+        </div>
+        <label class="field" data-check-port-field {{if ne .Data.CheckKind "tcp"}}hidden{{end}}>
+          <span>{{.T "diag.check_port"}}</span>
+          <input class="input" type="number" min="1" max="65535" name="check_port" value="{{.Data.CheckPort}}" placeholder="443">
+          <small class="hint">{{.T "diag.check_port_note"}}</small>
+        </label>
+        <p class="hint" data-check-desc
+           data-ping="{{.T "diag.check_ping_desc"}}"
+           data-tcp="{{.T "diag.check_tcp_desc"}}"
+           data-trace="{{.T "diag.check_trace_desc"}}">{{if eq .Data.CheckKind "tcp"}}{{.T "diag.check_tcp_desc"}}{{else if eq .Data.CheckKind "trace"}}{{.T "diag.check_trace_desc"}}{{else}}{{.T "diag.check_ping_desc"}}{{end}}</p>
+        <div><button class="btn btn-primary" type="submit">{{.T "diag.check_run"}}</button></div>
+      </form>
+      {{if .Data.CheckError}}
+      <div class="flash flash-err">{{.Data.CheckError}}</div>
+      {{end}}
+      {{if .Data.CheckOutput}}
+      <div class="stack">
+        <div class="actions"><b>{{.T "diag.check_result"}}</b><span class="badge badge-muted">{{.Data.CheckCommand}}</span><span class="muted mono">{{.Data.CheckTarget}}{{if eq .Data.CheckKind "tcp"}}:{{.Data.CheckPort}}{{end}}</span></div>
+        <pre class="code scroll">{{.Data.CheckOutput}}</pre>
+      </div>
+      {{end}}
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "diag.service_status_title"}}</h2><span class="badge badge-muted">{{.T "diag.service_badge"}}</span></div>
+  <div class="card-body stack">
+    <p class="hint">{{.T "diag.service_status_help"}}</p>
+    <pre class="code scroll">{{if .Data.ServiceStatus}}{{.Data.ServiceStatus}}{{else}}{{.T "diag.service_status_empty"}}{{end}}</pre>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "diag.ports"}}</h2></div>
+  <div class="card-body"><pre class="code">{{if .Data.Ports}}{{.Data.Ports}}{{else}}{{.T "common.no_data"}}{{end}}</pre></div>
+</section>
+
+<details class="card">
+  <summary class="card-head"><h2>{{.T "diag.logs"}}</h2></summary>
+  <div class="card-body"><pre class="code scroll">{{if .Data.Logs}}{{.Data.Logs}}{{else}}{{.T "common.no_data"}}{{end}}</pre></div>
+</details>
+
+<details class="card">
+  <summary class="card-head"><h2>{{.T "diag.metrics"}}</h2></summary>
+  <div class="card-body"><pre class="code scroll">{{if .Data.Metrics}}{{.Data.Metrics}}{{else}}{{.T "common.no_data"}}{{end}}</pre></div>
+</details>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "diag.audit"}}</h2></div>
+  {{if .Data.Audit}}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>#</th><th>{{.T "common.created"}}</th><th>{{.T "settings.username"}}</th><th>{{.T "common.actions"}}</th><th>{{.T "common.note"}}</th><th>IP</th></tr></thead>
+      <tbody>{{range .Data.Audit}}<tr><td class="muted">{{.ID}}</td><td class="muted">{{shortTime .TS}}</td><td>{{.Actor}}</td><td><span class="badge badge-muted">{{.Action}}</span></td><td class="muted">{{.Details}}</td><td class="mono">{{.IP}}</td></tr>{{end}}</tbody>
+    </table>
+  </div>
+  {{else}}<div class="card-body muted">{{.T "dash.no_events"}}</div>{{end}}
+</section>
+{{end}}
