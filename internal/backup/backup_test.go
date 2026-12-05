@@ -9,6 +9,26 @@ import (
 	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
+func TestPruneKeepsNewest(t *testing.T) {
+	m := NewManager(t.TempDir(), t.TempDir(), "test")
+	if err := m.ensureDirs(); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 5; i++ {
+		name := filepath.Join(m.dir(TypeScheduled), "noctra-scheduled-"+string(rune('a'+i))+".ncbak")
+		if err := os.WriteFile(name, []byte("test"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := m.Prune(TypeScheduled, 3); err != nil {
+		t.Fatal(err)
+	}
+	files, err := m.List(TypeScheduled)
+	if err != nil || len(files) != 3 {
+		t.Fatalf("after prune: %d files, %v", len(files), err)
+	}
+}
+
 func TestCreateAndRestore(t *testing.T) {
 	root := t.TempDir()
 	dataDir := t.TempDir()
