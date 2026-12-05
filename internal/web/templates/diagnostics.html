@@ -66,7 +66,6 @@
         <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="start"><button class="btn {{if $o.Installed}}btn-ok{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.start"}}</button></form>
         <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="sync"><button class="btn {{if $o.Installed}}btn-primary{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "server.apply"}}</button></form>
         <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="check_update"><button class="btn {{if $o.Installed}}btn-accent{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "diag.check_update"}}</button></form>
-        <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="service_status"><button class="btn btn-accent" type="submit">{{.T "diag.service_status"}}</button></form>
       </div>
       <p class="hint">{{.T "diag.actions_help"}}</p>
       {{if $o.Installed}}
@@ -134,6 +133,7 @@
   <div class="card-head"><h2>{{.T "diag.service_status_title"}}</h2><span class="badge badge-muted">{{.T "diag.service_badge"}}</span></div>
   <div class="card-body stack">
     <p class="hint">{{.T "diag.service_status_help"}}</p>
+    <div class="actions"><form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="service_status"><button class="btn btn-accent" type="submit">{{.T "diag.service_status"}}</button></form></div>
     <pre class="code scroll">{{if .Data.ServiceStatus}}{{.Data.ServiceStatus}}{{else}}{{.T "diag.service_status_empty"}}{{end}}</pre>
   </div>
 </section>
