@@ -15,9 +15,13 @@ Browser → Noctra UI → mita daemon (TCP/UDP) → Internet
 
 | Component | Role |
 |---|---|
-| **Noctra UI** | web panel, HTTP API, SQLite, scheduler |
+| **Noctra UI** | web panel, HTTP API, SQLite scheduler; built-in PWA, SSH terminal and network checks |
 | **mita** | official mieru server, listens on TCP/UDP ports |
 | **mieru / Hiddify / Clash clients** | connect users to mita |
+| **SOCKS5 outbounds** | optional proxies and outbound rules for mieru |
+
+The panel is a single Go binary with embedded templates and static files; the source is open in the
+[repository](https://github.com/stbmrg/noctra-ui).
 
 ## Requirements
 
@@ -38,7 +42,7 @@ Browser → Noctra UI → mita daemon (TCP/UDP) → Internet
      | sudo bash -s --
    ```
 
-2. Open `http://SERVER_IP:2096`, sign in with the printed credentials and change the password.
+2. Open the HTTPS URL printed by the installer (for a self-signed certificate, confirm the browser warning), sign in with the printed credentials and change the password.
 
 3. Open the ports in your firewall/security group:
 
@@ -53,19 +57,32 @@ Browser → Noctra UI → mita daemon (TCP/UDP) → Internet
 5. Create a user in **Users**, open the user page and import the Hiddify link or subscription URL
    into your client.
 
+## Source and releases
+
+The panel source, templates, static files and installer live in the public repository. There are no
+prebuilt binaries in `dist/`: GitHub Actions builds amd64/arm64 archives for every `v*` tag and attaches
+them to the Release Assets. Build it yourself with:
+
+```bash
+git clone https://github.com/stbmrg/noctra-ui.git
+cd noctra-ui
+go build ./cmd/noctra-ui
+go test ./...
+```
+
 ## Documentation map
 
 | Document | Contents |
 |---|---|
 | [Installation](installation.md) | one-command install, flags, TLS, firewall, update |
 | [Uninstall](uninstall.md) | one-command removal, data and mita cleanup, verification |
-| [Server and users](configuration.md) | transports, ports, MTU, DNS, traffic pattern, egress, users, quotas |
-| [Clients](clients.md) | Hiddify, Karing/Clash, official mieru, links and import steps |
+| [Server and users](configuration.md) | transports, ports, MTU, DNS, traffic pattern, SOCKS5 outbounds, users, quotas |
+| [Clients](clients.md) | Hiddify, Karing/Clash, official mieru, links and import steps, QR |
 | [Subscriptions](subscriptions.md) | endpoints, formats, headers, tokens, expiry |
-| [Operations and security](operations.md) | systemd, logs, diagnostics, backups, updates, hardening |
+| [Operations and security](operations.md) | systemd, logs, diagnostics, network checks, terminal, PWA, backups, hardening |
 | [Architecture](architecture.md) | components, config sync, database schema, HTTP routes |
 | [Russia: blocking reality](russia.md) | TCP freezing, IP blocks, practical recommendations |
-| [Troubleshooting and FAQ](troubleshooting.md) | symptoms, commands, frequently asked questions |
+| [Troubleshooting and FAQ](troubleshooting.md) | symptoms, commands, checks, frequently asked questions |
 
 ## Conventions used in the docs
 

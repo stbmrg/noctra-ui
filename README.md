@@ -28,11 +28,11 @@
 - **Конфигурации клиентов**: Hiddify/sing-box JSON, mihomo/Clash Meta YAML, официальные `mieru://`
   (protobuf) и `mierus://` (simple), `client.json`, QR-коды и персональные подписки.
 - **Настройки сервера**: порты и диапазоны, адрес прослушивания, MTU, DNS-политика и статические хосты,
-  `userHintIsMandatory`, интервал метрик, TCP idle timeout, traffic patterns, egress (SOCKS5 + правила).
+  `userHintIsMandatory`, интервал метрик, TCP idle timeout, traffic patterns.
 - **Диагностика**: статус mieru/systemd, проверка статуса службы, NTP, BBR, прослушиваемые порты, метрики,
   журнал, аудит, reload/restart/stop/start и сообщения о результате проверки обновлений.
 - **Проверки сети**: ping до домена/IP, проверка TCP-порта (аналог telnet) и traceroute прямо из панели.
-- **Исходящие**: упорядоченные SOCKS5-прокси и правила Direct/Block (egress mieru).
+- **Исходящие**: отдельная страница с SOCKS5-прокси и правилами Direct/Block.
 - **SSH-терминал в браузере**: подключение к другому серверу; доступы хранятся в зашифрованном vault браузера.
 - **PWA**: установка панели как приложения из Chrome/Edge/Safari (требуется HTTPS).
 - **Безопасность**: bcrypt для пароля администратора, сессии с CSRF, rate-limit входа, шифрование
@@ -58,11 +58,18 @@ go build -trimpath -ldflags "-s -w -X github.com/stbmrg/noctra-ui/internal/confi
 
 ## Скриншоты
 
+<details>
+<summary>Показать скриншоты интерфейса</summary>
+
 | | |
 |---|---|
-| ![Панель](docs/screenshots/dashboard.png) | ![Пользователь](docs/screenshots/user-detail.png) |
-| ![Сервер](docs/screenshots/server.png) | ![Настройки, английский](docs/screenshots/settings-en.png) |
-| ![Пользователи](docs/screenshots/users.png) | ![Мобильная версия](docs/screenshots/mobile.png) |
+| ![Панель](docs/screenshots/dashboard.png) | ![Пользователи](docs/screenshots/users.png) |
+| ![Пользователь](docs/screenshots/user-detail.png) | ![Сервер](docs/screenshots/server.png) |
+| ![Настройки, английский](docs/screenshots/settings-en.png) | ![Диагностика и проверки](docs/screenshots/diagnostics.png) |
+| ![Исходящие](docs/screenshots/outbounds.png) | ![SSH-терминал](docs/screenshots/terminal.png) |
+| ![Мобильная версия](docs/screenshots/mobile.png) | |
+
+</details>
 
 ## Установка одной командой
 

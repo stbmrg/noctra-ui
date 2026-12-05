@@ -36,7 +36,9 @@ systemctl status mita
 ```
 
 Re-run the panel installer: it installs mieru automatically. If the service is
-inactive, check `journalctl -u mita -e` and the configuration errors reported by the panel.
+inactive, check `journalctl -u mita -e` and the configuration errors reported by the panel. In
+**Diagnostics**, click **Check service status** — the card shows the full `systemctl status mita`
+instead of `n/a`.
 
 ## Port 42242 is busy
 
@@ -49,6 +51,19 @@ ss -tlnp | grep 42242
 Stop the conflicting service or choose another port in **Server → Ports and transports**. The panel
 writes a new configuration and restarts mita.
 
+## Network checks
+
+Use **Diagnostics → Checks** to narrow down connectivity problems:
+
+| Check | When to use it | What it means |
+|---|---|---|
+| Ping | check whether a domain/IP replies | no reply is not always a failure; ICMP may be blocked |
+| TCP port | check whether a port is open (443, 22, mieru port) | a successful connection means the port is reachable |
+| Traceroute | find where connectivity is lost | shows the route; may take up to 25 seconds |
+
+Checks run from the panel server, not from your device. If ping fails but a TCP port opens, ICMP is
+simply blocked. If both ping and TCP fail, inspect the firewall and cloud security group.
+
 ## Client connects but nothing loads
 
 | Check | Command / place |
@@ -59,13 +74,13 @@ writes a new configuration and restarts mita.
 | wrong password | rotate the user password and re-import |
 | MTU mismatch | set 1280 on client and server, test again |
 | mita is running | **Diagnostics → status** |
-| egress rules | an incorrect `REJECT` rule in egress can block destinations |
+| outbound rules | an incorrect **Block** rule on the **Outbounds** page can block destinations |
 
 ## Slow connection
 
-1. Enable BBR on the server (`sysctl net.ipv4.tcp_congestion_control`).
+1. Enable BBR in **Settings → Network and acceleration** (when the kernel supports it).
 2. Try MTU 1280 for UDP.
-3. Lower multiplexing (`MULTIPLEXING_LOW`) if the server CPU is saturated.
+3. Lower multiplexing in **Settings → Default client parameters** if the server CPU is saturated.
 4. Test TCP and UDP separately — TCP may be frozen in your AS while UDP works.
 5. Check `top`, `free -m`, and mita metrics.
 
@@ -99,7 +114,8 @@ The panel shows validation errors above the form. Common causes:
 - a port outside `1025–65535` or an invalid range;
 - MTU outside `1280–1400`;
 - duration not in the `30s`, `5m`, `1h30m` format;
-- invalid `egress` JSON, unknown proxy names, or `PROXY` without `proxyNames`;
+- unknown proxy names or `PROXY` without `proxyNames`;
+- a **Via SOCKS5** rule has no proxy name or references an unknown proxy;
 - mita rejected the configuration — see the error text and `journalctl -u mita`.
 
 ## HTTPS / reverse proxy
@@ -155,6 +171,15 @@ Re-run `install.sh`; data in `/etc/noctra-ui` is preserved.
 
 **Is the traffic pattern applied to clients?**
 No, it is a server-side setting; links do not include it.
+
+**How do I check ping, a port or a route?**
+Open **Diagnostics → Checks** and choose Ping, TCP port or Traceroute. Checks run from the panel server.
+
+**Does the terminal store SSH passwords on the server?**
+No. Connections live in an encrypted browser vault; host keys use TOFU.
+
+**Can I install the panel as an app?**
+Yes, over HTTPS. Use the install button in the top bar or “Add to Home Screen” in Safari.
 
 **How do I reset statistics?**
 Stop mita and remove `/var/lib/mita/metrics.pb` (this resets mita counters), or clear the `traffic`

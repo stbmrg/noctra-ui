@@ -28,11 +28,11 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 - **Client configs**: Hiddify/sing-box JSON, mihomo/Clash Meta YAML, official `mieru://` (protobuf),
   `mierus://` (simple), `client.json`, QR codes and per-user subscriptions.
 - **Server settings**: ports and ranges, listen address, MTU, DNS policy and static hosts,
-  `userHintIsMandatory`, metrics interval, TCP idle timeout, traffic patterns, egress (SOCKS5 + rules).
+  `userHintIsMandatory`, metrics interval, TCP idle timeout, traffic patterns.
 - **Diagnostics**: mieru/systemd status, service-status check, NTP, BBR, listening ports, metrics, journal,
   audit log, reload/restart/stop/start and update result messages.
 - **Network checks**: ping a domain/IP, TCP port check (telnet-like) and traceroute from the panel.
-- **Outbounds**: ordered SOCKS5 egress proxies plus Direct/Block rules (mieru egress).
+- **Outbounds**: a separate page for SOCKS5 proxies and Direct/Block rules.
 - **Web SSH terminal**: connect from the panel to another server; credentials stay in an encrypted browser vault.
 - **PWA**: install the panel as an app from Chrome/Edge/Safari (requires HTTPS).
 - **Security**: bcrypt admin password, sessions with CSRF, login rate limit, AES-256-GCM encryption
@@ -58,11 +58,18 @@ Release workflow: [`.github/workflows/release.yml`](.github/workflows/release.ym
 
 ## Screenshots
 
+<details>
+<summary>Show interface screenshots</summary>
+
 | | |
 |---|---|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![User](docs/screenshots/user-detail.png) |
-| ![Server](docs/screenshots/server.png) | ![Settings, English](docs/screenshots/settings-en.png) |
-| ![Users](docs/screenshots/users.png) | ![Mobile](docs/screenshots/mobile.png) |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Users](docs/screenshots/users.png) |
+| ![User](docs/screenshots/user-detail.png) | ![Server](docs/screenshots/server.png) |
+| ![Settings, English](docs/screenshots/settings-en.png) | ![Diagnostics and checks](docs/screenshots/diagnostics.png) |
+| ![Outbounds](docs/screenshots/outbounds.png) | ![SSH terminal](docs/screenshots/terminal.png) |
+| ![Mobile](docs/screenshots/mobile.png) | |
+
+</details>
 
 ## Install in one command
 

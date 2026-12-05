@@ -69,7 +69,7 @@ sudo bash /tmp/noctra-install.sh
 ## What the installer does
 
 1. Checks root, OS, architecture and required tools.
-2. Downloads `dist/v<version>/noctra-ui-linux-<arch>.tar.gz` from GitHub and verifies its SHA256.
+2. Downloads the release archive from GitHub **Release Assets** and verifies its SHA256.
 3. Installs `/usr/local/bin/noctra-ui` (0755).
 4. Creates `/etc/noctra-ui` (0700) for the database, AES key and initial credentials.
 5. Installs the official `mita`/mieru package automatically (unless `--no-mita`) and enables its service.
@@ -80,12 +80,28 @@ sudo bash /tmp/noctra-install.sh
 The panel generates a random administrator password on the first start and stores it in
 `/etc/noctra-ui/initial_admin.txt` (0600). The file is not recreated on later starts.
 
+## Build from source
+
+To avoid running the prebuilt binary, build the panel yourself:
+
+```bash
+git clone https://github.com/stbmrg/noctra-ui.git
+cd noctra-ui
+go test ./...
+go build -trimpath -ldflags "-s -w -X github.com/stbmrg/noctra-ui/internal/config.Version=dev" \
+  -o build/noctra-ui ./cmd/noctra-ui
+```
+
+You can pass the result to the installer with `--binary build/noctra-ui`. Release archives are built
+by GitHub Actions and attached to Release Assets; they are not committed under `dist/`.
+
 ## First login
 
 1. Open the HTTPS URL printed by the installer (for a self-signed certificate, confirm the browser warning).
 2. Log in with the credentials from the installer output or `initial_admin.txt`.
 3. Change the password — the panel requires it before any other page.
 4. Language (RU/EN) and theme are switched in the top bar and in **Settings**.
+5. Over HTTPS the panel can be installed as a PWA using the install button or the browser menu.
 
 ## HTTPS certificate
 

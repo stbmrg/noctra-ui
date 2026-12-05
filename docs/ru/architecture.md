@@ -28,12 +28,12 @@ Noctra UI (Go, один бинарник)
    - активные (включённые, не истёкшие) пользователи с расшифрованными паролями и квотами;
    - только порты включённых транспортов.
 3. Панель пишет временный JSON (0600) и выполняет `mita replace config`.
-4. Сравнивается «сетевой отпечаток» (порты, listen IP, MTU, DNS, advanced, traffic pattern, egress):
+4. Сравнивается «сетевой отпечаток» (порты, listen IP, MTU, DNS, advanced, traffic pattern, исходящие):
    - изменился → `mita stop && mita start`;
    - только пользователи/логирование → `mita reload` (без разрыва соединений).
-5. Если прокси не `RUNNING`, вызывается `mita start`.
+5. Если прокси не `RUNNING`, вызывается `mita start`. В UI это показывается как **РАБОТАЕТ**.
 
-Валидация выполняется на стороне панели (порты, MTU, длительности, traffic pattern, egress) и внутри
+Валидация выполняется на стороне панели (порты, MTU, длительности, traffic pattern, исходящие) и внутри
 mita (`ValidateFullServerConfig`). Если mita не установлен, настройки сохраняются, но применение
 сообщает об ошибке.
 
@@ -59,11 +59,26 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 | GET | `/` | админ |
 | GET/POST | `/users`, `/users/{id}`, `/users/{id}/{action}` | админ |
 | GET/POST | `/server` | админ |
+| GET/POST | `/outbounds` | админ |
+| GET | `/terminal`, `/terminal/ws` | админ + Origin/WebSocket |
 | GET/POST | `/diagnostics`, `/diagnostics/action`, `/diagnostics/install` | админ |
 | GET/POST | `/settings`, `/settings/password` | админ |
+| GET | `/lang/{ru,en}`, `/theme/{dark,light}` | сессия/публичный переключатель |
+| GET | `/manifest.webmanifest`, `/sw.js`, `/static/*` | публичный |
 | GET | `/sub/{token}` и `/sub/{token}/{hiddify,clash,json,links}` | токен пользователя |
 | GET | `/api/overview`, `/api/traffic`, `/api/users/{id}/links`, `/api/jobs/{id}` | админ |
 | GET | `/healthz` | публичный |
+
+## Исходящие, терминал и PWA
+
+- **Исходящие** — отдельная страница; SOCKS5-прокси и правила сохраняются в `server_config` как
+  структура `egress`, но UI редактирует их полями, без raw-JSON. При сохранении панель валидирует
+  имена прокси и порядок правил и применяет конфиг mita.
+- **Терминал** — WebSocket `/terminal/ws`; панель сама открывает SSH-соединение и пересылает
+  PTY-поток в xterm.js. Пароли/ключи не сохраняются на сервере; браузерный vault шифруется ключом,
+  выданным панелью. Host key проверяется по TOFU.
+- **PWA** — `manifest.webmanifest`, `sw.js` и иконки встроены в бинарник. Service worker кэширует
+  только `/static/*` и manifest; HTML с авторизацией и API не кэшируются. Установка требует HTTPS.
 
 ## Фоновые задачи
 
@@ -95,13 +110,15 @@ go vet ./...
 go run ./cmd/noctra-ui --demo --addr 127.0.0.1:2096 --data-dir ./data
 ```
 
-Demo-режим заменяет mita заглушкой и не трогает систему. Релизные бинарники собираются:
+Demo-режим заменяет mita заглушкой и не трогает систему. Локальная сборка:
 
 ```bash
 make build-linux   # build/noctra-ui-linux-amd64, -arm64
 ```
 
-Установщик скачивает `dist/v<версия>/noctra-ui-linux-<arch>.tar.gz` и проверяет SHA256.
+Релизы собираются GitHub Actions по тегу `v*`: workflow прогоняет `go vet`/`go test`, собирает
+amd64/arm64 архивы и прикладывает их к Release Assets. Установщик скачивает архив из Release Assets
+и проверяет SHA256; готовых бинарников в `dist/` в репозитории нет.
 
 ## Ограничения и планы
 

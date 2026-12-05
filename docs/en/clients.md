@@ -2,7 +2,7 @@
 
 [Русский](../ru/clients.md) · **English**
 
-Every user page contains a QR code, a Hiddify link, a subscription URL and alternative formats.
+Every user page contains QR codes, a Hiddify link, a subscription URL and alternative formats.
 Use the format that matches your client.
 
 ## Formats
@@ -89,9 +89,13 @@ mieru explain config "mieru://..."
 
 ## QR code
 
-The QR code on the user page encodes the Hiddify link. Scan it in Hiddify (mobile) or copy the
-subscription URL for desktop clients. The QR is generated locally by the panel; no external service is
-involved.
+The user page has two QR codes:
+
+- **QR — Hiddify subscription** encodes the `/sub/<token>/hiddify` URL;
+- **QR — direct link** encodes a `mieru://...` link for the official mieru client.
+
+Scan the appropriate code or copy the subscription URL for desktop clients. QR codes are generated
+locally by the panel; no external service is involved.
 
 ## Choosing a transport
 
@@ -108,9 +112,10 @@ involved.
 - Hiddify/Karing: latency test and “connected” state.
 - Official mieru: `mieru test`, `mieru get metrics` (`CurrEstablished > 0`,
   `FailedDirectDecrypt = 0`).
-- Server: **Connections** page or `mita get connections`, **Diagnostics → metrics**.
+- Server: **Connections**, `mita get connections`, **Diagnostics → metrics**, or
+  **Diagnostics → Checks** (server-side ping/TCP/traceroute).
 
-If the client connects but pages do not load, check DNS/MTU and the server egress rules.
+If the client connects but pages do not load, check DNS/MTU and the rules on the **Outbounds** page.
 
 ## Common import problems
 
