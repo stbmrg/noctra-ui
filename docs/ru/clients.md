@@ -33,6 +33,11 @@ mieru://USER:PASSWORD@HOST/?handshake-mode=HANDSHAKE_NO_WAIT&mtu=1400&multiplexi
 2. Обновите профиль — появятся два mieru outbound: `<user> · mieru TCP` и `<user> · mieru UDP`.
 3. Подключитесь и проверьте задержку/health.
 
+Если панель работает по HTTPS с самоподписанным сертификатом (типичный случай для IP), Hiddify 5.9+
+может отклонить URL подписки с `ERROR TLS_CERT`. В этом случае используйте **Hiddify-ссылку**
+(импорт из буфера) или настройте доверенный сертификат для домена. Подробнее — в
+[troubleshooting](troubleshooting.md#hiddify-error-tls_cert--сертификат-сервера-не-заслуживает-доверия).
+
 Hiddify получает sing-box JSON:
 
 ```json

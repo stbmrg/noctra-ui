@@ -33,6 +33,11 @@ domain inside a mieru profile.
 2. Update the profile; two mieru outbounds appear — `<user> · mieru TCP` and `<user> · mieru UDP`.
 3. Connect and check the latency/health indicator.
 
+If the panel uses HTTPS with a self-signed certificate (typical for an IP), Hiddify 5.9+ may reject
+the subscription URL with `ERROR TLS_CERT`. In that case use the **Hiddify link** (import from
+clipboard) or configure a trusted certificate for a domain. See
+[troubleshooting](troubleshooting.md#hiddify-error-tls_cert--the-server-certificate-is-not-trusted).
+
 Hiddify receives a sing-box JSON with:
 
 ```json

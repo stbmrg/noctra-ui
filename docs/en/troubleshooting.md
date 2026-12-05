@@ -106,6 +106,32 @@ simply blocked. If both ping and TCP fail, inspect the firewall and cloud securi
 - Use the subscription URL (`/sub/<token>/hiddify`) rather than a manually edited JSON.
 - If the profile is added but does not connect, check the server ports and `mita get connections`.
 
+### Hiddify: `ERROR TLS_CERT` / “The server certificate is not trusted”
+
+This is not a mieru error. The panel was installed with a **self-signed HTTPS certificate** (for
+example, `CN=83.98.165.193`, issuer the same). A browser can be told to accept it, but Hiddify 5.9+
+validates the TLS chain and refuses to download `https://IP:2096/sub/...`. Earlier versions may have
+worked if the panel used `--no-tls`, the link used `http://`, or the client did not validate the
+certificate.
+
+Options:
+
+1. **Fastest** — do not use the subscription URL; copy the **Hiddify link** from the user page and
+   choose **Profiles → Add profile → From clipboard** in Hiddify. It contains the full configuration
+   and does not make an HTTPS request to the panel.
+2. **Correct option for subscriptions** — install a trusted certificate:
+   - point a domain such as `panel.example.com` to the server IP;
+   - re-run the installer with `--domain panel.example.com --email you@example.com --letsencrypt`;
+   - set **Settings → Server and subscriptions → Panel public URL** to
+     `https://panel.example.com`;
+   - copy the subscription URL again. Let’s Encrypt does not issue regular IP certificates, so a
+     domain (or a reverse proxy with a trusted certificate) is required.
+3. **IP only, trusted networks only** — reinstall with `--no-tls` and use `http://IP:2096`. This is not
+   recommended on the public internet: subscription tokens and panel traffic are unencrypted.
+
+Importing a self-signed CA into the phone trust store is possible, but it is less convenient for
+Hiddify and is not recommended as the primary solution.
+
 ## Config apply fails
 
 The panel shows validation errors above the form. Common causes:
