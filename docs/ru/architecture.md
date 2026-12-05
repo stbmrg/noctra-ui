@@ -41,7 +41,7 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 
 | Таблица | Назначение |
 |---|---|
-| `settings` | язык, тема, публичный адрес, базовый URL, дефолты клиентов |
+| `settings` | язык, тема, публичный адрес, базовый URL, дефолты клиентов и параметры бэкапов |
 | `admins` | логин, bcrypt-хеш, флаг смены пароля |
 | `users` | логин, AES-GCM пароль, флаги, квоты, срок, токен подписки |
 | `server_config` | JSON конфигурации mita (одна строка) |
@@ -63,6 +63,8 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 | GET | `/terminal`, `/terminal/ws` | админ + Origin/WebSocket |
 | GET/POST | `/diagnostics`, `/diagnostics/action`, `/diagnostics/install` | админ |
 | GET/POST | `/settings`, `/settings/password` | админ |
+| GET/POST | `/backups`, `/backups/create`, `/backups/delete`, `/backups/settings`, `/backups/password`, `/backups/restore` | админ |
+| GET | `/backups/download/{kind}/{name}` | админ |
 | GET | `/lang/{ru,en}`, `/theme/{dark,light}` | сессия/публичный переключатель |
 | GET | `/manifest.webmanifest`, `/sw.js`, `/static/*` | публичный |
 | GET | `/sub/{token}` и `/sub/{token}/{hiddify,clash,json,links}` | токен пользователя |
@@ -79,6 +81,11 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
   выданным панелью. Host key проверяется по TOFU.
 - **PWA** — `manifest.webmanifest`, `sw.js` и иконки встроены в бинарник. Service worker кэширует
   только `/static/*` и manifest; HTML с авторизацией и API не кэшируются. Установка требует HTTPS.
+- **Бэкапы** — архивы `.ncbak` шифруются AES-256-GCM (ключ из пароля через scrypt) и лежат в
+  `/var/backups/noctra-ui/{manual,scheduled,pre-update}`. Внутри `panel.db` (без трафика, аудита,
+  сессий и login attempts), `secret.key` и `manifest.json` с SHA256. TLS-сертификаты в архив не
+  попадают. Восстановление заменяет БД и ключ, затем перезапускает службу и применяет конфиг mita;
+  текущий TLS и адрес панели сохраняются/обновляются отдельно.
 
 ## Фоновые задачи
 
@@ -86,6 +93,9 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 
 - снимает трафик (`mita get users` → таблица `traffic`) и удаляет записи старше 31 дня;
 - отключает истёкших пользователей и при необходимости применяет конфигурацию;
+- запускает автоматические бэкапы после 04:00 по расписанию (день / 72 часа / неделя / месяц),
+  хранит 3 последние копии; отдельная копия создаётся перед обновлением панели;
+- после восстановления из архива применяет конфигурацию mita;
 - не обращается к mita, если бинарник отсутствует.
 
 ## Модель безопасности
@@ -95,6 +105,8 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 - CSRF: токен на сессию в формах и `X-CSRF-Token` для API;
 - пароли клиентов: AES-256-GCM с ключом 32 байта (0600), потому что mita хранит только хеши,
   а ссылки должны перегенерироваться;
+- бэкапы: AES-256-GCM-архивы с паролем; `secret.key` входит только внутрь зашифрованного архива,
+  TLS-приватные ключи не входят никогда;
 - rate-limit входа: 10 попыток с IP за 15 минут;
 - CSP: только свои скрипты/стили, изображения `self`/`data:` (QR);
 - systemd: `PrivateTmp`, `ProtectHome`, root (нужен для установки пакетов и сокета mita).

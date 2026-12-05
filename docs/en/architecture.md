@@ -42,7 +42,7 @@ the problem.
 
 | Table | Purpose |
 |---|---|
-| `settings` | language, theme, public host, base URL, client defaults |
+| `settings` | language, theme, public host, base URL, client defaults and backup settings |
 | `admins` | username, bcrypt hash, must-change flag |
 | `users` | username, AES-GCM password, flags, quotas, expiry, subscription token |
 | `server_config` | mita JSON configuration (single row) |
@@ -64,6 +64,8 @@ the problem.
 | GET | `/terminal`, `/terminal/ws` | admin + Origin/WebSocket |
 | GET/POST | `/diagnostics`, `/diagnostics/action`, `/diagnostics/install` | admin |
 | GET/POST | `/settings`, `/settings/password` | admin |
+| GET/POST | `/backups`, `/backups/create`, `/backups/delete`, `/backups/settings`, `/backups/password`, `/backups/restore` | admin |
+| GET | `/backups/download/{kind}/{name}` | admin |
 | GET | `/lang/{ru,en}`, `/theme/{dark,light}` | session/public switcher |
 | GET | `/manifest.webmanifest`, `/sw.js`, `/static/*` | public |
 | GET | `/sub/{token}` and `/sub/{token}/{hiddify,clash,json,links}` | user token |
@@ -81,6 +83,11 @@ the problem.
 - **PWA** files (`manifest.webmanifest`, `sw.js`, icons) are embedded in the binary. The service worker
   caches `/static/*` and the manifest only; authenticated HTML and API responses are never cached.
   Installation requires HTTPS.
+- **Backups** are AES-256-GCM-encrypted `.ncbak` archives (key derived from the password with scrypt)
+  stored in `/var/backups/noctra-ui/{manual,scheduled,pre-update}`. Each contains `panel.db` without
+  traffic, audit, sessions or login attempts, plus `secret.key` and a SHA256 `manifest.json`. TLS
+  certificates are excluded. Restore replaces the database and key, restarts the service and applies
+  the mita config; current TLS and panel URL are handled separately.
 
 ## Background jobs
 
@@ -88,6 +95,9 @@ Every 5 minutes the panel:
 
 - snapshots traffic (`mita get users` → `traffic` table) and prunes entries older than 31 days;
 - disables expired users and applies the configuration when needed;
+- runs scheduled backups after 04:00 (daily / 72 hours / weekly / monthly) and keeps the last 3 copies;
+  a separate copy is made before a panel update;
+- applies the mita configuration after a backup restore;
 - skips mita calls when the binary is absent.
 
 ## Security model
@@ -97,6 +107,8 @@ Every 5 minutes the panel:
 - CSRF: per-session token in forms and `X-CSRF-Token` for API calls;
 - client passwords: AES-256-GCM with a 32-byte key file (0600), because mita stores only hashes and
   links must be regenerable;
+- backups: password-based AES-256-GCM archives; `secret.key` is included only inside the encrypted
+  archive, TLS private keys are never included;
 - login rate limit: 10 attempts per IP per 15 minutes;
 - CSP: own scripts/styles only, images `self`/`data:` (QR);
 - systemd: `PrivateTmp`, `ProtectHome`, root (required for package installation and the mita socket).

@@ -57,7 +57,7 @@ sudo bash /tmp/noctra-install.sh
 | `--no-tls` | off | serve over HTTP only |
 | `--tls-cert PATH` / `--tls-key PATH` | — | serve the panel over HTTPS directly |
 | `--panel-url URL` | — | public base URL used in subscription links (e.g. `https://panel.example.com`) |
-| `--version V` | `0.3.5` | panel version to download |
+| `--version V` | `0.3.6` | panel version to download |
 | `--ref REF` | `refs/heads/main` | git ref (branch, tag, commit) for downloads |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | download source repository (forks) |
 | `--binary PATH` | — | install a local binary, skip download |
@@ -261,7 +261,8 @@ Full guide: [Uninstall](uninstall.md).
 ```bash
 systemctl status noctra-ui
 journalctl -u noctra-ui -n 50 --no-pager
-curl -fsS http://127.0.0.1:2096/healthz   # should print: ok
+curl -fsS https://127.0.0.1:2096/healthz   # should print: ok
+# self-signed: curl -kfsS https://127.0.0.1:2096/healthz
 mita version
 ```
 

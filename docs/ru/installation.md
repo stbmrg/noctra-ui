@@ -57,7 +57,7 @@ sudo bash /tmp/noctra-install.sh
 | `--no-tls` | выкл | работать только по HTTP |
 | `--tls-cert PATH` / `--tls-key PATH` | — | отдавать панель по HTTPS напрямую |
 | `--panel-url URL` | — | публичный базовый URL для ссылок подписок |
-| `--version V` | `0.3.5` | версия панели для загрузки |
+| `--version V` | `0.3.6` | версия панели для загрузки |
 | `--ref REF` | `refs/heads/main` | git-ref (ветка, тег, коммит) для загрузки |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | репозиторий загрузки (для форков) |
 | `--binary PATH` | — | установить локальный бинарник без загрузки |
@@ -261,7 +261,8 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/un
 ```bash
 systemctl status noctra-ui
 journalctl -u noctra-ui -n 50 --no-pager
-curl -fsS http://127.0.0.1:2096/healthz   # должно вывести: ok
+curl -fsS https://127.0.0.1:2096/healthz   # должно вывести: ok
+# для self-signed: curl -kfsS https://127.0.0.1:2096/healthz
 mita version
 ```
 

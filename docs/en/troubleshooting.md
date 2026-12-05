@@ -161,6 +161,30 @@ The panel shows validation errors above the form. Common causes:
 | `panel.db` lost | restore a backup; otherwise recreate users |
 | mita counters lost | `/var/lib/mita/metrics.pb` is independent of the panel |
 
+## Backups
+
+### A backup is not created
+
+1. Open **Backups** and make sure the backup password is set.
+2. Check that the service is running: `systemctl status noctra-ui`.
+3. Check directory permissions and free space:
+    ```bash
+    ls -ld /var/backups/noctra-ui /etc/noctra-ui
+    df -h /var/backups
+    ```
+4. For an automatic copy, check the schedule: it runs after **04:00 server time** and keeps the last
+   3 copies in `/var/backups/noctra-ui/scheduled`.
+5. The error is also shown in **Backups → Last run** and in the audit log.
+
+### `.ncbak` does not restore
+
+- Make sure the archive is complete and has the `.ncbak` extension.
+- The archive password cannot be recovered; use the password that was used to create the copy.
+- Restore replaces users and settings, signs out sessions and clears current traffic/audit data;
+  TLS certificates are not changed.
+- In the SSH menu `sudo noctra-ui → Backups → Restore from file`, enter the archive path, password
+  and the new panel URL.
+
 ## Collect diagnostics
 
 ```bash
@@ -220,3 +244,4 @@ table in the panel database.
 - [Installation](installation.md)
 - [Configuration](configuration.md)
 - [Clients](clients.md)
+- [Backups](backups.md)
