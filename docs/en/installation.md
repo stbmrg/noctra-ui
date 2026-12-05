@@ -115,6 +115,11 @@ During an interactive install the script asks for the panel port and the certifi
 Existing certificates can be supplied with `--tls-cert` and `--tls-key`. The generated certificate
 lives in `/etc/noctra-ui/tls/`; Let’s Encrypt renewals are copied there by a deploy hook.
 
+A self-signed certificate is fine for signing in to the panel in a browser (after accepting the
+warning), but mobile clients such as Hiddify 5.9+ do not trust it and may refuse to download the
+subscription URL. For subscriptions, use a domain with Let’s Encrypt or import the direct Hiddify
+link from the user page.
+
 ## mieru (mita)
 
 The installer installs the official package automatically and enables `mita`. The proxy starts after
