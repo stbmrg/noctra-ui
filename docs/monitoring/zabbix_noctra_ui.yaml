@@ -1,0 +1,141 @@
+zabbix_export:
+  version: '6.4'
+  template_groups:
+    - uuid: 7f1f7c9e9a3b4d6f8a1c2e3d4f5a6b7c
+      name: 'Templates/Noctra UI'
+  templates:
+    - uuid: 1a2b3c4d5e6f708192a3b4c5d6e7f809
+      template: 'Noctra UI'
+      name: 'Noctra UI'
+      description: 'Panel and mita health, users, traffic, certificate and backups.'
+      groups:
+        - name: 'Templates/Noctra UI'
+      macros:
+        - macro: '{$NOCTRA_URL}'
+          value: 'https://panel.example.com'
+          description: 'Panel base URL without a trailing slash.'
+        - macro: '{$NOCTRA_TOKEN}'
+          value: 'CHANGE_ME'
+          type: SECRET_TEXT
+          description: 'Token from Settings → Monitoring.'
+      items:
+        - uuid: 2a3b4c5d6e7f8091a2b3c4d5e6f70819
+          name: 'Noctra UI: mita is up'
+          type: HTTP_AGENT
+          key: 'noctra.mita.up'
+          delay: 1m
+          history: 7d
+          trends: 30d
+          value_type: UNSIGNED
+          url: '{$NOCTRA_URL}/api/monitoring'
+          headers:
+            - name: Authorization
+              value: 'Bearer {$NOCTRA_TOKEN}'
+          preprocessing:
+            - type: JSONPATH
+              parameters: ['$.mita_up']
+          tags:
+            - tag: component
+              value: mita
+        - uuid: 3a4b5c6d7e8f9012a3b4c5d6e7f8091a
+          name: 'Noctra UI: users enabled'
+          type: HTTP_AGENT
+          key: 'noctra.users.enabled'
+          delay: 5m
+          history: 7d
+          trends: 365d
+          value_type: UNSIGNED
+          url: '{$NOCTRA_URL}/api/monitoring'
+          headers:
+            - name: Authorization
+              value: 'Bearer {$NOCTRA_TOKEN}'
+          preprocessing:
+            - type: JSONPATH
+              parameters: ['$.users_enabled']
+        - uuid: 4a5b6c7d8e9f0123a4b5c6d7e8f9012a
+          name: 'Noctra UI: traffic 1 day'
+          type: HTTP_AGENT
+          key: 'noctra.traffic.1d'
+          delay: 5m
+          history: 7d
+          trends: 365d
+          value_type: UNSIGNED
+          units: B
+          url: '{$NOCTRA_URL}/api/monitoring'
+          headers:
+            - name: Authorization
+              value: 'Bearer {$NOCTRA_TOKEN}'
+          preprocessing:
+            - type: JSONPATH
+              parameters: ['$.traffic_1d_bytes']
+        - uuid: 5a6b7c8d9e0f1234a5b6c7d8e9f0123b
+          name: 'Noctra UI: traffic 30 days'
+          type: HTTP_AGENT
+          key: 'noctra.traffic.30d'
+          delay: 5m
+          history: 7d
+          trends: 365d
+          value_type: UNSIGNED
+          units: B
+          url: '{$NOCTRA_URL}/api/monitoring'
+          headers:
+            - name: Authorization
+              value: 'Bearer {$NOCTRA_TOKEN}'
+          preprocessing:
+            - type: JSONPATH
+              parameters: ['$.traffic_30d_bytes']
+        - uuid: 6a7b8c9d0e1f2345a6b7c8d9e0f1234c
+          name: 'Noctra UI: certificate expires in'
+          type: HTTP_AGENT
+          key: 'noctra.cert.expiry'
+          delay: 1h
+          history: 7d
+          trends: 365d
+          value_type: FLOAT
+          units: s
+          url: '{$NOCTRA_URL}/api/monitoring'
+          headers:
+            - name: Authorization
+              value: 'Bearer {$NOCTRA_TOKEN}'
+          preprocessing:
+            - type: JSONPATH
+              parameters: ['$.cert_expiry_seconds']
+        - uuid: 7a8b9c0d1e2f3456a7b8c9d0e1f2345d
+          name: 'Noctra UI: last backup ok'
+          type: HTTP_AGENT
+          key: 'noctra.backup.ok'
+          delay: 1h
+          history: 7d
+          trends: 30d
+          value_type: UNSIGNED
+          url: '{$NOCTRA_URL}/api/monitoring'
+          headers:
+            - name: Authorization
+              value: 'Bearer {$NOCTRA_TOKEN}'
+          preprocessing:
+            - type: JSONPATH
+              parameters: ['$.backup_last_ok']
+        - uuid: 8a9b0c1d2e3f4567a8b9c0d1e2f3456e
+          name: 'Noctra UI: update available'
+          type: HTTP_AGENT
+          key: 'noctra.update.available'
+          delay: 1h
+          history: 7d
+          trends: 30d
+          value_type: UNSIGNED
+          url: '{$NOCTRA_URL}/api/monitoring'
+          headers:
+            - name: Authorization
+              value: 'Bearer {$NOCTRA_TOKEN}'
+          preprocessing:
+            - type: JSONPATH
+              parameters: ['$.panel_update_available']
+      triggers:
+        - uuid: 9a0b1c2d3e4f5678a9b0c1d2e3f4567f
+          expression: 'last(/Noctra UI/noctra.mita.up)=0'
+          name: 'Noctra UI: mita is down'
+          priority: HIGH
+        - uuid: a0b1c2d3e4f56789a0b1c2d3e4f56780
+          expression: 'last(/Noctra UI/noctra.backup.ok)=0'
+          name: 'Noctra UI: last backup failed'
+          priority: WARNING

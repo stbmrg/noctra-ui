@@ -2,18 +2,53 @@
 <div class="page-head">
   <form class="search" method="get" action="/users">
     <input class="input" type="search" name="q" value="{{.Data.Query}}" placeholder="{{.T "users.search_ph"}}">
+    {{if .Data.AllTags}}
+    <select class="select" name="tag" aria-label="{{.T "users.tags"}}">
+      <option value="">{{.T "users.all_tags"}}</option>
+      {{range .Data.AllTags}}<option value="{{.}}" {{if eq $.Data.Tag .}}selected{{end}}>{{.}}</option>{{end}}
+    </select>
+    {{end}}
     <button class="btn btn-ghost" type="submit">{{.T "common.search"}}</button>
   </form>
-  <button class="btn btn-primary" data-open-dialog="new-user">{{.T "users.new"}}</button>
+  <div class="actions">
+    <button class="btn btn-ghost" type="button" data-open-dialog="export-users">{{.T "users.export"}}</button>
+    <button class="btn btn-ghost" type="button" data-open-dialog="import-users">{{.T "users.import"}}</button>
+    <button class="btn btn-primary" type="button" data-open-dialog="new-user">{{.T "users.new"}}</button>
+  </div>
 </div>
+
+<form id="bulk-users" method="post" action="/users/bulk">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+</form>
 
 <section class="card">
   {{if .Data.Users}}
+  <div class="card-body stack bulk-bar">
+    <div class="actions">
+      <label class="check"><input type="checkbox" data-select-all> {{.T "users.select_all"}}</label>
+      <select class="select" form="bulk-users" name="action" required>
+        <option value="enable">{{.T "users.bulk_enable"}}</option>
+        <option value="disable">{{.T "users.bulk_disable"}}</option>
+        <option value="extend">{{.T "users.bulk_extend"}}</option>
+        <option value="quota">{{.T "users.bulk_quota"}}</option>
+        <option value="tag_add">{{.T "users.bulk_tag_add"}}</option>
+        <option value="tag_remove">{{.T "users.bulk_tag_remove"}}</option>
+        <option value="delete">{{.T "common.delete"}}</option>
+      </select>
+      <input class="input input-sm" type="number" form="bulk-users" name="days" min="1" max="3650" placeholder="{{.T "users.days"}}">
+      <input class="input input-sm" type="number" form="bulk-users" name="quota_gb" min="0" placeholder="{{.T "users.quota_gb"}}">
+      <input class="input input-sm" type="text" form="bulk-users" name="tag" maxlength="60" placeholder="{{.T "users.tag"}}">
+      <button class="btn btn-primary btn-sm" type="submit" form="bulk-users" data-confirm="{{.T "users.bulk_confirm"}}">{{.T "users.bulk_apply"}}</button>
+    </div>
+    <span class="muted small">{{.T "users.total"}}: {{.Data.Total}}</span>
+  </div>
   <div class="table-wrap">
     <table class="table">
       <thead>
         <tr>
+          <th class="check-cell"><input type="checkbox" data-select-all></th>
           <th>{{.T "users.username"}}</th>
+          <th>{{.T "users.tags"}}</th>
           <th>{{.T "users.online"}}</th>
           <th>{{.T "common.status"}}</th>
           <th>{{.T "users.traffic_1d"}}</th>
@@ -26,10 +61,12 @@
       <tbody>
       {{range .Data.Users}}
         <tr>
+          <td class="check-cell"><input type="checkbox" form="bulk-users" name="ids" value="{{.User.ID}}" data-select-item></td>
           <td>
             <a class="link" href="/users/{{.User.ID}}">{{.User.Username}}</a>
             {{if .User.Note}}<small class="muted block">{{.User.Note}}</small>{{end}}
           </td>
+          <td>{{range splitTags .User.Tags}}<span class="badge badge-muted">{{.}}</span> {{end}}</td>
           <td><span class="conn-state {{if .Online}}on{{else}}off{{end}}" title="{{$.T "users.online_help"}}"><span class="dot dot-{{if .Online}}ok{{else}}err{{end}}"></span>{{if .Online}}{{$.T "users.online"}}{{else}}{{$.T "users.offline"}}{{end}}</span></td>
           <td>
             {{if .Active}}<span class="badge badge-ok">{{$.T "common.enabled"}}</span>{{else if .Expired}}<span class="badge badge-warn">{{$.T "sub.expired"}}</span>{{else}}<span class="badge badge-muted">{{$.T "common.disabled"}}</span>{{end}}
@@ -45,20 +82,21 @@
           <td class="muted">{{shortTime .LastActive}}</td>
           <td class="right actions">
             <a class="btn btn-ghost btn-sm" href="/users/{{.User.ID}}">{{$.T "users.edit"}}</a>
-            <form method="post" action="/users/{{.User.ID}}/toggle" class="inline">
-              <input type="hidden" name="csrf" value="{{$.CSRF}}">
-              <button class="btn btn-ghost btn-sm" type="submit">{{if .User.Enabled}}{{$.T "common.disabled"}}{{else}}{{$.T "common.enabled"}}{{end}}</button>
-            </form>
-            <form method="post" action="/users/{{.User.ID}}/delete" class="inline" data-confirm="{{$.T "users.delete_confirm"}}">
-              <input type="hidden" name="csrf" value="{{$.CSRF}}">
-              <button class="btn btn-danger btn-sm" type="submit">{{$.T "common.delete"}}</button>
-            </form>
+            <button class="btn btn-ghost btn-sm" type="submit" form="bulk-users" formaction="/users/{{.User.ID}}/toggle" formmethod="post">{{if .User.Enabled}}{{$.T "common.disabled"}}{{else}}{{$.T "common.enabled"}}{{end}}</button>
+            <button class="btn btn-danger btn-sm" type="submit" form="bulk-users" formaction="/users/{{.User.ID}}/delete" formmethod="post" data-confirm="{{$.T "users.delete_confirm"}}">{{$.T "common.delete"}}</button>
           </td>
         </tr>
       {{end}}
       </tbody>
     </table>
   </div>
+  {{if gt .Data.Pages 1}}
+  <div class="card-body pagination">
+    {{if gt .Data.Page 1}}<a class="btn btn-ghost btn-sm" href="/users?q={{urlquery .Data.Query}}&tag={{urlquery .Data.Tag}}&page={{sub .Data.Page 1}}">{{.T "common.prev"}}</a>{{end}}
+    <span class="muted">{{.Data.Page}} / {{.Data.Pages}}</span>
+    {{if lt .Data.Page .Data.Pages}}<a class="btn btn-ghost btn-sm" href="/users?q={{urlquery .Data.Query}}&tag={{urlquery .Data.Tag}}&page={{add .Data.Page 1}}">{{.T "common.next"}}</a>{{end}}
+  </div>
+  {{end}}
   {{else}}
   <div class="card-body"><div class="empty">{{.T "users.empty"}}<div><button class="btn btn-primary" data-open-dialog="new-user">{{.T "users.new"}}</button></div></div></div>
   {{end}}
@@ -87,6 +125,10 @@
       <label class="field">
         <span>{{.T "users.note"}}</span>
         <input class="input" name="note" maxlength="200" placeholder="{{.T "users.note_ph"}}">
+      </label>
+      <label class="field">
+        <span>{{.T "users.tags"}}</span>
+        <input class="input" name="tags" maxlength="200" placeholder="{{.T "users.tags_ph"}}">
       </label>
       <div class="grid grid-2 compact">
         <label class="field">
@@ -123,4 +165,34 @@
     </footer>
   </form>
 </dialog>
+
+<dialog class="modal" id="export-users">
+  <form method="post" action="/users/export" class="modal-card">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <header class="modal-head"><h2>{{.T "users.export"}}</h2><button class="icon-btn" type="button" data-close-dialog>✕</button></header>
+    <div class="modal-body stack">
+      <p class="hint">{{.T "users.export_help"}}</p>
+      <label class="field"><span>{{.T "users.format"}}</span>
+        <select class="select" name="format"><option value="csv">CSV</option><option value="json">JSON</option></select>
+      </label>
+      <label class="switch-row"><input type="checkbox" name="include_passwords"><span><b>{{.T "users.export_passwords"}}</b><small>{{.T "users.export_passwords_help"}}</small></span></label>
+      <label class="switch-row"><input type="checkbox" name="confirm_passwords"><span><b>{{.T "users.export_confirm"}}</b><small>{{.T "users.export_confirm_help"}}</small></span></label>
+    </div>
+    <footer class="modal-foot"><button class="btn btn-ghost" type="button" data-close-dialog>{{.T "common.cancel"}}</button><button class="btn btn-primary" type="submit">{{.T "users.export_download"}}</button></footer>
+  </form>
+</dialog>
+
+<dialog class="modal" id="import-users">
+  <form method="post" action="/users/import" enctype="multipart/form-data" class="modal-card">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <header class="modal-head"><h2>{{.T "users.import"}}</h2><button class="icon-btn" type="button" data-close-dialog>✕</button></header>
+    <div class="modal-body stack">
+      <p class="hint">{{.T "users.import_help"}}</p>
+      <label class="field"><span>{{.T "users.file"}}</span><input class="input" type="file" name="file" accept=".csv,.json"></label>
+      <label class="field"><span>{{.T "users.or_paste"}}</span><textarea class="input" name="data" rows="8" placeholder="username,password,enabled,note,tags,quota_days,quota_gb,allow_private,allow_loopback,expires_at"></textarea></label>
+    </div>
+    <footer class="modal-foot"><button class="btn btn-ghost" type="button" data-close-dialog>{{.T "common.cancel"}}</button><button class="btn btn-primary" type="submit">{{.T "users.import_start"}}</button></footer>
+  </form>
+</dialog>
+
 {{end}}

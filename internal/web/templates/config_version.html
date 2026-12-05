@@ -1,0 +1,21 @@
+{{define "content"}}
+{{$v := .Data.Version}}
+<div class="page-head">
+  <div class="page-title"><h2>{{.T "history.version"}} #{{$v.ID}}</h2></div>
+  <a class="btn btn-ghost" href="/server/history">{{.T "history.back"}}</a>
+</div>
+<section class="card">
+  <div class="card-head"><h2>{{.T "history.diff"}}</h2><span class="badge badge-muted">{{shortTime $v.TS}} · {{$v.Actor}} · {{$v.Action}}</span></div>
+  <div class="card-body stack">
+    {{if .Data.Diff}}<pre class="code diff-code">{{range .Data.Diff}}<span class="diff-{{.Kind}}">{{if eq .Kind "add"}}+ {{else if eq .Kind "del"}}- {{else}}  {{end}}{{.Text}}</span>{{"\n"}}{{end}}</pre>{{else}}<div class="muted">{{.T "history.no_changes"}}</div>{{end}}
+    <form method="post" action="/server/history/{{$v.ID}}/rollback" data-confirm="{{.T "history.rollback_confirm"}}">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="btn btn-danger" type="submit">{{.T "history.rollback"}}</button>
+    </form>
+  </div>
+</section>
+<section class="card">
+  <div class="card-head"><h2>{{.T "history.current"}}</h2></div>
+  <div class="card-body"><pre class="code">{{.Data.Current}}</pre></div>
+</section>
+{{end}}

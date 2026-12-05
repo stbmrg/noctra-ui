@@ -11,7 +11,8 @@ be kept on the server or downloaded in the browser.
 - `manifest.json` — app version, date, contents and database SHA256.
 
 **Not included:** TLS certificates and private keys, admin sessions, audit log, traffic history,
-`initial_admin.txt`. This is intentional: when moving to a new IP the old certificate must not
+`initial_admin.txt`. `panel.db` does contain user tags, mita configuration history, update channel
+settings and the monitoring token. This is intentional: when moving to a new IP the old certificate must not
 overwrite the new one, and traffic/audit history should not be mixed into configuration backups.
 
 Every archive is encrypted with a password (AES-256-GCM, scrypt-derived key). The password is never

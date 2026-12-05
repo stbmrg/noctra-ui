@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -84,6 +85,8 @@ func (s *Server) fetchLatestMitaVersion(ctx context.Context) (string, error) {
 const (
 	panelReleaseRepo         = "stbmrg/noctra-ui"
 	panelLatestReleaseURL    = "https://api.github.com/repos/" + panelReleaseRepo + "/releases/latest"
+	panelBetaRepo            = "stbmrg/noctra-ui-dev"
+	panelBetaReleaseURL      = "https://api.github.com/repos/" + panelBetaRepo + "/releases/tags/beta"
 	panelUpdateMaxAssetSize  = 64 << 20
 	panelUpdateMaxBinarySize = 96 << 20
 )
@@ -96,16 +99,38 @@ type panelReleaseAsset struct {
 }
 
 type panelRelease struct {
-	TagName string              `json:"tag_name"`
-	Assets  []panelReleaseAsset `json:"assets"`
+	TagName     string              `json:"tag_name"`
+	Name        string              `json:"name"`
+	Body        string              `json:"body"`
+	HTMLURL     string              `json:"html_url"`
+	PublishedAt string              `json:"published_at"`
+	UpdatedAt   string              `json:"updated_at"`
+	ID          int64               `json:"id"`
+	Prerelease  bool                `json:"prerelease"`
+	Assets      []panelReleaseAsset `json:"assets"`
 }
 
 func normalizePanelVersion(v string) string {
 	return strings.TrimPrefix(strings.TrimSpace(v), "v")
 }
 
+func (s *Server) panelChannel() string {
+	if strings.EqualFold(strings.TrimSpace(s.setting("panel_update_channel", "stable")), "beta") {
+		return "beta"
+	}
+	return "stable"
+}
+
+func (s *Server) panelReleaseURL() string {
+	if s.panelChannel() == "beta" {
+		return panelBetaReleaseURL
+	}
+	return panelLatestReleaseURL
+}
+
 func (s *Server) fetchLatestPanelRelease(ctx context.Context) (*panelRelease, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, panelLatestReleaseURL, nil)
+	channel := s.panelChannel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.panelReleaseURL(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -116,6 +141,9 @@ func (s *Server) fetchLatestPanelRelease(ctx context.Context) (*panelRelease, er
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound && channel == "beta" {
+		return nil, fmt.Errorf("beta release is not published yet")
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("GitHub API returned %s", resp.Status)
 	}
@@ -124,7 +152,11 @@ func (s *Server) fetchLatestPanelRelease(ctx context.Context) (*panelRelease, er
 		return nil, err
 	}
 	release.TagName = normalizePanelVersion(release.TagName)
-	if !panelTagRE.MatchString(release.TagName) {
+	if channel == "beta" {
+		if release.TagName != "beta" {
+			return nil, fmt.Errorf("unexpected beta release tag %q", release.TagName)
+		}
+	} else if !panelTagRE.MatchString(release.TagName) {
 		return nil, fmt.Errorf("unexpected release tag %q", release.TagName)
 	}
 	return &release, nil
@@ -137,6 +169,11 @@ func findPanelAsset(release *panelRelease, name string) (panelReleaseAsset, bool
 		}
 	}
 	return panelReleaseAsset{}, false
+}
+
+func panelReleaseFingerprint(r *panelRelease) string {
+	sum := sha256.Sum256([]byte(r.Body + "\n" + r.Name))
+	return fmt.Sprintf("%d:%s:%x", r.ID, r.UpdatedAt, sum[:8])
 }
 
 func (s *Server) checkPanelUpdates(ctx context.Context, force bool) error {
@@ -155,18 +192,40 @@ func (s *Server) checkPanelUpdates(ctx context.Context, force bool) error {
 		return err
 	}
 	_ = s.st.SetSetting("panel_latest_version", release.TagName)
+	_ = s.st.SetSetting("panel_latest_name", release.Name)
+	_ = s.st.SetSetting("panel_latest_body", release.Body)
+	_ = s.st.SetSetting("panel_latest_url", release.HTMLURL)
+	_ = s.st.SetSetting("panel_latest_channel", s.panelChannel())
+	_ = s.st.SetSetting("panel_latest_fingerprint", panelReleaseFingerprint(release))
 	_ = s.st.SetSetting("panel_update_checked_at", time.Now().UTC().Format(time.RFC3339))
 	return nil
 }
 
 func (s *Server) panelUpdateInfo() (latest string, available bool, checked string) {
+	latest, available, checked, _, _, _ = s.panelUpdateDetails()
+	return
+}
+
+func (s *Server) panelUpdateDetails() (latest string, available bool, checked, channel, body, name string) {
+	channel = s.panelChannel()
 	latest, _, _ = s.st.GetSetting("panel_latest_version")
 	checked, _, _ = s.st.GetSetting("panel_update_checked_at")
+	body, _, _ = s.st.GetSetting("panel_latest_body")
+	name, _, _ = s.st.GetSetting("panel_latest_name")
+	latestChannel, _, _ := s.st.GetSetting("panel_latest_channel")
 	latest = normalizePanelVersion(latest)
-	if latest == "" || !panelTagRE.MatchString(latest) {
-		return "", false, checked
+	if latest == "" || latestChannel != channel {
+		return "", false, checked, channel, "", ""
 	}
-	return latest, versionNewer(latest, s.cfg.Version), checked
+	if channel == "beta" {
+		fingerprint, _, _ := s.st.GetSetting("panel_latest_fingerprint")
+		installed, _, _ := s.st.GetSetting("panel_beta_installed_fingerprint")
+		return "beta", fingerprint != "" && fingerprint != installed, checked, channel, body, name
+	}
+	if !panelTagRE.MatchString(latest) {
+		return "", false, checked, channel, "", ""
+	}
+	return latest, s.stableUpdateAvailable(latest), checked, channel, body, name
 }
 
 func (s *Server) panelUpdateSupported() bool {
@@ -347,9 +406,47 @@ func schedulePanelRestart() error {
 	return nil
 }
 
+func (s *Server) panelHealthURL() string {
+	scheme := "http"
+	if s.cfg.TLSCert != "" && s.cfg.TLSKey != "" {
+		scheme = "https"
+	}
+	addr := strings.TrimSpace(s.cfg.Addr)
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return scheme + "://127.0.0.1:2096/healthz"
+	}
+	if host == "" || host == "0.0.0.0" || host == "::" || host == "[::]" {
+		host = "127.0.0.1"
+	}
+	return scheme + "://" + net.JoinHostPort(host, port) + "/healthz"
+}
+
+func scheduleRollbackCheck(exe, backup, health string) error {
+	if runtime.GOOS != "linux" {
+		return fmt.Errorf("automatic rollback is supported on Linux only")
+	}
+	systemdRun, err := exec.LookPath("systemd-run")
+	if err != nil {
+		return fmt.Errorf("systemd-run not found")
+	}
+	unit := fmt.Sprintf("noctra-ui-rollback-%d", time.Now().UnixNano())
+	out, err := exec.Command(systemdRun, "--quiet", "--collect", "--unit", unit, "--on-active=25s",
+		exe, "rollback-check", "--binary", exe, "--backup", backup, "--health", health).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("systemd-run rollback: %s: %w", strings.TrimSpace(string(out)), err)
+	}
+	return nil
+}
+
 func (s *Server) installPanelUpdate(ctx context.Context, release *panelRelease) (string, error) {
+	channel := s.panelChannel()
 	version := normalizePanelVersion(release.TagName)
-	if !panelTagRE.MatchString(version) || !versionNewer(version, s.cfg.Version) {
+	if channel == "beta" {
+		if version != "beta" {
+			return "", fmt.Errorf("no beta panel release")
+		}
+	} else if !s.stableUpdateAvailable(version) {
 		return "", fmt.Errorf("no newer panel version")
 	}
 	assetName, err := panelAssetName()
@@ -394,8 +491,14 @@ func (s *Server) installPanelUpdate(ctx context.Context, release *panelRelease) 
 	if err := copyPanelFile(exe, backup); err != nil {
 		return "", fmt.Errorf("backup current binary: %w", err)
 	}
+	if err := scheduleRollbackCheck(exe, backup, s.panelHealthURL()); err != nil {
+		return "", fmt.Errorf("schedule health rollback: %w", err)
+	}
 	if err := os.Rename(temp, exe); err != nil {
 		return "", fmt.Errorf("replace binary: %w", err)
+	}
+	if channel == "beta" {
+		_ = s.st.SetSetting("panel_beta_installed_fingerprint", panelReleaseFingerprint(release))
 	}
 	if err := schedulePanelRestart(); err != nil {
 		return "", fmt.Errorf("binary installed, restart failed: %w", err)
@@ -469,7 +572,7 @@ func (s *Server) handlePanelInstall(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/?e=panel.update_failed", http.StatusSeeOther)
 		return
 	}
-	if !versionNewer(normalizePanelVersion(release.TagName), s.cfg.Version) {
+	if _, available, _, _, _, _ := s.panelUpdateDetails(); !available {
 		http.Redirect(w, r, "/?m=panel.update_done", http.StatusSeeOther)
 		return
 	}
@@ -496,6 +599,24 @@ func (s *Server) handlePanelInstall(w http.ResponseWriter, r *http.Request) {
 		target += "&w=backup.preupdate_warning"
 	}
 	http.Redirect(w, r, target, http.StatusSeeOther)
+}
+
+func (s *Server) handleWhatsNew(w http.ResponseWriter, r *http.Request) {
+	latest, available, checked, channel, body, name := s.panelUpdateDetails()
+	s.render(w, r, "whatsnew", pageData{
+		Title: T(s.lang(r), "updates.whats_new"), Active: "dashboard",
+		Data: &whatsNewData{Version: latest, Available: available, Checked: checked, Channel: channel, Body: body, Name: name, URL: s.setting("panel_latest_url", "")},
+	})
+}
+
+type whatsNewData struct {
+	Version   string
+	Available bool
+	Checked   string
+	Channel   string
+	Body      string
+	Name      string
+	URL       string
 }
 
 func (s *Server) mitaUpdateInfo() (latest string, available bool, checked string) {

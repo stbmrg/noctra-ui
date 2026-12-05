@@ -86,6 +86,7 @@ func (s *Store) Migrate() error {
 			password_enc TEXT NOT NULL,
 			enabled INTEGER NOT NULL DEFAULT 1,
 			note TEXT NOT NULL DEFAULT '',
+			tags TEXT NOT NULL DEFAULT '',
 			quota_days INTEGER NOT NULL DEFAULT 0,
 			quota_mb INTEGER NOT NULL DEFAULT 0,
 			allow_private INTEGER NOT NULL DEFAULT 0,
@@ -132,13 +133,51 @@ func (s *Store) Migrate() error {
 			ts INTEGER NOT NULL
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_login_ip_ts ON login_attempts(ip, ts)`,
+		`CREATE TABLE IF NOT EXISTS config_versions (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			ts TEXT NOT NULL,
+			actor TEXT NOT NULL,
+			action TEXT NOT NULL,
+			config_json TEXT NOT NULL,
+			previous_json TEXT NOT NULL DEFAULT '',
+			summary TEXT NOT NULL DEFAULT ''
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_config_versions_ts ON config_versions(ts)`,
 	}
 	for _, stmt := range stmts {
 		if _, err := s.db.Exec(stmt); err != nil {
 			return fmt.Errorf("migrate: %w", err)
 		}
 	}
+	if err := s.ensureColumn("users", "tags", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return fmt.Errorf("migrate tags: %w", err)
+	}
 	return nil
+}
+
+func (s *Store) ensureColumn(table, column, definition string) error {
+	rows, err := s.db.Query(`PRAGMA table_info(` + table + `)`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid int
+		var name, kind string
+		var notnull, pk int
+		var dflt any
+		if err := rows.Scan(&cid, &name, &kind, &notnull, &dflt, &pk); err != nil {
+			return err
+		}
+		if name == column {
+			return nil
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	_, err = s.db.Exec(`ALTER TABLE ` + table + ` ADD COLUMN ` + column + ` ` + definition)
+	return err
 }
 
 // ---------- settings ----------
@@ -246,6 +285,7 @@ type User struct {
 	PasswordEnc   string
 	Enabled       bool
 	Note          string
+	Tags          string
 	QuotaDays     int
 	QuotaMB       int
 	AllowPrivate  bool
@@ -256,7 +296,7 @@ type User struct {
 	UpdatedAt     string
 }
 
-const userColumns = `id, username, password_enc, enabled, note, quota_days, quota_mb,
+const userColumns = `id, username, password_enc, enabled, note, tags, quota_days, quota_mb,
 	allow_private, allow_loopback, expires_at, sub_token, created_at, updated_at`
 
 func (s *Store) ListUsers() ([]*User, error) {
@@ -301,7 +341,7 @@ type scanner interface{ Scan(dest ...any) error }
 func scanUser(sc scanner) (*User, error) {
 	var u User
 	var enabled, allowPriv, allowLoop int
-	err := sc.Scan(&u.ID, &u.Username, &u.PasswordEnc, &enabled, &u.Note, &u.QuotaDays, &u.QuotaMB,
+	err := sc.Scan(&u.ID, &u.Username, &u.PasswordEnc, &enabled, &u.Note, &u.Tags, &u.QuotaDays, &u.QuotaMB,
 		&allowPriv, &allowLoop, &u.ExpiresAt, &u.SubToken, &u.CreatedAt, &u.UpdatedAt)
 	if err != nil {
 		return nil, err
@@ -318,10 +358,10 @@ func (s *Store) CreateUser(u *User) error {
 		u.CreatedAt = now
 	}
 	u.UpdatedAt = now
-	res, err := s.db.Exec(`INSERT INTO users(username, password_enc, enabled, note, quota_days, quota_mb,
+	res, err := s.db.Exec(`INSERT INTO users(username, password_enc, enabled, note, tags, quota_days, quota_mb,
 		allow_private, allow_loopback, expires_at, sub_token, created_at, updated_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
-		u.Username, u.PasswordEnc, boolInt(u.Enabled), u.Note, u.QuotaDays, u.QuotaMB,
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		u.Username, u.PasswordEnc, boolInt(u.Enabled), u.Note, u.Tags, u.QuotaDays, u.QuotaMB,
 		boolInt(u.AllowPrivate), boolInt(u.AllowLoopback), u.ExpiresAt, u.SubToken, u.CreatedAt, u.UpdatedAt)
 	if err != nil {
 		return err
@@ -332,10 +372,10 @@ func (s *Store) CreateUser(u *User) error {
 
 func (s *Store) UpdateUser(u *User) error {
 	u.UpdatedAt = time.Now().UTC().Format(timeLayout)
-	_, err := s.db.Exec(`UPDATE users SET username = ?, password_enc = ?, enabled = ?, note = ?,
+	_, err := s.db.Exec(`UPDATE users SET username = ?, password_enc = ?, enabled = ?, note = ?, tags = ?,
 		quota_days = ?, quota_mb = ?, allow_private = ?, allow_loopback = ?, expires_at = ?, updated_at = ?
 		WHERE id = ?`,
-		u.Username, u.PasswordEnc, boolInt(u.Enabled), u.Note, u.QuotaDays, u.QuotaMB,
+		u.Username, u.PasswordEnc, boolInt(u.Enabled), u.Note, u.Tags, u.QuotaDays, u.QuotaMB,
 		boolInt(u.AllowPrivate), boolInt(u.AllowLoopback), u.ExpiresAt, u.UpdatedAt, u.ID)
 	return err
 }
@@ -366,6 +406,69 @@ func (s *Store) SetServerConfig(jsonStr string) error {
 	_, err := s.db.Exec(`INSERT INTO server_config(id, config_json, updated_at) VALUES(1, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET config_json = excluded.config_json, updated_at = excluded.updated_at`,
 		jsonStr, time.Now().UTC().Format(timeLayout))
+	return err
+}
+
+// ---------- config history ----------
+
+type ConfigVersion struct {
+	ID           int64
+	TS           string
+	Actor        string
+	Action       string
+	ConfigJSON   string
+	PreviousJSON string
+	Summary      string
+}
+
+func (s *Store) AddConfigVersion(actor, action, previous, current, summary string) error {
+	_, err := s.db.Exec(`INSERT INTO config_versions(ts, actor, action, config_json, previous_json, summary)
+		VALUES(?,?,?,?,?,?)`,
+		time.Now().UTC().Format(timeLayout), actor, action, current, previous, summary)
+	return err
+}
+
+func (s *Store) ListConfigVersions(limit int) ([]ConfigVersion, error) {
+	if limit <= 0 || limit > 500 {
+		limit = 30
+	}
+	rows, err := s.db.Query(`SELECT id, ts, actor, action, config_json, previous_json, summary
+		FROM config_versions ORDER BY id DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ConfigVersion
+	for rows.Next() {
+		var v ConfigVersion
+		if err := rows.Scan(&v.ID, &v.TS, &v.Actor, &v.Action, &v.ConfigJSON, &v.PreviousJSON, &v.Summary); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) ConfigVersionByID(id int64) (*ConfigVersion, error) {
+	var v ConfigVersion
+	err := s.db.QueryRow(`SELECT id, ts, actor, action, config_json, previous_json, summary
+		FROM config_versions WHERE id = ?`, id).
+		Scan(&v.ID, &v.TS, &v.Actor, &v.Action, &v.ConfigJSON, &v.PreviousJSON, &v.Summary)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &v, nil
+}
+
+func (s *Store) PruneConfigVersions(keep int) error {
+	if keep <= 0 {
+		return nil
+	}
+	_, err := s.db.Exec(`DELETE FROM config_versions WHERE id NOT IN (
+		SELECT id FROM config_versions ORDER BY id DESC LIMIT ?)`, keep)
 	return err
 }
 

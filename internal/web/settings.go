@@ -7,30 +7,88 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
 type settingsData struct {
-	Settings     map[string]string
-	Forced       bool
-	Audit        []store.AuditEntry
-	BBR          string
-	BBRAvailable bool
+	Settings          map[string]string
+	Forced            bool
+	Audit             []store.AuditEntry
+	BBR               string
+	BBRAvailable      bool
+	MonitoringEnabled bool
+	MonitoringToken   string
+	UpdateChannel     string
+	AutoPanel         string
+	AutoMita          string
+	AutoTime          string
+	AutoLastPanel     string
+	AutoLastMita      string
 }
 
 func (s *Server) settingsData(r *http.Request) *settingsData {
 	all, _ := s.st.AllSettings()
 	audit, _ := s.st.RecentAudit(30)
 	return &settingsData{
-		Settings:     all,
-		Forced:       r.URL.Query().Get("force") == "1",
-		Audit:        audit,
-		BBR:          checkBBR(context.Background()),
-		BBRAvailable: bbrAvailable(),
+		Settings:          all,
+		Forced:            r.URL.Query().Get("force") == "1",
+		Audit:             audit,
+		BBR:               checkBBR(context.Background()),
+		BBRAvailable:      bbrAvailable(),
+		MonitoringEnabled: s.monitoringEnabled(),
+		MonitoringToken:   s.monitoringToken(),
+		UpdateChannel:     s.panelChannel(),
+		AutoPanel:         s.setting("auto_panel_update", "off"),
+		AutoMita:          s.setting("auto_mita_update", "off"),
+		AutoTime:          s.setting("auto_update_time", "04:00"),
+		AutoLastPanel:     s.setting("auto_update_last_panel", ""),
+		AutoLastMita:      s.setting("auto_update_last_mita", ""),
 	}
 }
 
+func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
+	_ = r.ParseForm()
+	channel := strings.ToLower(strings.TrimSpace(r.FormValue("panel_update_channel")))
+	if channel != "stable" && channel != "beta" {
+		channel = "stable"
+	}
+	autoPanel := strings.ToLower(strings.TrimSpace(r.FormValue("auto_panel_update")))
+	if autoPanel != "daily" && autoPanel != "weekly" {
+		autoPanel = "off"
+	}
+	autoMita := strings.ToLower(strings.TrimSpace(r.FormValue("auto_mita_update")))
+	if autoMita != "daily" && autoMita != "weekly" {
+		autoMita = "off"
+	}
+	autoTime := strings.TrimSpace(r.FormValue("auto_update_time"))
+	if len(autoTime) == 4 && autoTime[1] == ':' {
+		autoTime = "0" + autoTime
+	}
+	if t, err := time.Parse("15:04", autoTime); err != nil {
+		autoTime = "04:00"
+	} else {
+		autoTime = t.Format("15:04")
+	}
+	previousChannel, _, _ := s.st.GetSetting("panel_update_channel")
+	_ = s.st.SetSetting("panel_update_channel", channel)
+	_ = s.st.SetSetting("auto_panel_update", autoPanel)
+	_ = s.st.SetSetting("auto_mita_update", autoMita)
+	_ = s.st.SetSetting("auto_update_time", autoTime)
+	if previousChannel != channel {
+		for _, key := range []string{"panel_latest_version", "panel_latest_name", "panel_latest_body", "panel_latest_url", "panel_latest_channel", "panel_latest_fingerprint", "panel_update_checked_at"} {
+			_ = s.st.SetSetting(key, "")
+		}
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			_ = s.checkPanelUpdates(ctx, true)
+		}()
+	}
+	_ = s.st.Audit(actorName(adminFrom(r)), "update_settings", channel+"/"+autoPanel+"/"+autoMita+"/"+autoTime, s.clientIP(r))
+	http.Redirect(w, r, "/settings?m=settings.saved", http.StatusSeeOther)
+}
 func bbrAvailable() bool {
 	out, err := exec.Command("sysctl", "-n", "net.ipv4.tcp_available_congestion_control").Output()
 	if err == nil && strings.Contains(string(out), "bbr") {

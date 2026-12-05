@@ -28,6 +28,7 @@ type userFormValues struct {
 	Username  string
 	Password  string
 	Note      string
+	Tags      string
 	QuotaDays int
 	QuotaMB   int
 	AllowPriv bool
@@ -45,6 +46,7 @@ func (s *Server) userForm(r *http.Request) userFormValues {
 		Username:  strings.TrimSpace(r.FormValue("username")),
 		Password:  strings.TrimSpace(r.FormValue("password")),
 		Note:      strings.TrimSpace(r.FormValue("note")),
+		Tags:      strings.TrimSpace(r.FormValue("tags")),
 		QuotaDays: parseIntDefault(r.FormValue("quota_days"), 0),
 		QuotaMB:   gb * 1024,
 		AllowPriv: r.FormValue("allow_private") == "on",
@@ -58,6 +60,9 @@ func (f userFormValues) valid() bool {
 		return false
 	}
 	if f.QuotaDays < 0 || f.QuotaDays > 3650 || f.QuotaMB < 0 || f.QuotaMB > 100*1024*1024 {
+		return false
+	}
+	if len(f.Tags) > 200 {
 		return false
 	}
 	if f.Password != "" && len(f.Password) < 8 {
@@ -83,7 +88,7 @@ func (s *Server) handleUserCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u := &store.User{
-		Username: f.Username, PasswordEnc: enc, Enabled: true, Note: f.Note,
+		Username: f.Username, PasswordEnc: enc, Enabled: true, Note: f.Note, Tags: f.Tags,
 		QuotaDays: f.QuotaDays, QuotaMB: f.QuotaMB, AllowPrivate: f.AllowPriv, AllowLoopback: f.AllowLoop,
 		ExpiresAt: f.Expires, SubToken: cryptox.RandomToken(16),
 	}
@@ -111,6 +116,7 @@ func (s *Server) handleUserUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	u.Username = f.Username
 	u.Note = f.Note
+	u.Tags = f.Tags
 	u.QuotaDays = f.QuotaDays
 	u.QuotaMB = f.QuotaMB
 	u.AllowPrivate = f.AllowPriv

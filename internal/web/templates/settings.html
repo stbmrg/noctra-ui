@@ -107,6 +107,65 @@
   </form></section>
 
 <section class="card">
+  <div class="card-head"><h2>{{.T "settings.updates"}}</h2></div>
+  <form class="card-body stack" method="post" action="/settings/updates">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <p class="hint">{{.T "settings.updates_help"}}</p>
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "settings.update_channel"}}</span>
+        <select class="select" name="panel_update_channel">
+          <option value="stable" {{if ne .Data.UpdateChannel "beta"}}selected{{end}}>{{.T "updates.stable"}}</option>
+          <option value="beta" {{if eq .Data.UpdateChannel "beta"}}selected{{end}}>{{.T "updates.beta"}}</option>
+        </select>
+        <small class="hint">{{.T "settings.update_channel_help"}}</small>
+      </label>
+      <label class="field"><span>{{.T "settings.auto_update_time"}}</span>
+        <input class="input" type="time" name="auto_update_time" value="{{.Data.AutoTime}}">
+      </label>
+    </div>
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "settings.auto_panel_update"}}</span>
+        <select class="select" name="auto_panel_update">
+          <option value="off" {{if eq .Data.AutoPanel "off"}}selected{{end}}>{{.T "updates.off"}}</option>
+          <option value="daily" {{if eq .Data.AutoPanel "daily"}}selected{{end}}>{{.T "updates.daily"}}</option>
+          <option value="weekly" {{if eq .Data.AutoPanel "weekly"}}selected{{end}}>{{.T "updates.weekly"}}</option>
+        </select>
+      </label>
+      <label class="field"><span>{{.T "settings.auto_mita_update"}}</span>
+        <select class="select" name="auto_mita_update">
+          <option value="off" {{if eq .Data.AutoMita "off"}}selected{{end}}>{{.T "updates.off"}}</option>
+          <option value="daily" {{if eq .Data.AutoMita "daily"}}selected{{end}}>{{.T "updates.daily"}}</option>
+          <option value="weekly" {{if eq .Data.AutoMita "weekly"}}selected{{end}}>{{.T "updates.weekly"}}</option>
+        </select>
+      </label>
+    </div>
+    <p class="hint">{{.T "settings.auto_update_note"}}</p>
+    {{if .Data.AutoLastPanel}}<p class="hint">{{.T "settings.auto_last_panel"}}: {{shortTime .Data.AutoLastPanel}}</p>{{end}}
+    {{if .Data.AutoLastMita}}<p class="hint">{{.T "settings.auto_last_mita"}}: {{shortTime .Data.AutoLastMita}}</p>{{end}}
+    <button class="btn btn-primary" type="submit">{{.T "common.save"}}</button>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "settings.monitoring"}}</h2></div>
+  <form class="card-body stack" method="post" action="/settings/monitoring">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <p class="hint">{{.T "settings.monitoring_help"}}</p>
+    <label class="switch-row"><input type="checkbox" name="monitoring_enabled" {{if .Data.MonitoringEnabled}}checked{{end}}><span><b>{{.T "settings.monitoring_enabled"}}</b><small>{{.T "settings.monitoring_enabled_help"}}</small></span></label>
+    {{if .Data.MonitoringToken}}
+    <label class="field"><span>{{.T "settings.monitoring_token"}}</span>
+      <div class="copy-row"><input class="input mono" readonly value="{{.Data.MonitoringToken}}"><button class="btn btn-ghost" type="button" data-copy-sibling>{{.T "common.copy"}}</button></div>
+    </label>
+    <p class="hint mono">/metrics · /api/monitoring · Authorization: Bearer &lt;token&gt;</p>
+    {{end}}
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">{{.T "common.save"}}</button>
+      {{if .Data.MonitoringToken}}<button class="btn btn-ghost" type="submit" formaction="/settings/monitoring/token" data-confirm="{{.T "settings.monitoring_rotate_confirm"}}">{{.T "settings.monitoring_rotate"}}</button>{{end}}
+    </div>
+  </form>
+</section>
+
+<section class="card">
   <div class="card-head"><h2>{{.T "settings.audit"}}</h2></div>
   {{if .Data.Audit}}
   <div class="table-wrap">

@@ -43,8 +43,9 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 |---|---|
 | `settings` | язык, тема, публичный адрес, базовый URL, дефолты клиентов и параметры бэкапов |
 | `admins` | логин, bcrypt-хеш, флаг смены пароля |
-| `users` | логин, AES-GCM пароль, флаги, квоты, срок, токен подписки |
+| `users` | логин, AES-GCM пароль, теги, флаги, квоты, срок, токен подписки |
 | `server_config` | JSON конфигурации mita (одна строка) |
+| `config_versions` | история конфигураций mita и diff |
 | `traffic` | снимки 30-дневного трафика по пользователям |
 | `sessions` | хеш токена, CSRF, IP/UA, срок |
 | `audit` | действия администратора и системы |
@@ -58,11 +59,17 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 | POST | `/logout` | сессия |
 | GET | `/` | админ |
 | GET/POST | `/users`, `/users/{id}`, `/users/{id}/{action}` | админ |
+| POST | `/users/bulk`, `/users/import`, `/users/export` | админ |
 | GET/POST | `/server` | админ |
+| GET | `/server/history`, `/server/history/{id}` | админ |
+| POST | `/server/history/{id}/rollback` | админ |
 | GET/POST | `/outbounds` | админ |
 | GET | `/terminal`, `/terminal/ws` | админ + Origin/WebSocket |
 | GET/POST | `/diagnostics`, `/diagnostics/action`, `/diagnostics/install` | админ |
 | GET/POST | `/settings`, `/settings/password` | админ |
+| POST | `/settings/monitoring`, `/settings/monitoring/token`, `/settings/updates` | админ |
+| GET | `/updates/whats-new` | админ |
+| GET | `/metrics`, `/api/monitoring` | токен мониторинга |
 | GET/POST | `/backups`, `/backups/create`, `/backups/delete`, `/backups/settings`, `/backups/password`, `/backups/restore` | админ |
 | GET | `/backups/download/{kind}/{name}` | админ |
 | GET | `/lang/{ru,en}`, `/theme/{dark,light}` | сессия/публичный переключатель |

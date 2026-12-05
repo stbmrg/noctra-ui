@@ -40,6 +40,7 @@
         </form>
         {{end}}
       {{end}}
+      {{if .Data.PanelHasNotes}}<a class="link" href="/updates/whats-new">{{.T "updates.whats_new"}}</a>{{end}}
     </div>
     {{if .Demo}}
     <span class="stat-sub">{{.T "dash.panel_demo"}}</span>
@@ -48,6 +49,7 @@
       {{if .Data.PanelUpdateAvailable}}{{.T "dash.panel_available"}}
       {{else if .Data.PanelChecked}}{{.T "dash.panel_actual"}}
       {{else}}{{.T "dash.panel_unchecked"}}{{end}}
+      · {{.T "updates.channel"}}: {{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta"}}{{else}}{{.T "updates.stable"}}{{end}}
     </span>
     {{end}}
   </div>

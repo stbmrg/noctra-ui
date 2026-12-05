@@ -46,7 +46,33 @@ func TestSettingsAndAdmin(t *testing.T) {
 	}
 }
 
+func TestUserTagsAndConfigHistory(t *testing.T) {
+	st := newTestStore(t)
+	if err := st.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	u := &User{Username: "tagged", PasswordEnc: "enc", Enabled: true, Tags: "family, test", SubToken: "tag-token"}
+	if err := st.CreateUser(u); err != nil {
+		t.Fatal(err)
+	}
+	got, err := st.UserByID(u.ID)
+	if err != nil || got == nil || got.Tags != "family, test" {
+		t.Fatalf("tags = %+v, %v", got, err)
+	}
+	if err := st.AddConfigVersion("admin", "test", `{"a":1}`, `{"a":2}`, "changed"); err != nil {
+		t.Fatal(err)
+	}
+	versions, err := st.ListConfigVersions(10)
+	if err != nil || len(versions) != 1 || versions[0].ConfigJSON != `{"a":2}` {
+		t.Fatalf("versions = %+v, %v", versions, err)
+	}
+	if err := st.PruneConfigVersions(1); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestSnapshot(t *testing.T) {
+
 	st := newTestStore(t)
 	if err := st.SetSetting("panel_lang", "ru"); err != nil {
 		t.Fatal(err)
