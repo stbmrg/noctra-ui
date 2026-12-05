@@ -625,11 +625,12 @@ func (s *Server) handleWhatsNew(w http.ResponseWriter, r *http.Request) {
 	latest, available, checked, channel, body, name := s.panelUpdateDetails()
 	s.render(w, r, "whatsnew", pageData{
 		Title: T(s.lang(r), "updates.whats_new"), Active: "dashboard",
-		Data: &whatsNewData{Version: latest, Available: available, Checked: checked, Channel: channel, Body: body, Name: name, URL: s.setting("panel_latest_url", ""), CommitURL: s.setting("panel_latest_commit_url", "")},
+		Data: &whatsNewData{Title: whatsNewTitle(name, latest, channel), Version: latest, Available: available, Checked: checked, Channel: channel, Body: body, Name: name, URL: s.setting("panel_latest_url", ""), CommitURL: s.setting("panel_latest_commit_url", "")},
 	})
 }
 
 type whatsNewData struct {
+	Title     string
 	Version   string
 	Available bool
 	Checked   string
@@ -638,6 +639,28 @@ type whatsNewData struct {
 	Name      string
 	URL       string
 	CommitURL string
+}
+
+func whatsNewTitle(name, version, channel string) string {
+	name = strings.TrimSpace(name)
+	version = strings.TrimSpace(version)
+	if channel == "beta" {
+		if name == "" {
+			return "Noctra UI Beta"
+		}
+		return name
+	}
+	if version == "" {
+		return name
+	}
+	label := "v" + version
+	if name == "" {
+		return label
+	}
+	if strings.Contains(strings.ToLower(name), strings.ToLower(version)) {
+		return name
+	}
+	return name + " " + label
 }
 
 func (s *Server) mitaUpdateInfo() (latest string, available bool, checked string) {
