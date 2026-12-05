@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <title>{{.Title}} · {{.PanelTitle}}</title>
-  <link rel="stylesheet" href="/static/app.css">
-  {{if eq .Active "terminal"}}<link rel="stylesheet" href="/static/xterm.css">{{end}}
+  <link rel="stylesheet" href="/static/app.css?v={{.Version}}">
+  {{if eq .Active "terminal"}}<link rel="stylesheet" href="/static/xterm.css?v={{.Version}}">{{end}}
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/static/icon-192.png">
@@ -92,8 +92,8 @@
     </div>
   </div>
 </dialog>
-{{if eq .Active "terminal"}}<script src="/static/xterm.js"></script>{{end}}
-<script src="/static/app.js"></script>
+{{if eq .Active "terminal"}}<script src="/static/xterm.js?v={{.Version}}"></script>{{end}}
+<script src="/static/app.js?v={{.Version}}"></script>
 </body>
 </html>{{end}}
 
