@@ -177,22 +177,40 @@ func panelReleaseFingerprint(r *panelRelease) string {
 	return fmt.Sprintf("%d:%s:%x", r.ID, r.UpdatedAt, sum[:8])
 }
 
+func panelReleaseCommit(r *panelRelease) string {
+	if r == nil {
+		return ""
+	}
+	re := regexp.MustCompile(`(?i)commit[:\s]+` + "`?" + `([0-9a-f]{7,40})`)
+	if m := re.FindStringSubmatch(r.Body); len(m) == 2 {
+		return strings.ToLower(m[1])
+	}
+	if regexp.MustCompile(`^[0-9a-fA-F]{7,40}$`).MatchString(r.TargetCommitish) {
+		return strings.ToLower(r.TargetCommitish)
+	}
+	return ""
+}
+
+func panelVersionHasCommit(version, commit string) bool {
+	if commit == "" {
+		return false
+	}
+	if len(commit) > 7 {
+		commit = commit[:7]
+	}
+	return strings.Contains(strings.ToLower(version), commit)
+}
+
 func panelCommitURL(channel string, r *panelRelease) string {
+	commit := panelReleaseCommit(r)
+	if commit == "" {
+		return ""
+	}
 	repo := panelReleaseRepo
 	if channel == "beta" {
 		repo = panelBetaRepo
 	}
-	re := regexp.MustCompile(`(?i)commit[:\s]+` + "`?" + `([0-9a-f]{7,40})`)
-	if m := re.FindStringSubmatch(r.Body); len(m) == 2 {
-		return "https://github.com/" + repo + "/commit/" + m[1]
-	}
-	if len(r.TargetCommitish) >= 7 && len(r.TargetCommitish) <= 40 {
-		// target_commitish is normally a branch name; only use it when it is a hash.
-		if regexp.MustCompile(`^[0-9a-fA-F]{7,40}$`).MatchString(r.TargetCommitish) {
-			return "https://github.com/" + repo + "/commit/" + r.TargetCommitish
-		}
-	}
-	return ""
+	return "https://github.com/" + repo + "/commit/" + commit
 }
 
 func (s *Server) checkPanelUpdates(ctx context.Context, force bool) error {
@@ -238,6 +256,12 @@ func (s *Server) panelUpdateDetails() (latest string, available bool, checked, c
 		return "", false, checked, channel, "", ""
 	}
 	if channel == "beta" {
+		// A beta release is a rolling tag. If the installed build already contains
+		// the same commit, do not keep advertising an update just because GitHub
+		// refreshed the release metadata/fingerprint.
+		if panelVersionHasCommit(s.cfg.Version, panelReleaseCommit(&panelRelease{Body: body})) {
+			return "beta", false, checked, channel, body, name
+		}
 		fingerprint, _, _ := s.st.GetSetting("panel_latest_fingerprint")
 		installed, _, _ := s.st.GetSetting("panel_beta_installed_fingerprint")
 		return "beta", fingerprint != "" && fingerprint != installed, checked, channel, body, name

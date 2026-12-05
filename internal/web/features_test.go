@@ -66,6 +66,33 @@ func TestWhatsNewTitle(t *testing.T) {
 	}
 }
 
+func TestPanelVersionHasCommit(t *testing.T) {
+	if !panelVersionHasCommit("0.4.1-beta.c5ae44d", "c5ae44d45f152f5050a8fc8d2763ad4c4920818c") {
+		t.Fatal("installed beta build must match its commit")
+	}
+	if panelVersionHasCommit("0.4.1-beta.c5ae44d", "fb143e6af148cf72713637da1e186eaa6b8a9f2f") {
+		t.Fatal("different beta commits must not match")
+	}
+}
+
+func TestBetaUpdateClearsForInstalledCommit(t *testing.T) {
+	s := newFeatureServer(t)
+	s.cfg.Version = "0.4.1-beta.c5ae44d"
+	_ = s.st.SetSetting("panel_update_channel", "beta")
+	_ = s.st.SetSetting("panel_latest_version", "beta")
+	_ = s.st.SetSetting("panel_latest_channel", "beta")
+	_ = s.st.SetSetting("panel_latest_body", "- Commit: `c5ae44d45f152f5050a8fc8d2763ad4c4920818c`")
+	_ = s.st.SetSetting("panel_latest_fingerprint", "new-metadata")
+	_ = s.st.SetSetting("panel_beta_installed_fingerprint", "old-metadata")
+	if _, available, _, _, _, _ := s.panelUpdateDetails(); available {
+		t.Fatal("the same beta commit must not be offered as an update")
+	}
+	_ = s.st.SetSetting("panel_latest_body", "- Commit: `fb143e6af148cf72713637da1e186eaa6b8a9f2f`")
+	if _, available, _, _, _, _ := s.panelUpdateDetails(); !available {
+		t.Fatal("a newer beta commit must be offered as an update")
+	}
+}
+
 func TestPanelCommitURL(t *testing.T) {
 	got := panelCommitURL("beta", &panelRelease{Body: "- Commit: `e5a878c5060043f440353614da9b7afc12aaa587`"})
 	if got != "https://github.com/stbmrg/noctra-ui-dev/commit/e5a878c5060043f440353614da9b7afc12aaa587" {

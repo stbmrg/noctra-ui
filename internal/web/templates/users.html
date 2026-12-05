@@ -82,7 +82,7 @@
           <td class="muted">{{shortTime .LastActive}}</td>
           <td class="right actions users-actions">
             <a class="btn btn-ghost btn-sm" href="/users/{{.User.ID}}">{{$.T "users.edit"}}</a>
-            <button class="btn btn-ghost btn-sm" type="submit" form="bulk-users" formaction="/users/{{.User.ID}}/toggle" formmethod="post">{{if .User.Enabled}}{{$.T "common.disabled"}}{{else}}{{$.T "common.enabled"}}{{end}}</button>
+            <button class="btn btn-ghost btn-sm" type="submit" form="bulk-users" formaction="/users/{{.User.ID}}/toggle" formmethod="post">{{if .User.Enabled}}{{$.T "users.disable_action"}}{{else}}{{$.T "users.enable_action"}}{{end}}</button>
             <button class="btn btn-danger btn-sm" type="submit" form="bulk-users" formaction="/users/{{.User.ID}}/delete" formmethod="post" data-confirm="{{$.T "users.delete_confirm"}}">{{$.T "common.delete"}}</button>
           </td>
         </tr>

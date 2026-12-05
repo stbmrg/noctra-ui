@@ -47,6 +47,9 @@ func (s *Server) stableUpdateAvailable(latest string) bool {
 
 func (s *Server) releaseAvailable(release *panelRelease) bool {
 	if s.panelChannel() == "beta" {
+		if panelVersionHasCommit(s.cfg.Version, panelReleaseCommit(release)) {
+			return false
+		}
 		fingerprint, _, _ := s.st.GetSetting("panel_beta_installed_fingerprint")
 		return panelReleaseFingerprint(release) != fingerprint
 	}

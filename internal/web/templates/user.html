@@ -11,7 +11,7 @@
   <div class="actions">
     <form method="post" action="/users/{{$v.User.ID}}/toggle" class="inline">
       <input type="hidden" name="csrf" value="{{.CSRF}}">
-      <button class="btn btn-ghost" type="submit">{{if $v.User.Enabled}}{{.T "common.disabled"}}{{else}}{{.T "common.enabled"}}{{end}}</button>
+      <button class="btn btn-ghost" type="submit">{{if $v.User.Enabled}}{{.T "users.disable_action"}}{{else}}{{.T "users.enable_action"}}{{end}}</button>
     </form>
     <form method="post" action="/users/{{$v.User.ID}}/delete" class="inline" data-confirm="{{.T "users.delete_confirm"}}">
       <input type="hidden" name="csrf" value="{{.CSRF}}">
