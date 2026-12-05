@@ -281,6 +281,9 @@ textarea.input { resize: vertical; min-height: 90px; }
 .banner svg { flex: none; margin-top: 2px; }
 .banner-info { color: color-mix(in srgb, var(--brand) 80%, var(--text)); background: color-mix(in srgb, var(--brand) 10%, transparent); border-color: color-mix(in srgb, var(--brand) 28%, var(--line)); }
 .banner-warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 9%, transparent); border-color: color-mix(in srgb, var(--warn) 30%, var(--line)); }
+.dashboard-hint { align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+.dashboard-hint .grow { min-width: 220px; }
+.dashboard-hint .btn { flex: none; }
 
 .card {
   background: color-mix(in srgb, var(--panel) 92%, transparent);

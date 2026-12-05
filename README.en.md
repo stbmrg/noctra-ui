@@ -22,6 +22,7 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 - **Automatic mieru (mita) install** during panel setup; one-click update and a weekly update check in the UI.
 - **Users**: create, edit, enable/disable, delete, password generation, rolling quotas (days + GB),
   expiry date, `allowPrivateIP`/`allowLoopbackIP`, notes, subscription tokens.
+  When there are no active users, the dashboard and Diagnostics show a prompt to create the first one.
 - **Transports**: explicit TCP and UDP switches with independent port lists and a guard that
   prevents disabling both transports or leaving an enabled transport without ports.
 - **Traffic**: 1/7/30-day usage from `mita get users`, quota status, 30-day trend chart.
