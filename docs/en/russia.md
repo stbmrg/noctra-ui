@@ -20,7 +20,7 @@ inherit the network of the upstream provider — check the **AS number**, not th
 
 Russian applications detect VPNs and report the exit IP. Blocks are per IP (neighbours in the same /24
 may stay reachable) and can happen within days. The practical rule: **traffic must not exit from the
-same IP it enters**. Use a SOCKS5 proxy on a second server for egress.
+same IP it enters**. Use a SOCKS5 proxy on a second server for outbound traffic.
 
 ## What this means for mieru
 
