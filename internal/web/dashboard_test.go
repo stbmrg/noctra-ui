@@ -10,6 +10,10 @@ import (
 )
 
 func renderDashboardContent(t *testing.T, overview *overviewData) string {
+	return renderDashboardData(t, &dashboardData{Overview: overview})
+}
+
+func renderDashboardData(t *testing.T, data *dashboardData) string {
 	t.Helper()
 	funcs := template.FuncMap{
 		"human":      mita.HumanBytes,
@@ -22,7 +26,7 @@ func renderDashboardContent(t *testing.T, overview *overviewData) string {
 	var out bytes.Buffer
 	if err := tpl.ExecuteTemplate(&out, "content", pageData{
 		Translate: Translator("ru"),
-		Data:      &dashboardData{Overview: overview},
+		Data:      data,
 	}); err != nil {
 		t.Fatalf("render dashboard: %v", err)
 	}
@@ -43,5 +47,22 @@ func TestDashboardNoUsersHintHiddenWhenRunning(t *testing.T) {
 	got := renderDashboardContent(t, &overviewData{Installed: true, Status: "RUNNING", Running: true})
 	if strings.Contains(got, T("ru", "diag.no_users_hint")) {
 		t.Fatal("dashboard should not show the no-users hint while mita is running")
+	}
+}
+
+func TestDashboardPanelUpdateTile(t *testing.T) {
+	got := renderDashboardData(t, &dashboardData{
+		Overview:             &overviewData{Installed: true, Status: "RUNNING", Running: true},
+		PanelVersion:         "0.3.3",
+		PanelLatest:          "0.3.4",
+		PanelUpdateAvailable: true,
+		PanelChecked:         true,
+		PanelCanUpdate:       true,
+	})
+	if !strings.Contains(got, "v0.3.3") || !strings.Contains(got, "v0.3.4") {
+		t.Fatal("dashboard is missing panel versions")
+	}
+	if !strings.Contains(got, `action="/updates/install"`) {
+		t.Fatal("dashboard is missing the panel update action")
 	}
 }

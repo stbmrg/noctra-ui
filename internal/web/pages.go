@@ -13,9 +13,14 @@ import (
 )
 
 type dashboardData struct {
-	Overview *overviewData
-	Users    []*userView
-	Recent   []store.AuditEntry
+	Overview             *overviewData
+	Users                []*userView
+	Recent               []store.AuditEntry
+	PanelVersion         string
+	PanelLatest          string
+	PanelUpdateAvailable bool
+	PanelChecked         bool
+	PanelCanUpdate       bool
 }
 
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
@@ -28,9 +33,19 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		views = views[:5]
 	}
 	audit, _ := s.st.RecentAudit(8)
+	latestPanel, panelUpdate, panelChecked := s.panelUpdateInfo()
 	s.render(w, r, "dashboard", pageData{
 		Title: T(lang, "dash.title"), Active: "dashboard",
-		Data: &dashboardData{Overview: s.loadOverview(ctx, lang), Users: views, Recent: audit},
+		Data: &dashboardData{
+			Overview:             s.loadOverview(ctx, lang),
+			Users:                views,
+			Recent:               audit,
+			PanelVersion:         normalizePanelVersion(s.cfg.Version),
+			PanelLatest:          latestPanel,
+			PanelUpdateAvailable: panelUpdate,
+			PanelChecked:         panelChecked != "",
+			PanelCanUpdate:       s.panelUpdateSupported(),
+		},
 	})
 }
 

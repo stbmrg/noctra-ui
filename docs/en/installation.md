@@ -55,7 +55,7 @@ sudo bash /tmp/noctra-install.sh
 | `--no-tls` | off | serve over HTTP only |
 | `--tls-cert PATH` / `--tls-key PATH` | — | serve the panel over HTTPS directly |
 | `--panel-url URL` | — | public base URL used in subscription links (e.g. `https://panel.example.com`) |
-| `--version V` | `0.3.2` | panel version to download |
+| `--version V` | `0.3.3` | panel version to download |
 | `--ref REF` | `refs/heads/main` | git ref (branch, tag, commit) for downloads |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | download source repository (forks) |
 | `--binary PATH` | — | install a local binary, skip download |
@@ -183,8 +183,11 @@ in Noctra UI. Two independent `mita` instances cannot listen on the same port.
 
 ## Update
 
-Re-run the installer — it replaces the binary and the systemd unit, keeps `/etc/noctra-ui` and
-restarts the panel:
+Click **“Check”** in the **“Panel version”** tile on the dashboard. If a newer version exists, click
+**“Update”** — the panel downloads the Release Asset, verifies SHA256, replaces the binary and
+restarts the service; `/etc/noctra-ui` is preserved.
+
+Fallback: re-run the installer:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash

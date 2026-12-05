@@ -20,6 +20,7 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 
 - **One-command installation** on Ubuntu 24.04+, Debian 12+, RHEL/Rocky 9+ (amd64/arm64): asks for the panel port and creates an HTTPS certificate (self-signed or Let’s Encrypt).
 - **Automatic mieru (mita) install** during panel setup; one-click update and a weekly update check in the UI.
+- **Panel self-update**: a “Panel version” tile on the dashboard with GitHub release checks and one-click install with SHA256 verification.
 - **Users**: create, edit, enable/disable, delete, password generation, rolling quotas (days + GB),
   expiry date, `allowPrivateIP`/`allowLoopbackIP`, notes, subscription tokens.
   When there are no active users, the dashboard and Diagnostics show a prompt to create the first one.
