@@ -25,30 +25,30 @@
   </div>
   <div class="card stat panel-version">
     <span class="stat-label">{{.T "dash.panel_version"}}</span>
-    <div class="stat-value small">v{{.Data.PanelVersion}}</div>
+    <div class="panel-version-row">
+      <div class="stat-value small">v{{.Data.PanelVersion}}</div>
+      {{if and .Data.PanelCanUpdate (not .Demo)}}
+        {{if .Data.PanelUpdateAvailable}}
+        <form method="post" action="/updates/install" class="inline">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <button class="link link-btn panel-update-link" type="submit">{{template "i-refresh"}} {{.T "dash.panel_update"}} v{{.Data.PanelLatest}}</button>
+        </form>
+        {{else}}
+        <form method="post" action="/updates/check" class="inline">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <button class="link link-btn panel-check-link" type="submit">{{template "i-refresh"}} {{.T "dash.panel_check"}}</button>
+        </form>
+        {{end}}
+      {{end}}
+    </div>
     {{if .Demo}}
     <span class="stat-sub">{{.T "dash.panel_demo"}}</span>
     {{else}}
     <span class="stat-sub">
-      {{if .Data.PanelUpdateAvailable}}<span class="panel-update">{{.T "dash.panel_available"}} v{{.Data.PanelLatest}}</span>
+      {{if .Data.PanelUpdateAvailable}}{{.T "dash.panel_available"}}
       {{else if .Data.PanelChecked}}{{.T "dash.panel_actual"}}
       {{else}}{{.T "dash.panel_unchecked"}}{{end}}
     </span>
-    <div class="stat-actions">
-      {{if .Data.PanelUpdateAvailable}}
-        {{if .Data.PanelCanUpdate}}
-        <form method="post" action="/updates/install" class="inline">
-          <input type="hidden" name="csrf" value="{{.CSRF}}">
-          <button class="link link-btn" type="submit">{{.T "dash.panel_update"}}</button>
-        </form>
-        {{end}}
-      {{else if .Data.PanelCanUpdate}}
-      <form method="post" action="/updates/check" class="inline">
-        <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <button class="link link-btn" type="submit">{{.T "dash.panel_check"}}</button>
-      </form>
-      {{end}}
-    </div>
     {{end}}
   </div>
 </div>

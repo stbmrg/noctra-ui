@@ -127,7 +127,7 @@ Test the restore procedure on a spare machine — a backup is only useful if it 
 **Panel** — use the **“Panel version”** tile on the dashboard:
 
 1. Click **“Check”** — the panel queries the latest GitHub release.
-2. If a newer version exists, it shows **“Update available vX.Y.Z”** and an **“Update”** link.
+2. If a newer version exists, it shows **“Update available”** and an **“Update vX.Y.Z”** link.
 3. The panel downloads the Release Assets archive, verifies SHA256, replaces the binary and restarts
    the service. Users, `/etc/noctra-ui`, certificates and settings are preserved.
 4. The page refreshes automatically after a few seconds.
