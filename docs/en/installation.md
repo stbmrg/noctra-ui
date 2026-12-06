@@ -57,7 +57,7 @@ sudo bash /tmp/noctra-install.sh
 | `--no-tls` | off | serve over HTTP only |
 | `--tls-cert PATH` / `--tls-key PATH` | — | serve the panel over HTTPS directly |
 | `--panel-url URL` | — | public base URL used in subscription links (e.g. `https://panel.example.com`) |
-| `--version V` | `0.5.3` | panel version to download |
+| `--version V` | `0.5.4` | panel version to download |
 | `--ref REF` | `refs/heads/main` | git ref (branch, tag, commit) for downloads |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | download source repository (forks) |
 | `--binary PATH` | — | install a local binary, skip download |
@@ -128,7 +128,9 @@ The menu provides:
 7. reset the administrator password to a new random value;
 8. backups — create, list paths, restore, delete, schedule and the pre-update copy;
 9. reinstall panel — creates a pre-update backup and reinstalls the binary, then restarts the
-   service. If the panel already has a backup password, it is used; otherwise the CLI asks for one.
+   service. If the panel already has a backup password, it is used; otherwise the CLI asks for one;
+10. update — submenu for the Noctra UI panel, mieru-proxy, or both. A pre-update backup is created
+    first and its server path is printed after the update.
 
 Full uninstall removes the service, binary and `/etc/noctra-ui`; the `mita` package and its
 configuration are left untouched.

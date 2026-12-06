@@ -84,6 +84,8 @@ func Run() error {
 			backupMenu(reader)
 		case "9":
 			reinstallPanel(reader)
+		case "10":
+			updateMenu(reader)
 		case "0", "q", "Q":
 			return nil
 		default:
@@ -104,6 +106,7 @@ func printMenu() {
 	fmt.Println("  7) Сбросить пароль администратора / Reset admin password")
 	fmt.Println("  8) Бэкапы / Backups")
 	fmt.Println("  9) Переустановить панель / Reinstall panel")
+	fmt.Println(" 10) Обновить / Update")
 	fmt.Println("  0) Выход / Exit")
 }
 
@@ -450,7 +453,7 @@ func saveBackupPassword(password string) error {
 	return st.SetSetting("backup_password_enc", enc)
 }
 
-func createReinstallBackup(password string) (backup.FileInfo, error) {
+func createPreUpdateBackup(password string) (backup.FileInfo, error) {
 	key, err := cryptox.LoadOrCreateKey(filepath.Join(dataDir, "secret.key"))
 	if err != nil {
 		return backup.FileInfo{}, err
@@ -539,7 +542,7 @@ func reinstallPanel(r *bufio.Reader) {
 			return
 		}
 	}
-	file, err := createReinstallBackup(password)
+	file, err := createPreUpdateBackup(password)
 	if err != nil {
 		fmt.Printf("Не удалось создать резервную копию / cannot create backup: %v\n", err)
 		fmt.Println("Переустановка отменена / reinstall cancelled")

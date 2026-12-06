@@ -22,7 +22,7 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 - **Automatic mieru (mita) install** during panel setup; updates from the **Updates** section and automatic checks when signing in.
 - **Update center**: short panel version on the dashboard, GitHub release checks, one-click panel install with SHA256 verification, and stable mieru versions selected for update or rollback.
 - **Backups**: manual and scheduled (daily/3 days/weekly/monthly after 04:00), 3 copies, a separate pre-update backup, archive download/upload and restore to a new IP without carrying old TLS certificates.
-- **SSH management**: `sudo noctra-ui` opens a menu with service status, start/stop/restart, **current** access credentials, password reset, a full uninstall and a panel reinstall with a pre-reinstall backup.
+- **SSH management**: `sudo noctra-ui` opens a menu with service status, start/stop/restart, **current** access credentials, password reset, a full uninstall, panel reinstall and panel/mieru updates with a backup first.
 - **Users**: create, edit, enable/disable, delete, password generation, rolling quotas (days + GB),
   expiry date, `allowPrivateIP`/`allowLoopbackIP`, notes, tags, bulk operations, CSV/JSON import/export,
   subscription tokens.

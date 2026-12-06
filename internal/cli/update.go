@@ -1,0 +1,438 @@
+package cli
+
+import (
+	"archive/tar"
+	"bufio"
+	"bytes"
+	"compress/gzip"
+	"context"
+	"crypto/sha256"
+	"crypto/subtle"
+	"debug/elf"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+
+	"github.com/stbmrg/noctra-ui/internal/config"
+	"github.com/stbmrg/noctra-ui/internal/mita"
+)
+
+const (
+	panelLatestReleaseURL = "https://api.github.com/repos/stbmrg/noctra-ui/releases/latest"
+	panelUpdateAssetLimit = 64 << 20
+	panelUpdateBinLimit   = 96 << 20
+)
+
+type cliPanelAsset struct {
+	Name               string `json:"name"`
+	BrowserDownloadURL string `json:"browser_download_url"`
+}
+
+type cliPanelRelease struct {
+	TagName string          `json:"tag_name"`
+	Assets  []cliPanelAsset `json:"assets"`
+}
+
+func cliPanelAssetName() (string, error) {
+	switch runtime.GOARCH {
+	case "amd64", "arm64":
+		return "noctra-ui-linux-" + runtime.GOARCH + ".tar.gz", nil
+	default:
+		return "", fmt.Errorf("unsupported architecture %s", runtime.GOARCH)
+	}
+}
+
+func cliFetchPanelRelease(ctx context.Context) (*cliPanelRelease, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, panelLatestReleaseURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "noctra-ui-cli")
+	resp, err := (&http.Client{Timeout: 15 * time.Second}).Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("GitHub API returned %s", resp.Status)
+	}
+	var release cliPanelRelease
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&release); err != nil {
+		return nil, err
+	}
+	release.TagName = strings.TrimPrefix(strings.TrimSpace(release.TagName), "v")
+	if release.TagName == "" || strings.ContainsAny(release.TagName, " /\\") {
+		return nil, fmt.Errorf("unexpected release tag %q", release.TagName)
+	}
+	return &release, nil
+}
+
+func cliFetchBytes(ctx context.Context, rawURL string, limit int64) ([]byte, error) {
+	u, err := url.Parse(rawURL)
+	if err != nil || u.Scheme != "https" || u.Host == "" {
+		return nil, fmt.Errorf("invalid download URL")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "noctra-ui-cli")
+	resp, err := (&http.Client{Timeout: 5 * time.Minute}).Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("download returned %s", resp.Status)
+	}
+	if resp.ContentLength > limit {
+		return nil, fmt.Errorf("download is too large")
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("download is too large")
+	}
+	return data, nil
+}
+
+func cliVerifySHA(data, checksum []byte) error {
+	fields := strings.Fields(string(checksum))
+	if len(fields) == 0 {
+		return fmt.Errorf("empty SHA256 file")
+	}
+	expected, err := hex.DecodeString(fields[0])
+	if err != nil || len(expected) != sha256.Size {
+		return fmt.Errorf("invalid SHA256 file")
+	}
+	got := sha256.Sum256(data)
+	if subtle.ConstantTimeCompare(got[:], expected) != 1 {
+		return fmt.Errorf("SHA256 mismatch")
+	}
+	return nil
+}
+
+func cliExtractBinary(archive []byte, dir string) (string, error) {
+	gz, err := gzip.NewReader(bytes.NewReader(archive))
+	if err != nil {
+		return "", err
+	}
+	defer gz.Close()
+	tr := tar.NewReader(gz)
+	var tempName string
+	for {
+		hdr, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return "", err
+		}
+		if filepath.Base(filepath.Clean(hdr.Name)) != "noctra-ui" || (hdr.Typeflag != tar.TypeReg && hdr.Typeflag != tar.TypeRegA) {
+			continue
+		}
+		if hdr.Size <= 0 || hdr.Size > panelUpdateBinLimit {
+			return "", fmt.Errorf("invalid binary size")
+		}
+		if tempName != "" {
+			return "", fmt.Errorf("archive contains multiple binaries")
+		}
+		f, err := os.CreateTemp(dir, ".noctra-ui-cli-update-*")
+		if err != nil {
+			return "", err
+		}
+		tempName = f.Name()
+		if _, err := io.CopyN(f, tr, hdr.Size); err != nil {
+			_ = f.Close()
+			_ = os.Remove(tempName)
+			return "", err
+		}
+		if err := f.Chmod(0o755); err != nil {
+			_ = f.Close()
+			_ = os.Remove(tempName)
+			return "", err
+		}
+		if err := f.Close(); err != nil {
+			_ = os.Remove(tempName)
+			return "", err
+		}
+	}
+	if tempName == "" {
+		return "", fmt.Errorf("archive does not contain noctra-ui")
+	}
+	if err := cliValidateELF(tempName); err != nil {
+		_ = os.Remove(tempName)
+		return "", err
+	}
+	return tempName, nil
+}
+
+func cliValidateELF(path string) error {
+	f, err := elf.Open(path)
+	if err != nil {
+		return fmt.Errorf("downloaded binary is not ELF: %w", err)
+	}
+	defer f.Close()
+	want := elf.EM_X86_64
+	if runtime.GOARCH == "arm64" {
+		want = elf.EM_AARCH64
+	}
+	if f.Machine != want {
+		return fmt.Errorf("downloaded binary has wrong architecture: %s", f.Machine)
+	}
+	return nil
+}
+
+func cliCopyFile(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		_ = out.Close()
+		return err
+	}
+	if err := out.Close(); err != nil {
+		return err
+	}
+	return os.Chmod(dst, 0o755)
+}
+func cliVersionParts(v string) []int {
+	v = strings.TrimSpace(v)
+	v = strings.TrimPrefix(v, "mita ")
+	v = strings.TrimPrefix(v, "v")
+	if i := strings.IndexAny(v, "-+"); i >= 0 {
+		v = v[:i]
+	}
+	fields := strings.Split(v, ".")
+	out := make([]int, 0, len(fields))
+	for _, field := range fields {
+		n := 0
+		for _, r := range field {
+			if r < '0' || r > '9' {
+				break
+			}
+			n = n*10 + int(r-'0')
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
+func cliVersionNewer(latest, current string) bool {
+	a, b := cliVersionParts(latest), cliVersionParts(current)
+	for i := 0; i < len(a) || i < len(b); i++ {
+		var x, y int
+		if i < len(a) {
+			x = a[i]
+		}
+		if i < len(b) {
+			y = b[i]
+		}
+		if x != y {
+			return x > y
+		}
+	}
+	return false
+}
+
+func cliFindAsset(release *cliPanelRelease, name string) (cliPanelAsset, bool) {
+	for _, asset := range release.Assets {
+		if asset.Name == name {
+			return asset, true
+		}
+	}
+	return cliPanelAsset{}, false
+}
+
+func updatePanelToLatest(ctx context.Context) error {
+	release, err := cliFetchPanelRelease(ctx)
+	if err != nil {
+		return err
+	}
+	latest := release.TagName
+	if !cliVersionNewer(latest, config.Version) {
+		fmt.Printf("Панель уже актуальна / panel is up to date: %s\n", config.Version)
+		return nil
+	}
+	assetName, err := cliPanelAssetName()
+	if err != nil {
+		return err
+	}
+	asset, ok := cliFindAsset(release, assetName)
+	if !ok {
+		return fmt.Errorf("release %s has no asset %s", latest, assetName)
+	}
+	shaAsset, ok := cliFindAsset(release, assetName+".sha256")
+	if !ok {
+		return fmt.Errorf("release %s has no SHA256 for %s", latest, assetName)
+	}
+	archive, err := cliFetchBytes(ctx, asset.BrowserDownloadURL, panelUpdateAssetLimit)
+	if err != nil {
+		return err
+	}
+	checksum, err := cliFetchBytes(ctx, shaAsset.BrowserDownloadURL, 16<<10)
+	if err != nil {
+		return err
+	}
+	if err := cliVerifySHA(archive, checksum); err != nil {
+		return err
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	if exe, err = filepath.EvalSymlinks(exe); err != nil {
+		return err
+	}
+	if exe, err = filepath.Abs(exe); err != nil {
+		return err
+	}
+	temp, err := cliExtractBinary(archive, filepath.Dir(exe))
+	if err != nil {
+		return err
+	}
+	defer os.Remove(temp)
+	backup := exe + ".bak"
+	if err := cliCopyFile(exe, backup); err != nil {
+		return fmt.Errorf("backup current binary: %w", err)
+	}
+	if err := os.Rename(temp, exe); err != nil {
+		return fmt.Errorf("replace binary: %w", err)
+	}
+	if err := exec.Command("systemctl", "restart", serviceName).Run(); err != nil {
+		return fmt.Errorf("binary installed, restart failed: %w", err)
+	}
+	fmt.Printf("Панель обновлена / panel updated: %s → %s\n", config.Version, latest)
+	return nil
+}
+
+func updateMieruToLatest(ctx context.Context) error {
+	latest, err := mita.LatestVersion(ctx)
+	if err != nil {
+		return err
+	}
+	installed := strings.TrimPrefix(strings.TrimSpace(mita.InstalledVersion(ctx, "")), "mita ")
+	if installed != "" && !cliVersionNewer(latest, installed) {
+		fmt.Printf("mieru уже актуален / mieru is up to date: %s\n", installed)
+		return nil
+	}
+	fmt.Printf("Обновляю mieru / updating mieru: %s → %s\n", installed, latest)
+	if err := mita.InstallMita(ctx, mita.InstallOptions{
+		Version: latest,
+		Log: func(format string, args ...any) {
+			fmt.Printf("  "+format+"\n", args...)
+		},
+	}); err != nil {
+		return err
+	}
+	fmt.Printf("mieru обновлён / mieru updated: %s\n", latest)
+	return nil
+}
+
+func updateAllToLatest(ctx context.Context) error {
+	var firstErr error
+	if err := updatePanelToLatest(ctx); err != nil {
+		firstErr = err
+		fmt.Printf("Ошибка обновления панели / panel update error: %v\n", err)
+	}
+	if err := updateMieruToLatest(ctx); err != nil && firstErr == nil {
+		firstErr = err
+	}
+	return firstErr
+}
+
+func resolveUpdateBackupPassword(r *bufio.Reader) (string, bool, bool) {
+	password, stored, err := storedBackupPassword()
+	if err != nil {
+		fmt.Printf("Не удалось прочитать настройки бэкапа / cannot read backup settings: %v\n", err)
+		return "", false, false
+	}
+	if stored {
+		fmt.Println("Для резервной копии будет использован пароль, заданный ранее в панели.")
+		fmt.Println("The backup password previously configured in the panel will be used.")
+		return password, true, true
+	}
+	fmt.Println("Пароль для резервной копии в панели ещё не задан.")
+	fmt.Println("No backup password is configured in the panel yet.")
+	password, err = readPassword(r, "Введите пароль для резервной копии / Enter backup password: ")
+	if err != nil || password == "" {
+		fmt.Println("Обновление отменено / update cancelled")
+		return "", false, false
+	}
+	if len(password) < 8 {
+		fmt.Println("Пароль должен быть не короче 8 символов / password must be at least 8 characters")
+		return "", false, false
+	}
+	return password, false, true
+}
+
+func runUpdateWithBackup(r *bufio.Reader, action func(context.Context) error) {
+	password, stored, ok := resolveUpdateBackupPassword(r)
+	if !ok {
+		return
+	}
+	file, err := createPreUpdateBackup(password)
+	if err != nil {
+		fmt.Printf("Не удалось создать резервную копию / cannot create backup: %v\n", err)
+		fmt.Println("Обновление отменено / update cancelled")
+		return
+	}
+	if !stored {
+		if err := saveBackupPassword(password); err != nil {
+			fmt.Printf("Предупреждение: не удалось сохранить пароль в панели / warning: could not save backup password: %v\n", err)
+		} else {
+			fmt.Println("Пароль сохранён в панели для будущих копий / backup password saved in the panel")
+		}
+	}
+	fmt.Printf("Резервная копия создана / backup created: %s\n", file.Path)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	defer cancel()
+	updateErr := action(ctx)
+	if updateErr != nil {
+		fmt.Printf("Ошибка обновления / update error: %v\n", updateErr)
+	}
+	fmt.Printf("Резервная копия на сервере / backup on server: %s\n", file.Path)
+}
+
+func updateMenu(r *bufio.Reader) {
+	for {
+		fmt.Println()
+		fmt.Println("Обновить / Update")
+		fmt.Println("  1) Обновить панель Noctra UI до последней версии / Update panel to the latest version")
+		fmt.Println("  2) Обновить mieru-proxy до последней версии / Update mieru-proxy to the latest version")
+		fmt.Println("  3) Обновить всё / Update everything")
+		fmt.Println("  0) Назад / Back")
+		choice, err := readLine(r, "> ")
+		if err != nil || choice == "0" || choice == "q" || choice == "Q" {
+			return
+		}
+		switch choice {
+		case "1":
+			runUpdateWithBackup(r, updatePanelToLatest)
+		case "2":
+			runUpdateWithBackup(r, updateMieruToLatest)
+		case "3":
+			fmt.Println("Будут обновлены панель Noctra UI и mieru-proxy.")
+			fmt.Println("Both the Noctra UI panel and mieru-proxy will be updated.")
+			runUpdateWithBackup(r, updateAllToLatest)
+		}
+	}
+}
