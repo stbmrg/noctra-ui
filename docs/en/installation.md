@@ -152,7 +152,9 @@ During an interactive install the script asks for the language, panel port and c
 
 Existing certificates can be supplied with `--tls-cert` and `--tls-key`. The generated certificate
 lives in `/etc/noctra-ui/tls/`; for an IP certificate `acme.sh` keeps the renewal configuration and
-cron job.
+cron job. IP certificates use an **RSA 2048** key and the shorter
+`YR1 → Root YR → ISRG Root X1` chain, which is more compatible with older browsers. If a browser
+already showed a warning, fully restart it after the certificate is replaced.
 
 A self-signed certificate is fine for signing in to the panel in a browser (after accepting the
 warning), but mobile clients such as Hiddify 5.9+ do not trust it and may refuse to download the

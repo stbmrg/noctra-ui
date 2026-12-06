@@ -6,6 +6,9 @@
 
 - В диагностике появилась карточка **TLS-сертификата панели**: издатель, имена в SAN, срок действия и
   результат проверки цепочки. Она помогает отличить проблему сервера от старого состояния браузера.
+- IP-сертификат Let’s Encrypt теперь запрашивается с ключом **RSA 2048**: цепочка короче
+  (`YR1 → Root YR → ISRG Root X1`) и принимается большим числом браузеров, чем ECDSA-цепочка
+  Generation Y.
 - Добавлена подсказка про кеш Brave/Chromium: после замены сертификата они могут продолжать
   показывать «Небезопасно», пока браузер полностью не перезапустят.
 - Документация исправлена: IP-сертификат Let’s Encrypt теперь описан как короткоживущий сертификат
@@ -15,6 +18,8 @@
 
 - Diagnostics now includes a **panel TLS certificate** card with issuer, SAN names, expiry and chain
   check result. It helps distinguish a server-side problem from stale browser state.
+- The Let’s Encrypt IP certificate is now requested with an **RSA 2048** key: the chain is shorter
+  (`YR1 → Root YR → ISRG Root X1`) and is accepted by more browsers than the ECDSA Generation Y chain.
 - Added a note about Brave/Chromium caching: after a certificate change they may keep showing
   “Not secure” until the browser is fully restarted.
 - Documentation fixed: the Let’s Encrypt IP certificate is now described as a short-lived certificate

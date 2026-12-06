@@ -374,14 +374,16 @@ acme_issue_ip() {
     "Запрашиваю короткоживущий сертификат Let's Encrypt для ${ip}"
   "$acme" --set-default-ca --server letsencrypt >/dev/null 2>&1 || true
   "$acme" --register-account -m "$email" --server letsencrypt >/tmp/noctra-acme-account.log 2>&1 || true
-  if ! "$acme" --issue -d "$ip" --keylength ec-256 --standalone --listen-v4 \
+  # RSA keeps IP certificates on the shorter YR1 -> Root YR -> ISRG Root X1
+  # chain, which is accepted by more browsers than the ECDSA YE chain.
+  if ! "$acme" --issue -d "$ip" --keylength 2048 --standalone --listen-v4 \
       --server letsencrypt --certificate-profile shortlived --days 6 \
       --httpport 80 --force >/tmp/noctra-acme-issue.log 2>&1; then
     warnt "ACME issuance failed; see /tmp/noctra-acme-issue.log" \
       "выпуск ACME не удался; смотрите /tmp/noctra-acme-issue.log"
     return 1
   fi
-  if ! "$acme" --install-cert -d "$ip" --ecc \
+  if ! "$acme" --install-cert -d "$ip" \
       --key-file "${TLS_DIR}/panel.key" \
       --fullchain-file "${TLS_DIR}/panel.crt" \
       --reloadcmd "systemctl try-restart noctra-ui >/dev/null 2>&1 || true" \
@@ -390,6 +392,9 @@ acme_issue_ip() {
   fi
   chmod 600 "${TLS_DIR}/panel.key"
   chmod 644 "${TLS_DIR}/panel.crt"
+  # Older installers used an ECDSA IP certificate. Leaving its acme.sh config
+  # behind would make cron renew and reinstall the ECDSA chain again.
+  rm -rf "${ACME_HOME}/${ip}_ecc"
   logt "Trusted IP certificate installed; automatic renewal is enabled" \
     "Доверенный IP-сертификат установлен; автопродление включено"
   return 0
