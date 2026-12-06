@@ -117,8 +117,11 @@ func TestUpdatesPageShowsNoneInsteadOfAvailableVersions(t *testing.T) {
 	if strings.Contains(got, "<span>Доступная версия</span><b>9.99.9</b>") {
 		t.Fatal("mieru card must not show an available version when no update is available")
 	}
-	if !strings.Contains(got, "data-mita-update-start disabled") {
+	if !strings.Contains(got, "data-mita-install disabled") {
 		t.Fatal("mieru install button must be disabled when no update is selected")
+	}
+	if !strings.Contains(got, "data-mita-open-update hidden") {
+		t.Fatal("mieru card update button must be hidden when no update is available")
 	}
 }
 
@@ -148,8 +151,12 @@ func TestUpdatesPageRendersPanelAndMita(t *testing.T) {
 		"mieru",
 		"data-check-form",
 		"data-mita-check",
-		"data-mita-update-form",
+		"data-mita-open-update",
+		`id="mita-update-dialog"`,
+		"data-mita-dialog-title",
+		"data-mita-install-form",
 		"data-mita-version",
+		"data-mita-install",
 		`option value="3.39.0"`,
 		">Обновить</button>",
 		"data-update-form",

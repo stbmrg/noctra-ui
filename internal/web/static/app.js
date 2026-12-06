@@ -1173,40 +1173,105 @@
     }
   }
 
-  // mieru install controls: only enable installation for a real version change
-  const mitaUpdateForm = $("[data-mita-update-form]");
-  let syncMitaUpdate = () => {};
-  if (mitaUpdateForm) {
-    const mitaVersion = $("[data-mita-version]", mitaUpdateForm);
-    const mitaUpdateButton = $("[data-mita-update-start]", mitaUpdateForm);
-    syncMitaUpdate = () => {
-      const installed = mitaUpdateForm.dataset.installed || "";
-      const latest = mitaUpdateForm.dataset.latest || "";
+  // mieru update dialog: stable versions are selected inside the dialog
+  const mitaDialog = $("#mita-update-dialog");
+  if (mitaDialog) {
+    const mitaCheck = $("[data-mita-check]");
+    const mitaOpen = $("[data-mita-open-update]");
+    const mitaForm = $("[data-mita-install-form]", mitaDialog);
+    const mitaVersion = $("[data-mita-version]", mitaDialog);
+    const mitaInstall = $("[data-mita-install]", mitaDialog);
+    const mitaTitle = $("[data-mita-dialog-title]", mitaDialog);
+    const mitaAvailable = $("[data-mita-dialog-available]", mitaDialog);
+    const mitaResult = $("[data-mita-dialog-result]", mitaDialog);
+    const mitaError = $("[data-mita-dialog-error]", mitaDialog);
+    const mitaCard = $("#mieru") || document;
+    const mitaStatusLabel = $("[data-mita-status-label]", mitaCard);
+    const mitaStatusValue = $("[data-mita-status-value]", mitaCard);
+    const mitaBadge = $("[data-mita-badge]", mitaCard);
+    let mitaChecking = false;
+    let mitaAvailableText = mitaAvailable ? mitaAvailable.textContent : "";
+
+    const setMitaError = (message) => {
+      if (!mitaError) return;
+      mitaError.textContent = message;
+      mitaError.hidden = !message;
+    };
+    const syncMitaInstall = () => {
+      if (!mitaForm || !mitaInstall) return;
+      const installed = mitaForm.dataset.installed || "";
+      const latest = mitaForm.dataset.latest || "";
       const selected = mitaVersion ? mitaVersion.value : "latest";
       const target = selected === "latest" ? latest : selected;
       const canInstall = Boolean(target) && target !== installed;
-      if (!mitaUpdateButton) return;
-      mitaUpdateButton.disabled = !canInstall;
-      mitaUpdateButton.textContent = canInstall
-        ? (selected === "latest" ? mitaUpdateButton.dataset.labelUpdate || "" : mitaUpdateButton.dataset.labelInstall || "")
-        : mitaUpdateButton.dataset.labelUpdate || "";
+      mitaInstall.disabled = !canInstall;
+      mitaInstall.textContent = canInstall
+        ? (selected === "latest" ? mitaForm.dataset.labelUpdate || "" : mitaForm.dataset.labelInstall || "")
+        : mitaForm.dataset.labelUpdate || "";
     };
-    if (mitaVersion) mitaVersion.addEventListener("change", syncMitaUpdate);
-    syncMitaUpdate();
-  }
-
-  // mieru update check without a page navigation
-  const mitaCheck = $("[data-mita-check]");
-  if (mitaCheck) {
-    mitaCheck.addEventListener("click", async () => {
-      if (mitaCheck.disabled) return;
+    const updateMitaCard = (data) => {
+      if (mitaStatusLabel) {
+        mitaStatusLabel.textContent = data.available
+          ? mitaCheck.dataset.labelAvailableVersion || ""
+          : mitaCheck.dataset.labelStatus || "";
+      }
+      if (mitaStatusValue) {
+        mitaStatusValue.textContent = data.available
+          ? (data.latest || "—")
+          : mitaCheck.dataset.labelNone || "";
+      }
+      if (mitaBadge) {
+        mitaBadge.className = "badge " + (data.available ? "badge-warn" : "badge-ok");
+        mitaBadge.textContent = data.available
+          ? mitaCheck.dataset.labelAvailable || ""
+          : mitaCheck.dataset.labelActual || "";
+      }
+      if (mitaOpen) mitaOpen.hidden = !data.available;
+    };
+    const updateMitaDialog = (data) => {
+      if (mitaForm && data.latest) {
+        mitaForm.dataset.latest = data.latest;
+        const latestOption = $('option[value="latest"]', mitaForm);
+        if (latestOption) latestOption.textContent = (mitaForm.dataset.labelLatest || "") + " · " + data.latest;
+      }
+      if (mitaAvailable) {
+        mitaAvailableText = data.available
+          ? (data.latest || "—")
+          : mitaCheck.dataset.labelNone || "";
+        mitaAvailable.textContent = mitaAvailableText;
+      }
+      if (mitaResult) {
+        mitaResult.textContent = data.available
+          ? (mitaCheck.dataset.labelAvailable || "") + (data.latest ? " · " + data.latest : "")
+          : mitaCheck.dataset.labelNone || "";
+        mitaResult.hidden = false;
+      }
+      if (data.available && mitaVersion) mitaVersion.value = "latest";
+      syncMitaInstall();
+    };
+    const openMitaDialog = (mode) => {
+      setMitaError("");
+      if (mitaResult) mitaResult.hidden = true;
+      if (mitaAvailable) mitaAvailable.textContent = mitaAvailableText;
+      if (mitaTitle) {
+        mitaTitle.textContent = mode === "update"
+          ? mitaCheck.dataset.titleUpdate || ""
+          : mitaCheck.dataset.titleCheck || "";
+      }
+      if (mode === "update" && mitaVersion) mitaVersion.value = "latest";
+      syncMitaInstall();
+      if (typeof mitaDialog.showModal === "function") mitaDialog.showModal();
+      else mitaDialog.setAttribute("open", "");
+      if (mode === "check") void runMitaCheck();
+    };
+    const runMitaCheck = async () => {
+      if (!mitaCheck || mitaChecking) return;
+      mitaChecking = true;
       const initialLabel = mitaCheck.textContent;
-      const card = mitaCheck.closest("#mieru") || document;
-      const statusLabel = $("[data-mita-status-label]", card);
-      const statusValue = $("[data-mita-status-value]", card);
-      const badge = $("[data-mita-badge]", card);
       mitaCheck.disabled = true;
       mitaCheck.textContent = mitaCheck.dataset.labelChecking || initialLabel;
+      if (mitaAvailable && mitaCheck.dataset.labelChecking) mitaAvailable.textContent = mitaCheck.dataset.labelChecking;
+      if (mitaInstall) mitaInstall.disabled = true;
       try {
         const body = new URLSearchParams({ csrf: mitaCheck.dataset.csrf || "" });
         const response = await fetch(mitaCheck.dataset.checkUrl || "/updates/check/mieru", {
@@ -1222,44 +1287,24 @@
         let data = {};
         try { data = await response.json(); } catch (err) { /* handled below */ }
         if (!response.ok || !data.ok) throw new Error(data.error || mitaCheck.dataset.labelFailed || "");
-        if (statusLabel) {
-          statusLabel.textContent = data.available
-            ? mitaCheck.dataset.labelAvailableVersion || ""
-            : mitaCheck.dataset.labelStatus || "";
-        }
-        if (statusValue) {
-          statusValue.textContent = data.available
-            ? (data.latest || "—")
-            : mitaCheck.dataset.labelNone || "";
-        }
-        if (badge) {
-          badge.className = "badge " + (data.available ? "badge-warn" : "badge-ok");
-          badge.textContent = data.available
-            ? mitaCheck.dataset.labelAvailable || ""
-            : mitaCheck.dataset.labelActual || "";
-        }
-        if (mitaUpdateForm) {
-          if (data.latest) {
-            mitaUpdateForm.dataset.latest = data.latest;
-            const latestOption = $('option[value="latest"]', mitaUpdateForm);
-            if (latestOption) {
-              latestOption.textContent = (mitaUpdateForm.dataset.labelLatest || "") + " · " + data.latest;
-            }
-          }
-          if (data.available) {
-            const versionSelect = $("[data-mita-version]", mitaUpdateForm);
-            if (versionSelect) versionSelect.value = "latest";
-          }
-          syncMitaUpdate();
-        }
+        updateMitaCard(data);
+        updateMitaDialog(data);
         if (mitaCheck.dataset.labelDone) toast(mitaCheck.dataset.labelDone);
       } catch (err) {
+        if (mitaAvailable) mitaAvailable.textContent = mitaAvailableText;
+        setMitaError(err.message || mitaCheck.dataset.labelFailed || "");
         toast(err.message || mitaCheck.dataset.labelFailed || "");
+        syncMitaInstall();
       } finally {
+        mitaChecking = false;
         mitaCheck.disabled = false;
         mitaCheck.textContent = initialLabel;
       }
-    });
+    };
+    if (mitaCheck) mitaCheck.addEventListener("click", () => openMitaDialog("check"));
+    if (mitaOpen) mitaOpen.addEventListener("click", () => openMitaDialog("update"));
+    if (mitaVersion) mitaVersion.addEventListener("change", syncMitaInstall);
+    syncMitaInstall();
   }
 
   // panel self-update: fallback for browsers without the dialog's fetch flow

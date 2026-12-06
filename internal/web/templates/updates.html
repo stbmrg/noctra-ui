@@ -30,10 +30,13 @@
         <div><span data-mita-status-label>{{if .Data.MitaUpdateAvailable}}{{.T "updates.available_version"}}{{else}}{{.T "common.status"}}{{end}}</span><b data-mita-status-value>{{if .Data.MitaUpdateAvailable}}{{default "—" .Data.MitaLatest}}{{else}}{{.T "updates.none"}}{{end}}</b></div>
       </div>
       {{if .Data.Overview.Installed}}
+      <div class="actions"><span class="badge badge-muted">{{.T "updates.channel"}}: {{.T "updates.stable"}}</span></div>
       <div class="update-actions">
         <button class="btn btn-ghost" type="button" data-mita-check
           data-check-url="/updates/check/mieru"
           data-csrf="{{.CSRF}}"
+          data-title-check="{{.T "updates.check_title"}}"
+          data-title-update="{{.T "updates.mita_title"}}"
           data-label-checking="{{.T "updates.checking"}}"
           data-label-available-version="{{.T "updates.available_version"}}"
           data-label-status="{{.T "common.status"}}"
@@ -42,20 +45,8 @@
           data-label-actual="{{.T "dash.panel_actual"}}"
           data-label-failed="{{.T "panel.check_failed"}}"
           data-label-done="{{.T "panel.check_done"}}">{{.T "updates.check_now"}}</button>
+        <button class="btn btn-primary" type="button" data-mita-open-update {{if not .Data.MitaUpdateAvailable}}hidden{{end}}>{{.T "updates.update"}}</button>
       </div>
-      <form method="post" action="/updates/mieru" class="stack" data-mita-update-form
-        data-installed="{{.Data.MitaInstalled}}" data-latest="{{.Data.MitaLatest}}"
-        data-label-update="{{.T "updates.mita_update"}}" data-label-install="{{.T "updates.mita_install"}}"
-        data-label-latest="{{.T "updates.latest_version"}}">
-        <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <label class="field"><span>{{.T "updates.target_version"}}</span>
-          <select class="select" name="version" data-mita-version>
-            {{range .Data.MitaVersions}}<option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>{{end}}
-          </select>
-          <small class="hint">{{.T "updates.target_version_help"}}</small>
-        </label>
-        <div class="update-actions"><button class="btn btn-primary" type="submit" data-mita-update-start {{if not .Data.MitaCanInstall}}disabled{{end}}>{{.T "updates.mita_update"}}</button></div>
-      </form>
       {{else}}
       <div class="banner banner-warn">{{template "i-alert"}} {{.T "diag.install_missing"}}</div>
       {{end}}
@@ -149,6 +140,37 @@
         data-label-error="{{.T "updates.failed"}}">{{.T "updates.start"}}</button>
     </footer>
   </div>
+</dialog>
+<dialog class="modal update-modal" id="mita-update-dialog">
+  <form class="modal-card" method="post" action="/updates/mieru" data-mita-install-form
+    data-installed="{{.Data.MitaInstalled}}" data-latest="{{.Data.MitaLatest}}"
+    data-label-update="{{.T "updates.mita_update"}}" data-label-install="{{.T "updates.mita_install"}}"
+    data-label-latest="{{.T "updates.latest_version"}}">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <header class="modal-head">
+      <h2 data-mita-dialog-title>{{.T "updates.check_title"}}</h2>
+      <button class="icon-btn" type="button" data-close-dialog aria-label="{{.T "common.close"}}">✕</button>
+    </header>
+    <div class="modal-body stack">
+      <div class="update-version-grid">
+        <div><span>{{.T "updates.installed_version"}}</span><b class="mono">{{default "—" .Data.MitaInstalled}}</b></div>
+        <div><span>{{.T "updates.available_version"}}</span><b data-mita-dialog-available>{{if .Data.MitaUpdateAvailable}}{{default "—" .Data.MitaLatest}}{{else}}{{.T "updates.none"}}{{end}}</b></div>
+        <div><span>{{.T "updates.channel"}}</span><b>{{.T "updates.stable"}}</b></div>
+      </div>
+      <div class="flash flash-ok" data-mita-dialog-result hidden></div>
+      <div class="flash flash-err" data-mita-dialog-error hidden></div>
+      <label class="field"><span>{{.T "updates.target_version"}}</span>
+        <select class="select" name="version" data-mita-version>
+          {{range .Data.MitaVersions}}<option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+        <small class="hint">{{.T "updates.target_version_help"}}</small>
+      </label>
+    </div>
+    <footer class="modal-foot">
+      <button class="btn btn-ghost" type="button" data-close-dialog>{{.T "common.close"}}</button>
+      <button class="btn btn-primary" type="submit" data-mita-install {{if not .Data.MitaCanInstall}}disabled{{end}}>{{.T "updates.mita_update"}}</button>
+    </footer>
+  </form>
 </dialog>
 
 {{end}}

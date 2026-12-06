@@ -635,6 +635,8 @@ var messages = map[string][2]string{
 	"updates.target_version":             {"Версия для установки", "Version to install"},
 	"updates.target_version_help":        {"Выберите версию для обновления или отката.", "Choose a version to update or roll back."},
 	"updates.mita_update":                {"Обновить mieru", "Update mieru"},
+	"updates.mita_title":                 {"Обновление mieru", "mieru update"},
+	"updates.update":                     {"Обновить", "Update"},
 	"updates.mita_install":               {"Установить mieru", "Install mieru"},
 	"updates.installed_marker":           {"(установлена)", "(installed)"},
 	"updates.auto_settings":              {"Настройки автообновления", "Auto-update settings"},
