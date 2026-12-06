@@ -469,20 +469,30 @@ func runUpdateWithBackup(r *bufio.Reader, action func(context.Context) error) {
 	fmt.Printf("Резервная копия на сервере / backup on server: %s\n", file.Path)
 }
 
-func choosePanelChannel(r *bufio.Reader) (string, bool) {
-	fmt.Println()
-	fmt.Println("Канал обновления панели / Panel update channel:")
-	fmt.Println("  1) Стабильная / Stable")
-	fmt.Println("  2) Бета / Beta")
-	choice, err := readLine(r, "Выбор / choice [1]: ")
-	if err != nil {
-		return "", false
-	}
-	switch strings.ToLower(strings.TrimSpace(choice)) {
-	case "2", "beta", "b", "бета", "б":
-		return "beta", true
-	default:
-		return "stable", true
+func choosePanelChannel(r *bufio.Reader) (string, menuNav) {
+	for {
+		fmt.Println()
+		fmt.Println("Канал обновления панели / Panel update channel:")
+		fmt.Println("  1) Стабильная / Stable")
+		fmt.Println("  2) Бета / Beta")
+		fmt.Println("  3) Назад / Back")
+		fmt.Println("  0) Выход / Exit")
+		choice, err := readLine(r, "Выбор / choice [1]: ")
+		if err != nil {
+			return "", menuNavExit
+		}
+		switch strings.ToLower(strings.TrimSpace(choice)) {
+		case "", "1", "stable", "s", "стабильная", "стабильно", "с":
+			return "stable", menuNavNone
+		case "2", "beta", "b", "бета", "б":
+			return "beta", menuNavNone
+		case "3", "back", "назад":
+			return "", menuNavBack
+		case "0", "q":
+			return "", menuNavExit
+		default:
+			fmt.Println("Неверный выбор / Invalid choice")
+		}
 	}
 }
 
@@ -493,36 +503,52 @@ func channelLabel(channel string) string {
 	return "стабильная"
 }
 
-func updateMenu(r *bufio.Reader) {
+func updateMenu(r *bufio.Reader) menuNav {
 	for {
 		fmt.Println()
 		fmt.Println("Обновить / Update")
 		fmt.Println("  1) Обновить панель Noctra UI до последней версии / Update panel to the latest version")
 		fmt.Println("  2) Обновить mieru-proxy до последней версии / Update mieru-proxy to the latest version")
 		fmt.Println("  3) Обновить всё / Update everything")
-		fmt.Println("  0) Назад / Back")
+		fmt.Println("  4) Назад / Back")
+		fmt.Println("  0) Выход / Exit")
 		choice, err := readLine(r, "> ")
-		if err != nil || choice == "0" || choice == "q" || choice == "Q" {
-			return
+		if err != nil {
+			return menuNavExit
+		}
+		choice = strings.ToLower(strings.TrimSpace(choice))
+		switch choice {
+		case "0", "q":
+			return menuNavExit
+		case "4", "back", "назад":
+			return menuNavBack
 		}
 		switch choice {
 		case "1":
-			channel, ok := choosePanelChannel(r)
-			if !ok {
-				return
+			channel, nav := choosePanelChannel(r)
+			if nav == menuNavBack {
+				continue
+			}
+			if nav == menuNavExit {
+				return menuNavExit
 			}
 			runUpdateWithBackup(r, func(ctx context.Context) error { return updatePanelToLatest(ctx, channel) })
 		case "2":
 			fmt.Println("mieru обновляется только по стабильному каналу / mieru uses the stable channel only.")
 			runUpdateWithBackup(r, updateMieruToLatest)
 		case "3":
-			channel, ok := choosePanelChannel(r)
-			if !ok {
-				return
+			channel, nav := choosePanelChannel(r)
+			if nav == menuNavBack {
+				continue
+			}
+			if nav == menuNavExit {
+				return menuNavExit
 			}
 			fmt.Printf("Будут обновлены панель Noctra UI (канал: %s) и mieru-proxy (стабильная версия).\n", channelLabel(channel))
 			fmt.Printf("Both the Noctra UI panel (%s channel) and mieru-proxy (stable) will be updated.\n", channel)
 			runUpdateWithBackup(r, func(ctx context.Context) error { return updateAllToLatest(ctx, channel) })
+		default:
+			fmt.Println("Неверный выбор / Invalid choice")
 		}
 	}
 }

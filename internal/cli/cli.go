@@ -26,6 +26,14 @@ const (
 	binaryPath  = "/usr/local/bin/noctra-ui"
 )
 
+type menuNav int
+
+const (
+	menuNavNone menuNav = iota
+	menuNavBack
+	menuNavExit
+)
+
 type accessInfo struct {
 	URL            string
 	Listen         string
@@ -81,11 +89,15 @@ func Run() error {
 		case "7":
 			resetAdminPassword(reader)
 		case "8":
-			backupMenu(reader)
+			if backupMenu(reader) == menuNavExit {
+				return nil
+			}
 		case "9":
 			reinstallPanel(reader)
 		case "10":
-			updateMenu(reader)
+			if updateMenu(reader) == menuNavExit {
+				return nil
+			}
 		case "0", "q", "Q":
 			return nil
 		default:
@@ -567,7 +579,7 @@ func reinstallPanel(r *bufio.Reader) {
 	}
 }
 
-func backupMenu(r *bufio.Reader) {
+func backupMenu(r *bufio.Reader) menuNav {
 	m := backup.NewManager(backup.DefaultRoot, dataDir, config.Version)
 	for {
 		fmt.Println()
@@ -578,10 +590,18 @@ func backupMenu(r *bufio.Reader) {
 		fmt.Println("  4) Удалить бэкап / Delete")
 		fmt.Println("  5) Расписание / Schedule")
 		fmt.Println("  6) Бэкап перед обновлением вкл/выкл / Pre-update backup")
-		fmt.Println("  0) Назад / Back")
+		fmt.Println("  7) Назад / Back")
+		fmt.Println("  0) Выход / Exit")
 		choice, err := readLine(r, "> ")
-		if err != nil || choice == "0" || choice == "q" || choice == "Q" {
-			return
+		if err != nil {
+			return menuNavExit
+		}
+		choice = strings.ToLower(strings.TrimSpace(choice))
+		switch choice {
+		case "0", "q":
+			return menuNavExit
+		case "7", "back", "назад":
+			return menuNavBack
 		}
 		switch choice {
 		case "1":
@@ -657,34 +677,8 @@ func backupMenu(r *bufio.Reader) {
 			}
 			fmt.Println("Удалено / deleted")
 		case "5":
-			fmt.Println("  1) Выключено / off")
-			fmt.Println("  2) Каждый день / daily")
-			fmt.Println("  3) Каждые 72 часа / every 3 days")
-			fmt.Println("  4) Каждую неделю / weekly")
-			fmt.Println("  5) Каждый месяц / monthly")
-			answer, _ := readLine(r, "Выбор / choice: ")
-			schedule := backup.ScheduleOff
-			switch answer {
-			case "2":
-				schedule = backup.ScheduleDaily
-			case "3":
-				schedule = backup.Schedule3Days
-			case "4":
-				schedule = backup.ScheduleWeekly
-			case "5":
-				schedule = backup.ScheduleMonthly
-			}
-			st, err := store.Open(filepath.Join(dataDir, "panel.db"))
-			if err != nil {
-				fmt.Printf("Ошибка / error: %v\n", err)
-				continue
-			}
-			err = st.SetSetting("backup_schedule", schedule)
-			st.Close()
-			if err != nil {
-				fmt.Printf("Ошибка / error: %v\n", err)
-			} else {
-				fmt.Printf("Расписание / schedule: %s (запуск после 04:00 по времени сервера)\n", schedule)
+			if backupScheduleMenu(r) == menuNavExit {
+				return menuNavExit
 			}
 		case "6":
 			answer, _ := readLine(r, "Включить бэкап перед обновлением? / enable? [y/N]: ")
@@ -704,6 +698,63 @@ func backupMenu(r *bufio.Reader) {
 			} else {
 				fmt.Printf("Бэкап перед обновлением: %s\n", value)
 			}
+		default:
+			fmt.Println("Неверный выбор / Invalid choice")
 		}
+	}
+}
+
+func backupScheduleMenu(r *bufio.Reader) menuNav {
+	for {
+		fmt.Println()
+		fmt.Println("Расписание бэкапов / Backup schedule")
+		fmt.Println("  1) Выключено / off")
+		fmt.Println("  2) Каждый день / daily")
+		fmt.Println("  3) Каждые 72 часа / every 3 days")
+		fmt.Println("  4) Каждую неделю / weekly")
+		fmt.Println("  5) Каждый месяц / monthly")
+		fmt.Println("  6) Назад / Back")
+		fmt.Println("  0) Выход / Exit")
+		answer, err := readLine(r, "Выбор / choice: ")
+		if err != nil {
+			return menuNavExit
+		}
+		var schedule string
+		switch strings.ToLower(strings.TrimSpace(answer)) {
+		case "1", "off", "выключено":
+			schedule = backup.ScheduleOff
+		case "2", "daily", "день":
+			schedule = backup.ScheduleDaily
+		case "3", "3days", "72":
+			schedule = backup.Schedule3Days
+		case "4", "weekly", "неделя":
+			schedule = backup.ScheduleWeekly
+		case "5", "monthly", "месяц":
+			schedule = backup.ScheduleMonthly
+		case "6", "back", "назад":
+			return menuNavBack
+		case "0", "q":
+			return menuNavExit
+		default:
+			fmt.Println("Неверный выбор / Invalid choice")
+			continue
+		}
+		st, err := store.Open(filepath.Join(dataDir, "panel.db"))
+		if err != nil {
+			fmt.Printf("Ошибка / error: %v\n", err)
+			continue
+		}
+		err = st.SetSetting("backup_schedule", schedule)
+		closeErr := st.Close()
+		if err != nil {
+			fmt.Printf("Ошибка / error: %v\n", err)
+			continue
+		}
+		if closeErr != nil {
+			fmt.Printf("Ошибка / error: %v\n", closeErr)
+			continue
+		}
+		fmt.Printf("Расписание / schedule: %s (запуск после 04:00 по времени сервера)\n", schedule)
+		return menuNavBack
 	}
 }

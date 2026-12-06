@@ -28,7 +28,7 @@ button changes to **Install mieru**, which is the supported rollback path.
 
 ## Dashboard and automatic checks
 
-The dashboard version card shows a short panel version without the commit, for example `0.5.5`.
+The dashboard version card shows a short panel version without the commit, for example `0.5.6`.
 When signing in, the panel checks for panel and mieru updates automatically, at most once every
 15 minutes. If either component has an update, the card shows a glowing **Update available** link to
 the Updates section. Otherwise it shows a **Check for updates** link. The dashboard never installs an
@@ -95,6 +95,8 @@ service controls.
 version. The panel uses the selected **Stable** or **Beta** channel; mieru is always updated from
 Stable. A pre-update backup is created first: the CLI uses the password already configured in the
 panel, or asks for and saves a new one. After the operation it prints the server path to the archive.
+
+In the channel menu **3) Back** returns to the update menu and **0) Exit** quits the CLI.
 
 ## Limitations
 
