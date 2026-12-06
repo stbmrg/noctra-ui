@@ -143,6 +143,11 @@ func TestDiagnosticsCertificateCard(t *testing.T) {
 			t.Fatalf("diagnostics certificate card is missing %q", want)
 		}
 	}
+	helpPos := strings.Index(got, T("ru", "diag.status_help_title"))
+	certPos := strings.Index(got, T("ru", "diag.cert_title"))
+	if helpPos < 0 || certPos < 0 || helpPos > certPos {
+		t.Fatalf("certificate card must be below the parameter descriptions (help=%d cert=%d)", helpPos, certPos)
+	}
 }
 
 func TestDiagnosticsTemplateParses(t *testing.T) {

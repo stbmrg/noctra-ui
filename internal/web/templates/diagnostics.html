@@ -25,6 +25,26 @@
   </div>
 </div>
 
+<section class="card">
+  <div class="card-head"><h2>{{.T "diag.status_help_title"}}</h2></div>
+  <div class="card-body">
+    <div class="grid grid-3">
+      <div>
+        <b>{{.T "diag.systemd"}}</b>
+        <p class="hint">{{.T "diag.status_help_systemd"}}</p>
+      </div>
+      <div>
+        <b>{{.T "diag.ntp"}}</b>
+        <p class="hint">{{.T "diag.status_help_ntp"}}</p>
+      </div>
+      <div>
+        <b>{{.T "diag.bbr"}}</b>
+        <p class="hint">{{.T "diag.status_help_bbr"}}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 {{if .Data.Cert.Enabled}}
 <section class="card">
   <div class="card-head">
@@ -45,26 +65,6 @@
   </div>
 </section>
 {{end}}
-
-<section class="card">
-  <div class="card-head"><h2>{{.T "diag.status_help_title"}}</h2></div>
-  <div class="card-body">
-    <div class="grid grid-3">
-      <div>
-        <b>{{.T "diag.systemd"}}</b>
-        <p class="hint">{{.T "diag.status_help_systemd"}}</p>
-      </div>
-      <div>
-        <b>{{.T "diag.ntp"}}</b>
-        <p class="hint">{{.T "diag.status_help_ntp"}}</p>
-      </div>
-      <div>
-        <b>{{.T "diag.bbr"}}</b>
-        <p class="hint">{{.T "diag.status_help_bbr"}}</p>
-      </div>
-    </div>
-  </div>
-</section>
 
 <div class="grid grid-2">
   <section class="card">
