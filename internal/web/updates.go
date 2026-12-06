@@ -117,6 +117,19 @@ func normalizePanelVersion(v string) string {
 	return strings.TrimPrefix(strings.TrimSpace(v), "v")
 }
 
+func shortPanelVersion(v string) string {
+	v = normalizePanelVersion(strings.TrimSpace(v))
+	for _, suffix := range []string{"-beta.", "-dev."} {
+		if i := strings.Index(v, suffix); i >= 0 {
+			return v[:i] + strings.TrimSuffix(suffix, ".")
+		}
+	}
+	if i := strings.Index(v, "+"); i > 0 {
+		return v[:i]
+	}
+	return v
+}
+
 func (s *Server) panelChannel() string {
 	if strings.EqualFold(strings.TrimSpace(s.setting("panel_update_channel", "stable")), "beta") {
 		return "beta"

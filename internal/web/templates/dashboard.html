@@ -26,7 +26,7 @@
   <div class="card stat panel-version{{if .Data.PanelUpdateAvailable}} has-update{{end}}">
     <span class="stat-label">{{.T "dash.panel_version"}}</span>
     <div class="panel-version-row">
-      <div class="stat-value small">v{{.Data.PanelVersion}}</div>
+      <div class="stat-value small">v{{shortVersion .Data.PanelVersion}}</div>
       {{if and .Data.PanelCanUpdate (not .Demo)}}
       <form method="post" action="/updates/check" class="inline" data-check-form>
         <input type="hidden" name="csrf" value="{{.CSRF}}">
@@ -136,7 +136,7 @@
     </header>
     <div class="modal-body stack">
       <div class="update-version-grid">
-        <div><span>{{.T "updates.current_version"}}</span><b class="mono">v{{.Data.PanelVersion}}</b></div>
+        <div><span>{{.T "updates.current_version"}}</span><b class="mono">v{{shortVersion .Data.PanelVersion}}</b></div>
         <div><span>{{.T "updates.available_version"}}</span><b data-update-available-version>
           {{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta_build"}}{{if .Data.PanelLatestCommit}} <span class="mono">· {{.Data.PanelLatestCommit}}</span>{{end}}{{else}}v{{.Data.PanelLatest}}{{end}}
         </b></div>

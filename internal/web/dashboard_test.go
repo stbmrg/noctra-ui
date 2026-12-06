@@ -16,11 +16,12 @@ func renderDashboardContent(t *testing.T, overview *overviewData) string {
 func renderDashboardData(t *testing.T, data *dashboardData) string {
 	t.Helper()
 	funcs := template.FuncMap{
-		"human":      mita.HumanBytes,
-		"shortTime":  shortTime,
-		"default":    defaultStr,
-		"u64":        func(v uint64) int64 { return int64(v) },
-		"statusText": statusText,
+		"human":        mita.HumanBytes,
+		"shortTime":    shortTime,
+		"default":      defaultStr,
+		"u64":          func(v uint64) int64 { return int64(v) },
+		"statusText":   statusText,
+		"shortVersion": shortPanelVersion,
 	}
 	tpl := buildTemplates(funcs, []string{"dashboard"})["dashboard"]
 	var out bytes.Buffer
@@ -62,6 +63,9 @@ func TestDashboardPanelBetaUpdateTile(t *testing.T) {
 	})
 	if !strings.Contains(got, T("ru", "dash.panel_update_beta")) {
 		t.Fatal("dashboard is missing the beta update label")
+	}
+	if !strings.Contains(got, "v0.4.1-beta") || strings.Contains(got, "v0.4.1-beta.c5ae44d") {
+		t.Fatal("dashboard must show the short beta version without the commit")
 	}
 	if strings.Contains(got, "vbeta") {
 		t.Fatal("dashboard must not render vbeta")

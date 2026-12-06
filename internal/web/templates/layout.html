@@ -65,7 +65,7 @@
     </div>
     {{end}}
     <main class="content">{{template "content" .}}</main>
-    <footer class="foot">{{.PanelTitle}} · v{{.Version}}</footer>
+    <footer class="foot">{{.PanelTitle}} · v{{shortVersion .Version}}</footer>
   </div>
 </div>
 {{else}}
