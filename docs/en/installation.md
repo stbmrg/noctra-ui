@@ -57,7 +57,7 @@ sudo bash /tmp/noctra-install.sh
 | `--no-tls` | off | serve over HTTP only |
 | `--tls-cert PATH` / `--tls-key PATH` | — | serve the panel over HTTPS directly |
 | `--panel-url URL` | — | public base URL used in subscription links (e.g. `https://panel.example.com`) |
-| `--version V` | `0.4.2` | panel version to download |
+| `--version V` | `0.5.0` | panel version to download |
 | `--ref REF` | `refs/heads/main` | git ref (branch, tag, commit) for downloads |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | download source repository (forks) |
 | `--binary PATH` | — | install a local binary, skip download |
@@ -154,8 +154,10 @@ trusted certificate, or the direct Hiddify link from the user page.
 ## mieru (mita)
 
 The installer installs the official package automatically and enables `mita`. The proxy starts after
-the first user is created. Use **Diagnostics → Update mieru** for later updates; the panel also checks
-for a new release once a week. **Start / Stop / Restart / Reload** remain available in Diagnostics.
+the first user is created. Open the **Updates** section for later changes: the mieru card shows the
+installed version, status and **Check for updates**. The check dialog lets you choose the latest or an
+older stable version (for rollback) and install it. The panel checks for mieru updates automatically
+when signing in. **Start / Stop / Restart / Reload** remain available in Diagnostics.
 
 ## Ports and firewall
 
@@ -219,9 +221,11 @@ in Noctra UI. Two independent `mita` instances cannot listen on the same port.
 
 ## Update
 
-Click **“Check”** in the **“Panel version”** tile on the dashboard. If a newer version exists, click
-**“Update”** — the panel downloads the Release Asset, verifies SHA256, replaces the binary and
-restarts the service; `/etc/noctra-ui` is preserved.
+The **Updates** section is available from the dashboard version card and the sidebar. When signing in,
+the panel checks for panel and mieru updates automatically (at most once every 15 minutes). In the
+panel card click **Check for updates**; when a version is available, click **Update**. The panel
+downloads the Release Asset, verifies SHA256, replaces the binary and restarts the service;
+`/etc/noctra-ui` is preserved. **What's new** opens the release notes.
 
 Fallback: re-run the installer:
 
@@ -229,7 +233,9 @@ Fallback: re-run the installer:
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
 ```
 
-Update mieru from **Diagnostics → Update mieru** (latest version by default).
+Update mieru from the **Updates** section. Choose the version in the check dialog; the install button
+is enabled only when it differs from the installed version. mieru upgrades are stable-only; an older
+version can be selected for rollback.
 
 ## Uninstall
 

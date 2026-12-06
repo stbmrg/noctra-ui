@@ -19,8 +19,8 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 ## Features
 
 - **One-command installation** on Ubuntu 24.04+, Debian 12+, RHEL/Rocky 9+ (amd64/arm64): asks for the language and panel port, and offers a trusted short-lived Let’s Encrypt IP certificate (auto-renewed by `acme.sh`), Let’s Encrypt for a domain, or self-signed.
-- **Automatic mieru (mita) install** during panel setup; one-click update and a weekly update check in the UI.
-- **Panel self-update**: a “Panel version” tile on the dashboard with GitHub release checks and one-click install with SHA256 verification.
+- **Automatic mieru (mita) install** during panel setup; updates from the **Updates** section and automatic checks when signing in.
+- **Update center**: short panel version on the dashboard, GitHub release checks, one-click panel install with SHA256 verification, and stable mieru versions selected for update or rollback.
 - **Backups**: manual and scheduled (daily/3 days/weekly/monthly after 04:00), 3 copies, a separate pre-update backup, archive download/upload and restore to a new IP without carrying old TLS certificates.
 - **SSH management**: `sudo noctra-ui` opens a menu with service status, start/stop/restart, **current** access credentials, password reset and a full uninstall.
 - **Users**: create, edit, enable/disable, delete, password generation, rolling quotas (days + GB),
@@ -36,9 +36,9 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
   `userHintIsMandatory`, metrics interval, TCP idle timeout, traffic patterns; configuration history
   with diff and rollback.
 - **Monitoring**: token-protected Prometheus `/metrics` and JSON `/api/monitoring`, plus a ready Zabbix template.
-- **Updates**: stable/beta channels, What's new, panel and mita auto-update with pre-update backup and auto-rollback.
+- **Updates**: panel (stable/beta) and mieru (stable), release notes, automatic checks, panel and mita auto-update with pre-update backup and auto-rollback.
 - **Diagnostics**: mieru/systemd status, service-status check, NTP, BBR, listening ports, metrics, journal,
-  audit log, reload/restart/stop/start and update result messages.
+  audit log, reload/restart/stop/start.
 - **Network checks**: ping a domain/IP, TCP port check (telnet-like) and traceroute from the panel.
 - **Outbounds**: a separate page for SOCKS5 proxies and Direct/Block rules.
 - **Web SSH terminal**: connect from the panel to another server; credentials stay in an encrypted browser vault.
@@ -101,8 +101,8 @@ The installer downloads a release archive from this repository's Release Assets,
 installs `/usr/local/bin/noctra-ui`, creates `/etc/noctra-ui` (0700), writes a systemd unit,
 starts the panel and prints the generated administrator credentials. It first asks for the language
 (Russian/English) and offers a trusted short-lived Let’s Encrypt IP certificate, a domain certificate,
-or self-signed. The official `mita` package is installed automatically; the panel checks for mieru
-updates once a week, and the **Panel version** tile on the dashboard checks for panel updates.
+or self-signed. The official `mita` package is installed automatically; the panel checks for panel and mieru updates
+automatically when signing in, and the **Updates** section shows versions and available actions.
 
 | Option | Description |
 |---|---|
@@ -197,7 +197,7 @@ reported through [Issues](https://github.com/stbmrg/noctra-ui/issues).
 
 ## Status
 
-Active development. The source code is open; release archives are built in GitHub Actions and
+The current stable release is **0.5.0**. Active development. The source code is open; release archives are built in GitHub Actions and
 published as Release Assets. You can inspect the source and build the panel yourself before installing it.
 
 ## License

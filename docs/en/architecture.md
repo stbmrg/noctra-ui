@@ -109,6 +109,10 @@ Every 5 minutes the panel:
 - applies the mita configuration after a backup restore;
 - skips mita calls when the binary is absent.
 
+Separately, opening the dashboard and the **Updates** section checks for panel and mieru releases
+(15-minute cache). The version cards use these results; installation is started only from the
+corresponding dialog in the Updates section.
+
 ## Security model
 
 - admin password: bcrypt cost 12, forced change on first login;
