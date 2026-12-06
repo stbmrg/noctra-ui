@@ -1,5 +1,17 @@
 # История изменений / Changelog
 
+## 0.6.2 — 2026-12-06
+
+### Русский
+
+- В поиске раздела «Пользователи» осталась одна видимая подпись «Поиск»: кнопка отправки теперь
+  показывает только иконку лупы, а подпись доступна как подсказка и для экранных дикторов.
+
+### English
+
+- The Users search now shows the word “Search” only once: the submit button is icon-only, with the
+  label kept as a tooltip and accessible name for screen readers.
+
 ## 0.6.1 — 2026-12-06
 
 ### Русский
