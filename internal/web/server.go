@@ -221,6 +221,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /updates", s.auth(http.HandlerFunc(s.handleUpdatesPage)))
 	mux.Handle("POST /updates/mieru", s.auth(http.HandlerFunc(s.handleInstall)))
 	mux.Handle("GET /updates/whats-new", s.auth(http.HandlerFunc(s.handleWhatsNew)))
+	mux.Handle("GET /updates/mieru/whats-new", s.auth(http.HandlerFunc(s.handleMitaWhatsNew)))
 	mux.Handle("GET /settings", s.auth(http.HandlerFunc(s.handleSettings)))
 	mux.Handle("POST /settings", s.auth(http.HandlerFunc(s.handleSettingsSave)))
 	mux.Handle("POST /settings/updates", s.auth(http.HandlerFunc(s.handleUpdateSettings)))

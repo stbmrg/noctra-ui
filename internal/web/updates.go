@@ -38,6 +38,9 @@ var mitaTagRE = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 
 type mitaRelease struct {
 	TagName    string `json:"tag_name"`
+	Name       string `json:"name"`
+	Body       string `json:"body"`
+	HTMLURL    string `json:"html_url"`
 	Prerelease bool   `json:"prerelease"`
 	Draft      bool   `json:"draft"`
 }
@@ -70,7 +73,7 @@ func versionNewer(latest, installed string) bool {
 	return false
 }
 
-func (s *Server) fetchMitaVersions(ctx context.Context) ([]string, error) {
+func (s *Server) fetchMitaReleases(ctx context.Context) ([]mitaRelease, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, mitaReleasesURL, nil)
 	if err != nil {
 		return nil, err
@@ -90,7 +93,7 @@ func (s *Server) fetchMitaVersions(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 	seen := make(map[string]bool)
-	versions := make([]string, 0, len(releases))
+	stable := make([]mitaRelease, 0, len(releases))
 	for _, release := range releases {
 		if release.Draft || release.Prerelease {
 			continue
@@ -100,12 +103,13 @@ func (s *Server) fetchMitaVersions(ctx context.Context) ([]string, error) {
 			continue
 		}
 		seen[version] = true
-		versions = append(versions, version)
+		release.TagName = "v" + version
+		stable = append(stable, release)
 	}
-	if len(versions) == 0 {
+	if len(stable) == 0 {
 		return nil, fmt.Errorf("no stable mieru releases found")
 	}
-	return versions, nil
+	return stable, nil
 }
 
 func (s *Server) fetchLatestMitaVersion(ctx context.Context) (string, error) {
@@ -697,18 +701,27 @@ func (s *Server) checkMitaUpdates(ctx context.Context, force bool) error {
 		if last, ok, _ := s.st.GetSetting("mita_update_checked_at"); ok && last != "" {
 			if t, err := time.Parse(time.RFC3339, last); err == nil && time.Since(t) < mitaUpdateAutoInterval {
 				if versions, versionsOK, _ := s.st.GetSetting("mita_versions"); versionsOK && strings.TrimSpace(versions) != "" {
-					return nil
+					if _, bodyOK, _ := s.st.GetSetting("mita_latest_body"); bodyOK {
+						return nil
+					}
 				}
 			}
 		}
 	}
 	var latest string
-	versions, err := s.fetchMitaVersions(ctx)
-	if err == nil && len(versions) > 0 {
+	releases, err := s.fetchMitaReleases(ctx)
+	if err == nil && len(releases) > 0 {
+		versions := make([]string, 0, len(releases))
+		for _, release := range releases {
+			versions = append(versions, strings.TrimPrefix(release.TagName, "v"))
+		}
 		latest = versions[0]
 		if encoded, marshalErr := json.Marshal(versions); marshalErr == nil {
 			_ = s.st.SetSetting("mita_versions", string(encoded))
 		}
+		_ = s.st.SetSetting("mita_latest_body", releases[0].Body)
+		_ = s.st.SetSetting("mita_latest_url", releases[0].HTMLURL)
+		_ = s.st.SetSetting("mita_latest_name", releases[0].Name)
 	} else {
 		latest, err = s.fetchLatestMitaVersion(ctx)
 		if err != nil {
@@ -879,8 +892,24 @@ func (s *Server) handleWhatsNew(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *Server) handleMitaWhatsNew(w http.ResponseWriter, r *http.Request) {
+	latest, _, _ := s.st.GetSetting("mita_latest_version")
+	body, _, _ := s.st.GetSetting("mita_latest_body")
+	name, _, _ := s.st.GetSetting("mita_latest_name")
+	url, _, _ := s.st.GetSetting("mita_latest_url")
+	title := strings.TrimSpace(name)
+	if title == "" {
+		title = strings.TrimSpace("mieru " + latest)
+	}
+	s.render(w, r, "whatsnew", pageData{
+		Title: T(s.lang(r), "updates.whats_new"), Active: "updates",
+		Data: &whatsNewData{Title: title, Version: latest, Channel: "stable", Body: body, Name: name, URL: url, BackURL: "/updates"},
+	})
+}
+
 type whatsNewData struct {
 	Title     string
+	BackURL   string
 	Version   string
 	Available bool
 	Checked   string
