@@ -5,6 +5,8 @@ import (
 	"html/template"
 	"strings"
 	"testing"
+
+	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
 func renderUpdatesPage(t *testing.T, data *updatesPageData) string {
@@ -35,7 +37,6 @@ func TestUpdatesPageUsesDistinctLabels(t *testing.T) {
 		MitaLatest:     "3.40.0",
 	})
 	for _, want := range []string{
-		"Версии, проверка и установка",
 		"Веб-интерфейс",
 		"Прокси-протокол",
 		"Автообновление",
@@ -50,8 +51,46 @@ func TestUpdatesPageUsesDistinctLabels(t *testing.T) {
 	if strings.Contains(got, "Диагностика") {
 		t.Fatal("updates page must not reuse the diagnostics subtitle")
 	}
-	if strings.Count(got, "<h2>Обновления</h2>") != 1 {
-		t.Fatal("updates page must not repeat the page title in a section")
+	if strings.Contains(got, "page-head") || strings.Contains(got, "<h2>Обновления</h2>") {
+		t.Fatal("updates page must not repeat the title in its content")
+	}
+}
+
+func TestUpdatesLayoutUsesPageSubtitle(t *testing.T) {
+	funcs := template.FuncMap{
+		"shortVersion": shortPanelVersion,
+		"shortTime":    shortTime,
+		"default":      defaultStr,
+	}
+	tpl := buildTemplates(funcs, []string{"updates"})["updates"]
+	var out bytes.Buffer
+	if err := tpl.ExecuteTemplate(&out, "layout", pageData{
+		Title:      "Обновления",
+		Subtitle:   "Версии, проверка и установка",
+		PanelTitle: "Noctra UI",
+		Active:     "updates",
+		Path:       "/updates",
+		Lang:       "ru",
+		Theme:      "dark",
+		Admin:      &store.Admin{Username: "admin"},
+		Translate:  Translator("ru"),
+		Data: &updatesPageData{
+			Overview:     &overviewData{Installed: true},
+			PanelVersion: "0.4.2-beta.4f60a53",
+			PanelChannel: "beta",
+		},
+	}); err != nil {
+		t.Fatalf("render updates layout: %v", err)
+	}
+	got := out.String()
+	if !strings.Contains(got, "<h1>Обновления</h1>") {
+		t.Fatal("updates layout is missing the page title")
+	}
+	if !strings.Contains(got, "Версии, проверка и установка") {
+		t.Fatal("updates layout is missing the page subtitle")
+	}
+	if strings.Contains(got, "Панель управления протоколом mieru") {
+		t.Fatal("updates layout must replace the global subtitle")
 	}
 }
 

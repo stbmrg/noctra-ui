@@ -43,7 +43,7 @@ func (s *Server) handleUpdatesPage(w http.ResponseWriter, r *http.Request) {
 	mitaLatest, _, _ := s.st.GetSetting("mita_latest_version")
 	mitaChecked, _, _ := s.st.GetSetting("mita_update_checked_at")
 	s.render(w, r, "updates", pageData{
-		Title: T(lang, "updates.title"), Active: "updates",
+		Title: T(lang, "updates.title"), Subtitle: T(lang, "updates.subtitle"), Active: "updates",
 		Data: &updatesPageData{
 			Overview:             overview,
 			PanelVersion:         normalizePanelVersion(s.cfg.Version),

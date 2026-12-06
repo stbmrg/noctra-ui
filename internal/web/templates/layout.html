@@ -49,7 +49,7 @@
       <button class="icon-btn menu-btn" type="button" data-menu aria-label="menu">{{template "i-menu"}}</button>
       <div class="topbar-title">
         <h1>{{.Title}}</h1>
-        <span class="topbar-sub">{{.T "app.subtitle"}}</span>
+        <span class="topbar-sub">{{if .Subtitle}}{{.Subtitle}}{{else}}{{.T "app.subtitle"}}{{end}}</span>
       </div>
       <div class="top-actions">
         <button class="icon-btn" type="button" data-pwa-install title="{{.T "pwa.install"}}" aria-label="{{.T "pwa.install"}}">{{template "i-install"}}</button>
