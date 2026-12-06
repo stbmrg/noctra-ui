@@ -105,8 +105,11 @@ func TestUpdatesPageShowsNoneInsteadOfAvailableVersions(t *testing.T) {
 		MitaInstalled:     "3.40.0",
 		MitaLatest:        "9.99.9",
 	})
-	if got := strings.Count(got, "<span>Статус</span><b>Обновлений нет</b>"); got != 2 {
-		t.Fatalf("both update cards must show the no-updates status, got %d", got)
+	if !strings.Contains(got, "<span>Статус</span><b>Обновлений нет</b>") {
+		t.Fatal("panel card must show the no-updates status")
+	}
+	if !strings.Contains(got, "<span data-mita-status-label>Статус</span><b data-mita-status-value>Обновлений нет</b>") {
+		t.Fatal("mieru card must show the no-updates status")
 	}
 	if strings.Contains(got, "<span>Доступная версия</span><b>Бета-сборка") {
 		t.Fatal("panel card must not show the beta build when no update is available")
@@ -135,6 +138,8 @@ func TestUpdatesPageRendersPanelAndMita(t *testing.T) {
 		"Панель Noctra UI",
 		"mieru",
 		"data-check-form",
+		"data-mita-check",
+		">Обновить</button>",
 		"data-update-form",
 		`action="/updates/mieru"`,
 		`id="panel-update-dialog"`,
@@ -147,5 +152,8 @@ func TestUpdatesPageRendersPanelAndMita(t *testing.T) {
 	}
 	if strings.Contains(got, "v0.4.2-beta.d6104a3") {
 		t.Fatal("updates page must show the short panel version")
+	}
+	if strings.Contains(got, "updates?check=1#mieru") {
+		t.Fatal("mieru check must not navigate to an anchor")
 	}
 }

@@ -67,7 +67,7 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 | GET | `/terminal`, `/terminal/ws` | админ + Origin/WebSocket |
 | GET/POST | `/diagnostics`, `/diagnostics/action` | админ |
 | GET | `/updates` | админ |
-| POST | `/updates/check`, `/updates/install`, `/updates/mieru` | админ |
+| POST | `/updates/check`, `/updates/check/mieru`, `/updates/install`, `/updates/mieru` | админ |
 | GET | `/updates/status`, `/updates/whats-new` | админ |
 | GET/POST | `/settings`, `/settings/password` | админ |
 | POST | `/settings/monitoring`, `/settings/monitoring/token`, `/settings/updates` | админ |

@@ -152,7 +152,7 @@ func (s *Server) startBackground() {
 func (s *Server) backgroundTick(ctx context.Context) {
 	s.snapshotTraffic(ctx)
 	s.disableExpiredUsers(ctx)
-	s.checkMitaUpdates(ctx, false)
+	_ = s.checkMitaUpdates(ctx, false)
 	s.checkPanelUpdates(ctx, false)
 	s.runScheduledBackup(ctx)
 	s.runAutoUpdates(ctx)

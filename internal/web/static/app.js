@@ -1173,6 +1173,59 @@
     }
   }
 
+  // mieru update check without a page navigation
+  const mitaCheck = $("[data-mita-check]");
+  if (mitaCheck) {
+    mitaCheck.addEventListener("click", async () => {
+      if (mitaCheck.disabled) return;
+      const initialLabel = mitaCheck.textContent;
+      const card = mitaCheck.closest("#mieru") || document;
+      const statusLabel = $("[data-mita-status-label]", card);
+      const statusValue = $("[data-mita-status-value]", card);
+      const badge = $("[data-mita-badge]", card);
+      mitaCheck.disabled = true;
+      mitaCheck.textContent = mitaCheck.dataset.labelChecking || initialLabel;
+      try {
+        const body = new URLSearchParams({ csrf: mitaCheck.dataset.csrf || "" });
+        const response = await fetch(mitaCheck.dataset.checkUrl || "/updates/check/mieru", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            Accept: "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body,
+        });
+        let data = {};
+        try { data = await response.json(); } catch (err) { /* handled below */ }
+        if (!response.ok || !data.ok) throw new Error(data.error || mitaCheck.dataset.labelFailed || "");
+        if (statusLabel) {
+          statusLabel.textContent = data.available
+            ? mitaCheck.dataset.labelAvailableVersion || ""
+            : mitaCheck.dataset.labelStatus || "";
+        }
+        if (statusValue) {
+          statusValue.textContent = data.available
+            ? (data.latest || "—")
+            : mitaCheck.dataset.labelNone || "";
+        }
+        if (badge) {
+          badge.className = "badge " + (data.available ? "badge-warn" : "badge-ok");
+          badge.textContent = data.available
+            ? mitaCheck.dataset.labelAvailable || ""
+            : mitaCheck.dataset.labelActual || "";
+        }
+        if (mitaCheck.dataset.labelDone) toast(mitaCheck.dataset.labelDone);
+      } catch (err) {
+        toast(err.message || mitaCheck.dataset.labelFailed || "");
+      } finally {
+        mitaCheck.disabled = false;
+        mitaCheck.textContent = initialLabel;
+      }
+    });
+  }
+
   // panel self-update: fallback for browsers without the dialog's fetch flow
   const query = new URLSearchParams(window.location.search);
   if (query.get("m") === "panel.update_started") {

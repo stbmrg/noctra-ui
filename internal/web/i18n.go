@@ -114,7 +114,7 @@ var messages = map[string][2]string{
 	"dash.panel_available":   {"Доступно обновление", "Update available"},
 	"dash.panel_check":       {"Проверить", "Check"},
 	"dash.panel_update":      {"Обновить панель", "Update panel"},
-	"dash.panel_update_beta": {"Обновить до беты", "Update to beta"},
+	"dash.panel_update_beta": {"Обновить", "Update"},
 	"dash.panel_demo":        {"В демо-режиме недоступно", "Unavailable in demo"},
 
 	"backups.title":                     {"Резервные копии", "Backups"},

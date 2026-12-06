@@ -68,7 +68,7 @@ the problem.
 | GET | `/terminal`, `/terminal/ws` | admin + Origin/WebSocket |
 | GET/POST | `/diagnostics`, `/diagnostics/action` | admin |
 | GET | `/updates` | admin |
-| POST | `/updates/check`, `/updates/install`, `/updates/mieru` | admin |
+| POST | `/updates/check`, `/updates/check/mieru`, `/updates/install`, `/updates/mieru` | admin |
 | GET | `/updates/status`, `/updates/whats-new` | admin |
 | GET/POST | `/settings`, `/settings/password` | admin |
 | POST | `/settings/monitoring`, `/settings/monitoring/token`, `/settings/updates` | admin |

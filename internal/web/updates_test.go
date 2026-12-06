@@ -3,7 +3,15 @@ package web
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
+
+	"github.com/stbmrg/noctra-ui/internal/config"
+	"github.com/stbmrg/noctra-ui/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
 func TestVersionNewer(t *testing.T) {
@@ -36,6 +44,36 @@ func TestVerifyPanelSHA(t *testing.T) {
 	}
 	if err := verifyPanelSHA(data, []byte("not-a-hash")); err == nil {
 		t.Fatal("malformed checksum accepted")
+	}
+}
+
+func TestHandleMitaCheckReturnsJSON(t *testing.T) {
+	st, err := store.Open(t.TempDir() + "/state.db")
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+	s := New(&config.Config{Demo: true, Version: "0.4.2"}, st, mita.NewMock(), make([]byte, 32))
+	req := httptest.NewRequest(http.MethodPost, "/updates/check/mieru", strings.NewReader(""))
+	req.Header.Set("Accept", "application/json")
+	rec := httptest.NewRecorder()
+	s.handleMitaCheck(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	var body struct {
+		OK        bool   `json:"ok"`
+		Available bool   `json:"available"`
+		Latest    string `json:"latest"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if !body.OK {
+		t.Fatal("check response must be ok")
+	}
+	if body.Available {
+		t.Fatal("demo check must not report an update")
 	}
 }
 

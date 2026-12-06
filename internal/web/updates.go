@@ -644,23 +644,24 @@ func (s *Server) installPanelUpdate(ctx context.Context, release *panelRelease, 
 	return version, nil
 }
 
-func (s *Server) checkMitaUpdates(ctx context.Context, force bool) {
+func (s *Server) checkMitaUpdates(ctx context.Context, force bool) error {
 	if s.cfg.Demo || !s.mita.Available() {
-		return
+		return nil
 	}
 	if !force {
 		if last, ok, _ := s.st.GetSetting("mita_update_checked_at"); ok && last != "" {
 			if t, err := time.Parse(time.RFC3339, last); err == nil && time.Since(t) < mitaUpdateAutoInterval {
-				return
+				return nil
 			}
 		}
 	}
 	latest, err := s.fetchLatestMitaVersion(ctx)
 	if err != nil {
-		return
+		return err
 	}
 	_ = s.st.SetSetting("mita_latest_version", latest)
 	_ = s.st.SetSetting("mita_update_checked_at", time.Now().UTC().Format(time.RFC3339))
+	return nil
 }
 
 func (s *Server) mitaUpdateAvailable(installed string) bool {
@@ -677,9 +678,41 @@ func (s *Server) checkAllUpdates(ctx context.Context, force bool) {
 	}()
 	go func() {
 		defer wg.Done()
-		s.checkMitaUpdates(ctx, force)
+		_ = s.checkMitaUpdates(ctx, force)
 	}()
 	wg.Wait()
+}
+
+func (s *Server) handleMitaCheck(w http.ResponseWriter, r *http.Request) {
+	admin := adminFrom(r)
+	actor := ""
+	if admin != nil {
+		actor = admin.Username
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	if err := s.checkMitaUpdates(ctx, true); err != nil {
+		_ = s.st.Audit(actor, "mita_check_update", err.Error(), s.clientIP(r))
+		if wantsJSON(r) {
+			writeJSON(w, http.StatusBadGateway, map[string]any{"ok": false, "error": T(s.lang(r), "panel.check_failed")})
+			return
+		}
+		http.Redirect(w, r, "/updates?e=panel.check_failed", http.StatusSeeOther)
+		return
+	}
+	_ = s.st.Audit(actor, "mita_check_update", "", s.clientIP(r))
+	installed, _ := s.mita.Version(ctx)
+	latest, _, _ := s.st.GetSetting("mita_latest_version")
+	if wantsJSON(r) {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":        true,
+			"installed": installed,
+			"latest":    latest,
+			"available": s.mitaUpdateAvailable(installed),
+		})
+		return
+	}
+	http.Redirect(w, r, "/updates?m=panel.check_done", http.StatusSeeOther)
 }
 
 func (s *Server) handlePanelCheck(w http.ResponseWriter, r *http.Request) {
