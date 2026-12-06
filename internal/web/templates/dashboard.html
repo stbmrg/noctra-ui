@@ -23,34 +23,12 @@
     <div class="stat-value">{{human $o.Traffic30d}}</div>
     <span class="stat-sub">{{.T "common.month"}}</span>
   </div>
-  <div class="card stat panel-version">
-    <span class="stat-label">{{.T "dash.panel_version"}}</span>
-    <div class="panel-version-row">
-      <div class="stat-value small">v{{.Data.PanelVersion}}</div>
-      {{if and .Data.PanelCanUpdate (not .Demo)}}
-        {{if .Data.PanelUpdateAvailable}}
-        <form method="post" action="/updates/install" class="inline">
-          <input type="hidden" name="csrf" value="{{.CSRF}}">
-          <button class="link link-btn panel-update-link" type="submit">{{template "i-refresh"}} {{if eq .Data.PanelChannel "beta"}}{{.T "dash.panel_update_beta"}}{{else}}{{.T "dash.panel_update"}} v{{.Data.PanelLatest}}{{end}}</button>
-        </form>
-        {{else}}
-        <form method="post" action="/updates/check" class="inline">
-          <input type="hidden" name="csrf" value="{{.CSRF}}">
-          <button class="link link-btn panel-check-link" type="submit">{{template "i-refresh"}} {{.T "dash.panel_check"}}</button>
-        </form>
-        {{end}}
-      {{end}}
-      {{if .Data.PanelHasNotes}}<a class="link" href="/updates/whats-new">{{.T "updates.whats_new"}}</a>{{end}}
-    </div>
-    {{if .Demo}}
-    <span class="stat-sub">{{.T "dash.panel_demo"}}</span>
+  <div class="card stat panel-version{{if or .Data.PanelUpdateAvailable .Data.MitaUpdateAvailable}} has-update{{end}}">
+    <div class="panel-version-title">Версия панели <b>{{shortVersion .Data.PanelVersion}}</b></div>
+    {{if or .Data.PanelUpdateAvailable .Data.MitaUpdateAvailable}}
+    <a class="panel-update-notice" href="/updates">Доступно обновление</a>
     {{else}}
-    <span class="stat-sub">
-      {{if .Data.PanelUpdateAvailable}}{{.T "dash.panel_available"}}
-      {{else if .Data.PanelChecked}}{{.T "dash.panel_actual"}}
-      {{else}}{{.T "dash.panel_unchecked"}}{{end}}
-      · {{.T "updates.channel"}}: {{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta"}}{{else}}{{.T "updates.stable"}}{{end}}
-    </span>
+    <a class="btn btn-ghost btn-sm panel-check-cta" href="/updates?check=1">Проверить обновления</a>
     {{end}}
   </div>
 </div>

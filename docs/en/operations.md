@@ -116,28 +116,28 @@ After moving to a new IP, the certificate is issued/renewed for the new address 
 
 ## Update
 
-**Panel** — use the **“Panel version”** tile on the dashboard:
+Panel and mieru updates live in the **Updates** section (sidebar or the version card link on the
+dashboard). When signing in, the panel checks both components automatically, at most once every
+15 minutes.
 
-1. Click **“Check”** — the panel queries the latest GitHub release.
-2. If a newer version exists, it shows **“Update available”** and an **“Update vX.Y.Z”** link.
-3. The panel downloads the Release Assets archive, verifies SHA256, replaces the binary and restarts
-   the service. Users, `/etc/noctra-ui`, certificates and settings are preserved.
-4. The page refreshes automatically after a few seconds.
+- **Panel:** choose the stable/beta channel and click **Check for updates**; when a version is
+  available, click **Update**. The panel downloads the Release Asset, verifies SHA256, creates a
+  pre-update backup and restarts the service. After `/healthz` passes, the page reloads.
+- **mieru:** stable releases only. In the check dialog, choose the latest or an older version; the
+  install button is enabled only when it differs from the installed one. This supports both updates
+  and rollbacks.
+- **Auto-update:** separate schedules for the panel and mieru, server local time and a pre-update
+  backup for the panel. Settings are at the bottom of the Updates section.
 
-The panel also checks for releases at startup and at most once every 6 hours. Self-update is
-available on Linux; in demo mode the tile shows “Unavailable in demo”. If the update cannot
-be installed, re-run the installer — it replaces the binary and unit, keeps `/etc/noctra-ui` and
-restarts the service:
+See [Updates](updates.md) for details. If an update cannot be installed, re-run the installer — it
+replaces the binary and unit, keeps `/etc/noctra-ui` and restarts the service:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
 ```
 
-**mieru (mita)** is installed by the panel installer. Update it via **Diagnostics → Update mieru** (latest by default) or install the official package manually.
-After a mita upgrade, open **Server** and apply once.
-
-Rollback: keep the previous binary (`/usr/local/bin/noctra-ui.bak`) and reinstall it, or pass
-`--version` with an older version.
+To roll back the panel, keep the previous binary (`/usr/local/bin/noctra-ui.bak`) and restore it, or
+install an older version with the installer and `--version`.
 
 ## Security hardening
 

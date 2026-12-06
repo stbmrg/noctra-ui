@@ -75,6 +75,20 @@ func TestPanelVersionHasCommit(t *testing.T) {
 	}
 }
 
+func TestShortPanelVersion(t *testing.T) {
+	cases := map[string]string{
+		"0.4.2-beta.d6104a3":  "0.4.2-beta",
+		"0.4.2-dev.abc":       "0.4.2-dev",
+		"0.4.2":               "0.4.2",
+		"v0.4.2-beta.d6104a3": "0.4.2-beta",
+	}
+	for input, want := range cases {
+		if got := shortPanelVersion(input); got != want {
+			t.Errorf("shortPanelVersion(%q) = %q, want %q", input, got, want)
+		}
+	}
+}
+
 func TestBetaUpdateClearsForInstalledCommit(t *testing.T) {
 	s := newFeatureServer(t)
 	s.cfg.Version = "0.4.1-beta.c5ae44d"

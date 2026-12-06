@@ -13,6 +13,14 @@
   }
   window.mpToast = toast;
 
+  // success notices are transient: remove them after 10 seconds
+  $$(".notices .flash-ok").forEach((el) => {
+    setTimeout(() => {
+      el.classList.add("flash-hide");
+      setTimeout(() => el.remove(), 300);
+    }, 10000);
+  });
+
   // mobile menu
   const sidebar = $("#sidebar");
   function setDrawer(open) {
@@ -939,7 +947,10 @@
           badge.textContent = data.status;
         }
         if (data.status === "running") timer = setTimeout(tick, 1500);
-        else if (data.status === "done") toast("Installation finished");
+        else if (data.status === "done") {
+          toast("Installation finished");
+          if (job.dataset.jobReload) setTimeout(() => window.location.reload(), 900);
+        }
       } catch (e) {
         timer = setTimeout(tick, 4000);
       }
@@ -947,10 +958,360 @@
     tick();
     window.addEventListener("beforeunload", () => clearTimeout(timer));
   }
-  // panel self-update: wait for the service to come back, then refresh
+  // panel self-update: explicit start, live status and safe reload
+  const updateDialog = $("#panel-update-dialog");
+  if (updateDialog) {
+    const startButton = $("[data-update-start]", updateDialog);
+    const progress = $("[data-update-progress]", updateDialog);
+    const progressBar = $("[data-update-progress-bar]", updateDialog);
+    const stateText = $("[data-update-state-text]", updateDialog);
+    const errorBox = $("[data-update-error]", updateDialog);
+    const checkResult = $("[data-update-check-result]", updateDialog);
+    const availableVersion = $("[data-update-available-version]", updateDialog);
+    const closeButton = $("[data-update-close]", updateDialog);
+    const title = $("[data-update-title]", updateDialog);
+    const startLabel = startButton ? startButton.dataset.startLabel || startButton.textContent : "";
+    let polling = false;
+    let checking = false;
+    let checkDirty = false;
+    let updateStarted = false;
+
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const setError = (message) => {
+      if (!errorBox) return;
+      errorBox.textContent = message;
+      errorBox.hidden = !message;
+    };
+    const resetDialog = () => {
+      if (progress) progress.hidden = true;
+      if (progressBar) progressBar.style.width = "12%";
+      if (stateText) stateText.textContent = startButton ? startButton.dataset.labelPending || "" : "";
+      if (checkResult) checkResult.hidden = true;
+      if (startButton) {
+        startButton.hidden = false;
+        startButton.disabled = false;
+        startButton.textContent = startLabel;
+      }
+      if (closeButton) closeButton.textContent = startButton ? startButton.dataset.labelClose || "" : "";
+      if (title) title.textContent = startButton ? startButton.dataset.titleUpdate || "" : "";
+      setError("");
+      polling = false;
+      checking = false;
+      checkDirty = false;
+      updateStarted = false;
+    };
+    const showAvailable = (data) => {
+      if (availableVersion) {
+        availableVersion.textContent = data.channel === "beta"
+          ? (startButton.dataset.labelBeta || "Beta") + (data.commit ? " · " + data.commit : "")
+          : "v" + (data.latest || "");
+      }
+      if (checkResult) {
+        checkResult.textContent = (startButton.dataset.labelAvailable || "") + " · " + (availableVersion ? availableVersion.textContent : "");
+        checkResult.hidden = false;
+      }
+      if (progress) progress.hidden = true;
+      if (startButton) {
+        startButton.hidden = false;
+        startButton.disabled = false;
+        startButton.textContent = startLabel;
+      }
+      if (closeButton) closeButton.textContent = startButton ? startButton.dataset.labelLater || "" : "";
+    };
+    const showNoUpdate = () => {
+      if (availableVersion) availableVersion.textContent = startButton.dataset.labelNone || "";
+      if (progress) progress.hidden = true;
+      if (checkResult) {
+        checkResult.textContent = startButton.dataset.labelNone || "";
+        checkResult.hidden = false;
+      }
+      if (startButton) startButton.hidden = true;
+      if (closeButton) closeButton.textContent = startButton ? startButton.dataset.labelClose || "" : "";
+    };
+    const runCheck = async () => {
+      if (!startButton || checking) return;
+      checking = true;
+      try {
+        const body = new URLSearchParams({ csrf: startButton.dataset.csrf || "" });
+        const response = await fetch(startButton.dataset.checkUrl || "/updates/check", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            Accept: "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body,
+        });
+        let data = {};
+        try { data = await response.json(); } catch (err) { /* handled below */ }
+        if (!response.ok || !data.ok) throw new Error(data.error || startButton.dataset.labelCheckFailed || "");
+        if (data.available) showAvailable(data);
+        else showNoUpdate();
+      } catch (err) {
+        if (progress) progress.hidden = true;
+        if (startButton) startButton.hidden = true;
+        setError(err.message || startButton.dataset.labelCheckFailed || "");
+      } finally {
+        checking = false;
+      }
+    };
+    const openDialog = (mode) => {
+      resetDialog();
+      if (mode === "check") {
+        checkDirty = true;
+        if (title) title.textContent = startButton ? startButton.dataset.titleCheck || "" : "";
+        if (startButton) startButton.hidden = true;
+        if (progress) progress.hidden = false;
+        if (progressBar) progressBar.style.width = "20%";
+        if (stateText) stateText.textContent = startButton ? startButton.dataset.labelChecking || "" : "";
+      }
+      if (typeof updateDialog.showModal === "function") updateDialog.showModal();
+      else updateDialog.setAttribute("open", "");
+      if (mode === "check") void runCheck();
+    };
+    $$("[data-update-form]").forEach((form) => {
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        openDialog("update");
+      });
+    });
+    $$("[data-check-form]").forEach((form) => {
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        openDialog("check");
+      });
+    });
+    updateDialog.addEventListener("close", () => {
+      if (checkDirty && !updateStarted) window.location.reload();
+    });
+    if (startButton) {
+      startButton.addEventListener("click", async () => {
+        if (polling) return;
+        polling = true;
+        checkDirty = false;
+        updateStarted = true;
+        setError("");
+        if (progress) progress.hidden = false;
+        if (progressBar) progressBar.style.width = "25%";
+        if (stateText) stateText.textContent = startButton.dataset.labelPending || "";
+        startButton.disabled = true;
+        startButton.textContent = startButton.dataset.labelPending || startLabel;
+        try {
+          const body = new URLSearchParams({ csrf: startButton.dataset.csrf || "" });
+          const response = await fetch(startButton.dataset.startUrl || "/updates/install", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+              Accept: "application/json",
+              "X-Requested-With": "XMLHttpRequest",
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body,
+          });
+          let data = {};
+          try { data = await response.json(); } catch (err) { /* non-JSON fallback below */ }
+          if (!response.ok || !data.ok) throw new Error(data.error || (startButton.dataset.labelError || ""));
+          if (data.warning && stateText) stateText.textContent = data.warning;
+          if (!data.runId) throw new Error(startButton.dataset.labelError || "");
+          const deadline = Date.now() + 180000;
+          while (Date.now() < deadline) {
+            await sleep(1500);
+            try {
+              const statusResponse = await fetch(startButton.dataset.statusUrl || "/updates/status", {
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { Accept: "application/json" },
+              });
+              if (statusResponse.ok) {
+                const status = await statusResponse.json();
+                if (status.runId === data.runId) {
+                  if (status.state === "success") {
+                    if (progressBar) progressBar.style.width = "100%";
+                    if (stateText) stateText.textContent = startButton.dataset.labelSuccess || "";
+                    await sleep(900);
+                    window.location.reload();
+                    return;
+                  }
+                  if (status.state === "failed") {
+                    if (progress) progress.hidden = true;
+                    setError(status.message || startButton.dataset.labelFailed || "");
+                    startButton.disabled = false;
+                    startButton.textContent = startLabel;
+                    polling = false;
+                    updateStarted = false;
+                    checkDirty = true;
+                    return;
+                  }
+                }
+              }
+            } catch (err) {
+              // The panel is restarting; keep polling until it is back.
+            }
+            if (progressBar) {
+              const width = Math.min(90, 25 + Math.round((180000 - (deadline - Date.now())) / 3000));
+              progressBar.style.width = width + "%";
+            }
+          }
+          if (progress) progress.hidden = true;
+          setError(startButton.dataset.labelTimeout || "");
+          startButton.disabled = false;
+          startButton.textContent = startLabel;
+          polling = false;
+          updateStarted = false;
+          checkDirty = true;
+        } catch (err) {
+          if (progress) progress.hidden = true;
+          setError(err.message || startButton.dataset.labelError || "");
+          startButton.disabled = false;
+          startButton.textContent = startLabel;
+          polling = false;
+          updateStarted = false;
+          checkDirty = true;
+        }
+      });
+    }
+  }
+
+  // mieru update dialog: stable versions are selected inside the dialog
+  const mitaDialog = $("#mita-update-dialog");
+  if (mitaDialog) {
+    const mitaCheck = $("[data-mita-check]");
+    const mitaOpen = $("[data-mita-open-update]");
+    const mitaForm = $("[data-mita-install-form]", mitaDialog);
+    const mitaVersion = $("[data-mita-version]", mitaDialog);
+    const mitaInstall = $("[data-mita-install]", mitaDialog);
+    const mitaTitle = $("[data-mita-dialog-title]", mitaDialog);
+    const mitaAvailable = $("[data-mita-dialog-available]", mitaDialog);
+    const mitaResult = $("[data-mita-dialog-result]", mitaDialog);
+    const mitaError = $("[data-mita-dialog-error]", mitaDialog);
+    const mitaCard = $("#mieru") || document;
+    const mitaStatusLabel = $("[data-mita-status-label]", mitaCard);
+    const mitaStatusValue = $("[data-mita-status-value]", mitaCard);
+    const mitaBadge = $("[data-mita-badge]", mitaCard);
+    let mitaChecking = false;
+    let mitaAvailableText = mitaAvailable ? mitaAvailable.textContent : "";
+
+    const setMitaError = (message) => {
+      if (!mitaError) return;
+      mitaError.textContent = message;
+      mitaError.hidden = !message;
+    };
+    const syncMitaInstall = () => {
+      if (!mitaForm || !mitaInstall) return;
+      const installed = mitaForm.dataset.installed || "";
+      const latest = mitaForm.dataset.latest || "";
+      const selected = mitaVersion ? mitaVersion.value : "latest";
+      const target = selected === "latest" ? latest : selected;
+      const canInstall = Boolean(target) && target !== installed;
+      mitaInstall.disabled = !canInstall;
+      mitaInstall.textContent = canInstall
+        ? (selected === "latest" ? mitaForm.dataset.labelUpdate || "" : mitaForm.dataset.labelInstall || "")
+        : mitaForm.dataset.labelUpdate || "";
+    };
+    const updateMitaCard = (data) => {
+      if (mitaStatusLabel) {
+        mitaStatusLabel.textContent = data.available
+          ? mitaCheck.dataset.labelAvailableVersion || ""
+          : mitaCheck.dataset.labelStatus || "";
+      }
+      if (mitaStatusValue) {
+        mitaStatusValue.textContent = data.available
+          ? (data.latest || "—")
+          : mitaCheck.dataset.labelNone || "";
+      }
+      if (mitaBadge) {
+        mitaBadge.className = "badge " + (data.available ? "badge-warn" : "badge-ok");
+        mitaBadge.textContent = data.available
+          ? mitaCheck.dataset.labelAvailable || ""
+          : mitaCheck.dataset.labelActual || "";
+      }
+      if (mitaOpen) mitaOpen.hidden = !data.available;
+    };
+    const updateMitaDialog = (data) => {
+      if (mitaForm && data.latest) {
+        mitaForm.dataset.latest = data.latest;
+        const latestOption = $('option[value="latest"]', mitaForm);
+        if (latestOption) latestOption.textContent = (mitaForm.dataset.labelLatest || "") + " · " + data.latest;
+      }
+      if (mitaAvailable) {
+        mitaAvailableText = data.available
+          ? (data.latest || "—")
+          : mitaCheck.dataset.labelNone || "";
+        mitaAvailable.textContent = mitaAvailableText;
+      }
+      if (mitaResult) {
+        mitaResult.textContent = data.available
+          ? (mitaCheck.dataset.labelAvailable || "") + (data.latest ? " · " + data.latest : "")
+          : mitaCheck.dataset.labelNone || "";
+        mitaResult.hidden = false;
+      }
+      if (data.available && mitaVersion) mitaVersion.value = "latest";
+      syncMitaInstall();
+    };
+    const openMitaDialog = (mode) => {
+      setMitaError("");
+      if (mitaResult) mitaResult.hidden = true;
+      if (mitaAvailable) mitaAvailable.textContent = mitaAvailableText;
+      if (mitaTitle) {
+        mitaTitle.textContent = mode === "update"
+          ? mitaCheck.dataset.titleUpdate || ""
+          : mitaCheck.dataset.titleCheck || "";
+      }
+      if (mode === "update" && mitaVersion) mitaVersion.value = "latest";
+      syncMitaInstall();
+      if (typeof mitaDialog.showModal === "function") mitaDialog.showModal();
+      else mitaDialog.setAttribute("open", "");
+      if (mode === "check") void runMitaCheck();
+    };
+    const runMitaCheck = async () => {
+      if (!mitaCheck || mitaChecking) return;
+      mitaChecking = true;
+      const initialLabel = mitaCheck.textContent;
+      mitaCheck.disabled = true;
+      mitaCheck.textContent = mitaCheck.dataset.labelChecking || initialLabel;
+      if (mitaAvailable && mitaCheck.dataset.labelChecking) mitaAvailable.textContent = mitaCheck.dataset.labelChecking;
+      if (mitaInstall) mitaInstall.disabled = true;
+      try {
+        const body = new URLSearchParams({ csrf: mitaCheck.dataset.csrf || "" });
+        const response = await fetch(mitaCheck.dataset.checkUrl || "/updates/check/mieru", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            Accept: "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body,
+        });
+        let data = {};
+        try { data = await response.json(); } catch (err) { /* handled below */ }
+        if (!response.ok || !data.ok) throw new Error(data.error || mitaCheck.dataset.labelFailed || "");
+        updateMitaCard(data);
+        updateMitaDialog(data);
+        if (mitaCheck.dataset.labelDone) toast(mitaCheck.dataset.labelDone);
+      } catch (err) {
+        if (mitaAvailable) mitaAvailable.textContent = mitaAvailableText;
+        setMitaError(err.message || mitaCheck.dataset.labelFailed || "");
+        toast(err.message || mitaCheck.dataset.labelFailed || "");
+        syncMitaInstall();
+      } finally {
+        mitaChecking = false;
+        mitaCheck.disabled = false;
+        mitaCheck.textContent = initialLabel;
+      }
+    };
+    if (mitaCheck) mitaCheck.addEventListener("click", () => openMitaDialog("check"));
+    if (mitaOpen) mitaOpen.addEventListener("click", () => openMitaDialog("update"));
+    if (mitaVersion) mitaVersion.addEventListener("change", syncMitaInstall);
+    syncMitaInstall();
+  }
+
+  // panel self-update: fallback for browsers without the dialog's fetch flow
   const query = new URLSearchParams(window.location.search);
   if (query.get("m") === "panel.update_started") {
-    setTimeout(() => window.location.replace("/?m=panel.update_done"), 8000);
+    // The rollback-check starts after 25s and may need up to 40s for health.
+    setTimeout(() => window.location.replace("/?m=panel.update_done"), 65000);
   }
   if (query.get("m") === "backups.restore_started") {
     setTimeout(() => window.location.replace("/backups"), 10000);

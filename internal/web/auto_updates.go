@@ -102,13 +102,21 @@ func (s *Server) autoPanelUpdate() {
 		_ = s.st.SetSetting("auto_update_last_panel", time.Now().UTC().Format(time.RFC3339))
 		return
 	}
+	runID, err := s.beginPanelUpdate()
+	if err != nil {
+		_ = s.st.SetSetting("auto_update_last_panel", time.Now().UTC().Format(time.RFC3339))
+		_ = s.st.Audit("system", "panel_auto_update_failed", "status file: "+err.Error(), "")
+		return
+	}
 	if _, err := s.createDataBackup(backup.TypePreUpdate); err != nil {
+		s.finishPanelUpdate(runID, "failed", "pre-update backup: "+err.Error())
 		_ = s.st.SetSetting("auto_update_last_panel", time.Now().UTC().Format(time.RFC3339))
 		_ = s.st.Audit("system", "panel_auto_update_failed", "pre-update backup: "+err.Error(), "")
 		return
 	}
-	version, err := s.installPanelUpdate(ctx, release)
+	version, err := s.installPanelUpdate(ctx, release, runID)
 	if err != nil {
+		s.finishPanelUpdate(runID, "failed", err.Error())
 		_ = s.st.SetSetting("auto_update_last_panel", time.Now().UTC().Format(time.RFC3339))
 		_ = s.st.Audit("system", "panel_auto_update_failed", err.Error(), "")
 		return

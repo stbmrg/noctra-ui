@@ -29,6 +29,7 @@
       <a class="nav-item {{if eq .Active "terminal"}}active{{end}}" href="/terminal">{{template "i-terminal"}}<span>{{.T "nav.terminal"}}</span></a>
       <a class="nav-item {{if eq .Active "diagnostics"}}active{{end}}" href="/diagnostics">{{template "i-pulse"}}<span>{{.T "nav.diagnostics"}}</span></a>
       <a class="nav-item {{if eq .Active "backups"}}active{{end}}" href="/backups">{{template "i-backup"}}<span>{{.T "nav.backups"}}</span></a>
+      <a class="nav-item {{if eq .Active "updates"}}active{{end}}" href="/updates">{{template "i-refresh"}}<span>{{.T "nav.updates"}}</span></a>
       <a class="nav-item {{if eq .Active "settings"}}active{{end}}" href="/settings">{{template "i-gear"}}<span>{{.T "nav.settings"}}</span></a>
     </nav>
     <div class="sidebar-foot">
@@ -48,7 +49,7 @@
       <button class="icon-btn menu-btn" type="button" data-menu aria-label="menu">{{template "i-menu"}}</button>
       <div class="topbar-title">
         <h1>{{.Title}}</h1>
-        <span class="topbar-sub">{{.T "app.subtitle"}}</span>
+        <span class="topbar-sub">{{if .Subtitle}}{{.Subtitle}}{{else}}{{.T "app.subtitle"}}{{end}}</span>
       </div>
       <div class="top-actions">
         <button class="icon-btn" type="button" data-pwa-install title="{{.T "pwa.install"}}" aria-label="{{.T "pwa.install"}}">{{template "i-install"}}</button>
@@ -65,7 +66,7 @@
     </div>
     {{end}}
     <main class="content">{{template "content" .}}</main>
-    <footer class="foot">{{.PanelTitle}} · v{{.Version}}</footer>
+    <footer class="foot">{{.PanelTitle}} · v{{shortVersion .Version}}</footer>
   </div>
 </div>
 {{else}}

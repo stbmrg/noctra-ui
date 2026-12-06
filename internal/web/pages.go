@@ -18,12 +18,15 @@ type dashboardData struct {
 	Recent               []store.AuditEntry
 	PanelVersion         string
 	PanelLatest          string
+	PanelLatestCommit    string
 	PanelUpdateAvailable bool
 	PanelChecked         bool
 	PanelCanUpdate       bool
 	PanelChannel         string
 	PanelName            string
 	PanelHasNotes        bool
+	MitaLatest           string
+	MitaUpdateAvailable  bool
 }
 
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
@@ -36,21 +39,34 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		views = views[:5]
 	}
 	audit, _ := s.st.RecentAudit(8)
+	if !s.cfg.Demo {
+		// Refresh the cached update information when entering the panel. The
+		// non-forced checks are rate-limited by the per-component intervals.
+		checkCtx, checkCancel := context.WithTimeout(ctx, 12*time.Second)
+		s.checkAllUpdates(checkCtx, false)
+		checkCancel()
+	}
+	overview := s.loadOverview(ctx, lang)
 	latestPanel, panelUpdate, panelChecked, panelChannel, panelBody, panelName := s.panelUpdateDetails()
+	latestCommit := panelReleaseCommit(&panelRelease{Body: panelBody})
+	mitaLatest, _, _ := s.st.GetSetting("mita_latest_version")
 	s.render(w, r, "dashboard", pageData{
 		Title: T(lang, "dash.title"), Active: "dashboard",
 		Data: &dashboardData{
-			Overview:             s.loadOverview(ctx, lang),
+			Overview:             overview,
 			Users:                views,
 			Recent:               audit,
 			PanelVersion:         normalizePanelVersion(s.cfg.Version),
 			PanelLatest:          latestPanel,
+			PanelLatestCommit:    latestCommit,
 			PanelUpdateAvailable: panelUpdate,
 			PanelChecked:         panelChecked != "",
 			PanelCanUpdate:       s.panelUpdateSupported(),
 			PanelChannel:         panelChannel,
 			PanelName:            panelName,
 			PanelHasNotes:        strings.TrimSpace(panelBody) != "",
+			MitaLatest:           mitaLatest,
+			MitaUpdateAvailable:  s.mitaUpdateAvailable(overview.Version),
 		},
 	})
 }

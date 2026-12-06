@@ -22,15 +22,24 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/backup"
+	"github.com/stbmrg/noctra-ui/internal/update"
 )
 
-const mitaLatestReleaseURL = "https://api.github.com/repos/enfein/mieru/releases/latest"
+const (
+	mitaLatestReleaseURL = "https://api.github.com/repos/enfein/mieru/releases/latest"
+	mitaReleasesURL      = "https://api.github.com/repos/enfein/mieru/releases?per_page=50"
+)
+
+var mitaTagRE = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 
 type mitaRelease struct {
-	TagName string `json:"tag_name"`
+	TagName    string `json:"tag_name"`
+	Prerelease bool   `json:"prerelease"`
+	Draft      bool   `json:"draft"`
 }
 
 func versionParts(v string) []int {
@@ -61,6 +70,45 @@ func versionNewer(latest, installed string) bool {
 	return false
 }
 
+func (s *Server) fetchMitaReleases(ctx context.Context) ([]mitaRelease, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, mitaReleasesURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "noctra-ui-update-check")
+	resp, err := (&http.Client{Timeout: 12 * time.Second}).Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("GitHub API returned %s", resp.Status)
+	}
+	var releases []mitaRelease
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&releases); err != nil {
+		return nil, err
+	}
+	seen := make(map[string]bool)
+	stable := make([]mitaRelease, 0, len(releases))
+	for _, release := range releases {
+		if release.Draft || release.Prerelease {
+			continue
+		}
+		version := strings.TrimPrefix(strings.TrimSpace(release.TagName), "v")
+		if !mitaTagRE.MatchString(version) || seen[version] {
+			continue
+		}
+		seen[version] = true
+		release.TagName = "v" + version
+		stable = append(stable, release)
+	}
+	if len(stable) == 0 {
+		return nil, fmt.Errorf("no stable mieru releases found")
+	}
+	return stable, nil
+}
+
 func (s *Server) fetchLatestMitaVersion(ctx context.Context) (string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, mitaLatestReleaseURL, nil)
 	if err != nil {
@@ -89,6 +137,8 @@ const (
 	panelBetaReleaseURL      = "https://api.github.com/repos/" + panelBetaRepo + "/releases/tags/beta"
 	panelUpdateMaxAssetSize  = 64 << 20
 	panelUpdateMaxBinarySize = 96 << 20
+	panelUpdateAutoInterval  = 15 * time.Minute
+	mitaUpdateAutoInterval   = 15 * time.Minute
 )
 
 var panelTagRE = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
@@ -113,6 +163,19 @@ type panelRelease struct {
 
 func normalizePanelVersion(v string) string {
 	return strings.TrimPrefix(strings.TrimSpace(v), "v")
+}
+
+func shortPanelVersion(v string) string {
+	v = normalizePanelVersion(strings.TrimSpace(v))
+	for _, suffix := range []string{"-beta.", "-dev."} {
+		if i := strings.Index(v, suffix); i >= 0 {
+			return v[:i] + strings.TrimSuffix(suffix, ".")
+		}
+	}
+	if i := strings.Index(v, "+"); i > 0 {
+		return v[:i]
+	}
+	return v
 }
 
 func (s *Server) panelChannel() string {
@@ -219,7 +282,7 @@ func (s *Server) checkPanelUpdates(ctx context.Context, force bool) error {
 	}
 	if !force {
 		if last, ok, _ := s.st.GetSetting("panel_update_checked_at"); ok && last != "" {
-			if t, err := time.Parse(time.RFC3339, last); err == nil && time.Since(t) < 6*time.Hour {
+			if t, err := time.Parse(time.RFC3339, last); err == nil && time.Since(t) < panelUpdateAutoInterval {
 				return nil
 			}
 		}
@@ -242,6 +305,76 @@ func (s *Server) checkPanelUpdates(ctx context.Context, force bool) error {
 func (s *Server) panelUpdateInfo() (latest string, available bool, checked string) {
 	latest, available, checked, _, _, _ = s.panelUpdateDetails()
 	return
+}
+
+func (s *Server) updateStatusPath() string {
+	return update.FilePath(s.cfg.DataDir)
+}
+
+func (s *Server) readPanelUpdateStatus() update.Status {
+	st, err := update.Read(s.updateStatusPath())
+	if err != nil {
+		return update.Status{}
+	}
+	return st
+}
+
+func (s *Server) beginPanelUpdate() (string, error) {
+	runID := update.NewRunID()
+	err := update.Write(s.updateStatusPath(), update.Status{
+		RunID:     runID,
+		State:     update.StatePending,
+		StartedAt: time.Now().Unix(),
+	})
+	return runID, err
+}
+
+func (s *Server) finishPanelUpdate(runID, state, message string) {
+	st := s.readPanelUpdateStatus()
+	if runID != "" && st.RunID != "" && st.RunID != runID {
+		return
+	}
+	if st.RunID == "" {
+		st.RunID = runID
+	}
+	st.State = state
+	st.Message = message
+	st.FinishedAt = time.Now().Unix()
+	_ = update.Write(s.updateStatusPath(), st)
+}
+
+func wantsJSON(r *http.Request) bool {
+	return strings.Contains(strings.ToLower(r.Header.Get("Accept")), "application/json") ||
+		strings.EqualFold(r.Header.Get("X-Requested-With"), "XMLHttpRequest")
+}
+
+func (s *Server) handlePanelUpdateStatus(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.readPanelUpdateStatus())
+}
+
+func (s *Server) panelUpdateError(w http.ResponseWriter, r *http.Request, message string) {
+	if wantsJSON(r) {
+		writeJSON(w, http.StatusConflict, map[string]any{"ok": false, "error": message})
+		return
+	}
+	_ = message
+	http.Redirect(w, r, "/?e=panel.update_failed", http.StatusSeeOther)
+}
+
+func (s *Server) panelUpdateSuccess(w http.ResponseWriter, r *http.Request, runID, version string, warning bool) {
+	if wantsJSON(r) {
+		resp := map[string]any{"ok": true, "runId": runID, "version": version}
+		if warning {
+			resp["warning"] = T(s.lang(r), "backup.preupdate_warning")
+		}
+		writeJSON(w, http.StatusOK, resp)
+		return
+	}
+	target := "/?m=panel.update_started"
+	if warning {
+		target += "&w=backup.preupdate_warning"
+	}
+	http.Redirect(w, r, target, http.StatusSeeOther)
 }
 
 func (s *Server) panelUpdateDetails() (latest string, available bool, checked, channel, body, name string) {
@@ -466,7 +599,7 @@ func (s *Server) panelHealthURL() string {
 	return scheme + "://" + net.JoinHostPort(host, port) + "/healthz"
 }
 
-func scheduleRollbackCheck(exe, backup, health string) error {
+func scheduleRollbackCheck(exe, backup, health, statusFile, runID string) error {
 	if runtime.GOOS != "linux" {
 		return fmt.Errorf("automatic rollback is supported on Linux only")
 	}
@@ -475,15 +608,22 @@ func scheduleRollbackCheck(exe, backup, health string) error {
 		return fmt.Errorf("systemd-run not found")
 	}
 	unit := fmt.Sprintf("noctra-ui-rollback-%d", time.Now().UnixNano())
-	out, err := exec.Command(systemdRun, "--quiet", "--collect", "--unit", unit, "--on-active=25s",
-		exe, "rollback-check", "--binary", exe, "--backup", backup, "--health", health).CombinedOutput()
+	args := []string{"--quiet", "--collect", "--unit", unit, "--on-active=25s",
+		exe, "rollback-check", "--binary", exe, "--backup", backup, "--health", health}
+	if statusFile != "" {
+		args = append(args, "--status-file", statusFile)
+	}
+	if runID != "" {
+		args = append(args, "--run-id", runID)
+	}
+	out, err := exec.Command(systemdRun, args...).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("systemd-run rollback: %s: %w", strings.TrimSpace(string(out)), err)
 	}
 	return nil
 }
 
-func (s *Server) installPanelUpdate(ctx context.Context, release *panelRelease) (string, error) {
+func (s *Server) installPanelUpdate(ctx context.Context, release *panelRelease, runID string) (string, error) {
 	channel := s.panelChannel()
 	version := normalizePanelVersion(release.TagName)
 	if channel == "beta" {
@@ -535,7 +675,7 @@ func (s *Server) installPanelUpdate(ctx context.Context, release *panelRelease) 
 	if err := copyPanelFile(exe, backup); err != nil {
 		return "", fmt.Errorf("backup current binary: %w", err)
 	}
-	if err := scheduleRollbackCheck(exe, backup, s.panelHealthURL()); err != nil {
+	if err := scheduleRollbackCheck(exe, backup, s.panelHealthURL(), s.updateStatusPath(), runID); err != nil {
 		return "", fmt.Errorf("schedule health rollback: %w", err)
 	}
 	if err := os.Rename(temp, exe); err != nil {
@@ -550,21 +690,90 @@ func (s *Server) installPanelUpdate(ctx context.Context, release *panelRelease) 
 	return version, nil
 }
 
-func (s *Server) checkMitaUpdates(ctx context.Context) {
+func (s *Server) checkMitaUpdates(ctx context.Context, force bool) error {
 	if s.cfg.Demo || !s.mita.Available() {
-		return
+		return nil
 	}
-	if last, ok, _ := s.st.GetSetting("mita_update_checked_at"); ok && last != "" {
-		if t, err := time.Parse(time.RFC3339, last); err == nil && time.Since(t) < 7*24*time.Hour {
-			return
+	if !force {
+		if last, ok, _ := s.st.GetSetting("mita_update_checked_at"); ok && last != "" {
+			if t, err := time.Parse(time.RFC3339, last); err == nil && time.Since(t) < mitaUpdateAutoInterval {
+				if versions, versionsOK, _ := s.st.GetSetting("mita_versions"); versionsOK && strings.TrimSpace(versions) != "" {
+					return nil
+				}
+			}
 		}
 	}
-	latest, err := s.fetchLatestMitaVersion(ctx)
-	if err != nil {
-		return
+	var latest string
+	releases, err := s.fetchMitaReleases(ctx)
+	if err == nil && len(releases) > 0 {
+		versions := make([]string, 0, len(releases))
+		for _, release := range releases {
+			versions = append(versions, strings.TrimPrefix(release.TagName, "v"))
+		}
+		latest = versions[0]
+		if encoded, marshalErr := json.Marshal(versions); marshalErr == nil {
+			_ = s.st.SetSetting("mita_versions", string(encoded))
+		}
+	} else {
+		latest, err = s.fetchLatestMitaVersion(ctx)
+		if err != nil {
+			return err
+		}
 	}
 	_ = s.st.SetSetting("mita_latest_version", latest)
 	_ = s.st.SetSetting("mita_update_checked_at", time.Now().UTC().Format(time.RFC3339))
+	return nil
+}
+
+func (s *Server) mitaUpdateAvailable(installed string) bool {
+	latest, _, _ := s.st.GetSetting("mita_latest_version")
+	return latest != "" && installed != "" && versionNewer(latest, installed)
+}
+
+func (s *Server) checkAllUpdates(ctx context.Context, force bool) {
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		_ = s.checkPanelUpdates(ctx, force)
+	}()
+	go func() {
+		defer wg.Done()
+		_ = s.checkMitaUpdates(ctx, force)
+	}()
+	wg.Wait()
+}
+
+func (s *Server) handleMitaCheck(w http.ResponseWriter, r *http.Request) {
+	admin := adminFrom(r)
+	actor := ""
+	if admin != nil {
+		actor = admin.Username
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	if err := s.checkMitaUpdates(ctx, true); err != nil {
+		_ = s.st.Audit(actor, "mita_check_update", err.Error(), s.clientIP(r))
+		if wantsJSON(r) {
+			writeJSON(w, http.StatusBadGateway, map[string]any{"ok": false, "error": T(s.lang(r), "panel.check_failed")})
+			return
+		}
+		http.Redirect(w, r, "/updates?e=panel.check_failed", http.StatusSeeOther)
+		return
+	}
+	_ = s.st.Audit(actor, "mita_check_update", "", s.clientIP(r))
+	installed, _ := s.mita.Version(ctx)
+	latest, _, _ := s.st.GetSetting("mita_latest_version")
+	if wantsJSON(r) {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":        true,
+			"installed": installed,
+			"latest":    latest,
+			"available": s.mitaUpdateAvailable(installed),
+		})
+		return
+	}
+	http.Redirect(w, r, "/updates?m=panel.check_done", http.StatusSeeOther)
 }
 
 func (s *Server) handlePanelCheck(w http.ResponseWriter, r *http.Request) {
@@ -577,10 +786,29 @@ func (s *Server) handlePanelCheck(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	if err := s.checkPanelUpdates(ctx, true); err != nil {
 		_ = s.st.Audit(actor, "panel_check_update", err.Error(), s.clientIP(r))
+		if wantsJSON(r) {
+			writeJSON(w, http.StatusBadGateway, map[string]any{"ok": false, "error": T(s.lang(r), "panel.check_failed")})
+			return
+		}
 		http.Redirect(w, r, "/?e=panel.check_failed", http.StatusSeeOther)
 		return
 	}
 	_ = s.st.Audit(actor, "panel_check_update", "", s.clientIP(r))
+	if wantsJSON(r) {
+		latest, available, checked, channel, body, name := s.panelUpdateDetails()
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":        true,
+			"current":   normalizePanelVersion(s.cfg.Version),
+			"latest":    latest,
+			"available": available,
+			"checked":   checked,
+			"channel":   channel,
+			"commit":    panelReleaseCommit(&panelRelease{Body: body}),
+			"name":      name,
+			"hasNotes":  strings.TrimSpace(body) != "",
+		})
+		return
+	}
 	http.Redirect(w, r, "/?m=panel.check_done", http.StatusSeeOther)
 }
 
@@ -591,13 +819,13 @@ func (s *Server) handlePanelInstall(w http.ResponseWriter, r *http.Request) {
 		actor = admin.Username
 	}
 	if !s.panelUpdateSupported() {
-		http.Redirect(w, r, "/?e=panel.update_unavailable", http.StatusSeeOther)
+		s.panelUpdateError(w, r, T(s.lang(r), "panel.update_unavailable"))
 		return
 	}
 	s.updateMu.Lock()
 	if s.updating {
 		s.updateMu.Unlock()
-		http.Redirect(w, r, "/?e=panel.update_in_progress", http.StatusSeeOther)
+		s.panelUpdateError(w, r, T(s.lang(r), "panel.update_in_progress"))
 		return
 	}
 	s.updating = true
@@ -613,11 +841,17 @@ func (s *Server) handlePanelInstall(w http.ResponseWriter, r *http.Request) {
 	release, err := s.fetchLatestPanelRelease(ctx)
 	if err != nil {
 		_ = s.st.Audit(actor, "panel_update", err.Error(), s.clientIP(r))
-		http.Redirect(w, r, "/?e=panel.update_failed", http.StatusSeeOther)
+		s.panelUpdateError(w, r, T(s.lang(r), "panel.update_failed"))
 		return
 	}
 	if _, available, _, _, _, _ := s.panelUpdateDetails(); !available {
-		http.Redirect(w, r, "/?m=panel.update_done", http.StatusSeeOther)
+		s.panelUpdateError(w, r, T(s.lang(r), "panel.update_none"))
+		return
+	}
+	runID, err := s.beginPanelUpdate()
+	if err != nil {
+		_ = s.st.Audit(actor, "panel_update", "status file: "+err.Error(), s.clientIP(r))
+		s.panelUpdateError(w, r, T(s.lang(r), "panel.update_failed"))
 		return
 	}
 	backupWarning := false
@@ -631,18 +865,15 @@ func (s *Server) handlePanelInstall(w http.ResponseWriter, r *http.Request) {
 			_ = s.st.SetSetting("backup_last_status", "ok: "+file.Name)
 		}
 	}
-	version, err := s.installPanelUpdate(ctx, release)
+	version, err := s.installPanelUpdate(ctx, release, runID)
 	if err != nil {
+		s.finishPanelUpdate(runID, update.StateFailed, err.Error())
 		_ = s.st.Audit(actor, "panel_update", err.Error(), s.clientIP(r))
-		http.Redirect(w, r, "/?e=panel.update_failed", http.StatusSeeOther)
+		s.panelUpdateError(w, r, T(s.lang(r), "panel.update_failed"))
 		return
 	}
 	_ = s.st.Audit(actor, "panel_update", "v"+version, s.clientIP(r))
-	target := "/?m=panel.update_started"
-	if backupWarning {
-		target += "&w=backup.preupdate_warning"
-	}
-	http.Redirect(w, r, target, http.StatusSeeOther)
+	s.panelUpdateSuccess(w, r, runID, version, backupWarning)
 }
 
 func (s *Server) handleWhatsNew(w http.ResponseWriter, r *http.Request) {
@@ -685,19 +916,4 @@ func whatsNewTitle(name, version, channel string) string {
 		return name
 	}
 	return name + " " + label
-}
-
-func (s *Server) mitaUpdateInfo() (latest string, available bool, checked string) {
-	latest, _, _ = s.st.GetSetting("mita_latest_version")
-	checked, _, _ = s.st.GetSetting("mita_update_checked_at")
-	if latest == "" {
-		return "", false, checked
-	}
-	installed := ""
-	if s.mita.Available() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		installed, _ = s.mita.Version(ctx)
-		cancel()
-	}
-	return latest, installed != "" && versionNewer(latest, installed), checked
 }

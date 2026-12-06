@@ -1,4 +1,4 @@
-# Noctra UI documentation
+# Noctra UI 0.5.0 documentation
 
 [Русский](../ru/index.md) · **English**
 
@@ -84,7 +84,7 @@ go test ./...
 | [Subscriptions](subscriptions.md) | endpoints, formats, headers, tokens, expiry |
 | [Operations and security](operations.md) | systemd, logs, diagnostics, network checks, terminal, PWA, hardening |
 | [Backups](backups.md) | manual and scheduled copies, password, restore, moving to a new server |
-| [Updates](updates.md) | stable/beta, release notes, auto-update and rollback |
+| [Updates](updates.md) | panel and mieru update center, stable versions, release notes, auto-update and rollback |
 | [Architecture](architecture.md) | components, config sync, database schema, HTTP routes |
 | [Russia: blocking reality](russia.md) | TCP freezing, IP blocks, practical recommendations |
 | [Troubleshooting and FAQ](troubleshooting.md) | symptoms, commands, checks, frequently asked questions |

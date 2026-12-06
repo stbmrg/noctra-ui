@@ -87,7 +87,11 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		}()
 	}
 	_ = s.st.Audit(actorName(adminFrom(r)), "update_settings", channel+"/"+autoPanel+"/"+autoMita+"/"+autoTime, s.clientIP(r))
-	http.Redirect(w, r, "/settings?m=settings.saved", http.StatusSeeOther)
+	target := "/settings"
+	if strings.TrimSpace(r.FormValue("next")) == "/updates" {
+		target = "/updates"
+	}
+	http.Redirect(w, r, target+"?m=settings.saved", http.StatusSeeOther)
 }
 func bbrAvailable() bool {
 	out, err := exec.Command("sysctl", "-n", "net.ipv4.tcp_available_congestion_control").Output()

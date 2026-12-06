@@ -9,6 +9,7 @@ import (
 
 type pageData struct {
 	Title      string
+	Subtitle   string
 	PanelTitle string
 	Active     string
 	Path       string

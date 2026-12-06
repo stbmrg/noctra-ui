@@ -66,10 +66,12 @@ the problem.
 | POST | `/server/history/{id}/rollback` | admin |
 | GET/POST | `/outbounds` | admin |
 | GET | `/terminal`, `/terminal/ws` | admin + Origin/WebSocket |
-| GET/POST | `/diagnostics`, `/diagnostics/action`, `/diagnostics/install` | admin |
+| GET/POST | `/diagnostics`, `/diagnostics/action` | admin |
+| GET | `/updates` | admin |
+| POST | `/updates/check`, `/updates/check/mieru`, `/updates/install`, `/updates/mieru` | admin |
+| GET | `/updates/status`, `/updates/whats-new` | admin |
 | GET/POST | `/settings`, `/settings/password` | admin |
 | POST | `/settings/monitoring`, `/settings/monitoring/token`, `/settings/updates` | admin |
-| GET | `/updates/whats-new` | admin |
 | GET | `/metrics`, `/api/monitoring` | monitoring token |
 | GET/POST | `/backups`, `/backups/create`, `/backups/delete`, `/backups/settings`, `/backups/password`, `/backups/restore` | admin |
 | GET | `/backups/download/{kind}/{name}` | admin |
@@ -106,6 +108,10 @@ Every 5 minutes the panel:
   a separate copy is made before a panel update;
 - applies the mita configuration after a backup restore;
 - skips mita calls when the binary is absent.
+
+Separately, opening the dashboard and the **Updates** section checks for panel and mieru releases
+(15-minute cache). The version cards use these results; installation is started only from the
+corresponding dialog in the Updates section.
 
 ## Security model
 
