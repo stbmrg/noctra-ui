@@ -53,6 +53,9 @@ func TestHandleMitaCheckReturnsJSON(t *testing.T) {
 		t.Fatalf("open store: %v", err)
 	}
 	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		t.Fatalf("migrate store: %v", err)
+	}
 	s := New(&config.Config{Demo: true, Version: "0.4.2"}, st, mita.NewMock(), make([]byte, 32))
 	req := httptest.NewRequest(http.MethodPost, "/updates/check/mieru", strings.NewReader(""))
 	req.Header.Set("Accept", "application/json")
@@ -74,6 +77,35 @@ func TestHandleMitaCheckReturnsJSON(t *testing.T) {
 	}
 	if body.Available {
 		t.Fatal("demo check must not report an update")
+	}
+}
+
+func TestMitaVersionOptions(t *testing.T) {
+	st, err := store.Open(t.TempDir() + "/state.db")
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		t.Fatalf("migrate store: %v", err)
+	}
+	if err := st.SetSetting("mita_versions", `["3.41.0","3.40.0","3.39.0"]`); err != nil {
+		t.Fatalf("set versions: %v", err)
+	}
+	s := New(&config.Config{Demo: true, Version: "0.4.2"}, st, mita.NewMock(), make([]byte, 32))
+	options := s.mitaVersionOptions("ru", "3.40.0", "3.41.0", true)
+	if len(options) != 3 {
+		t.Fatalf("options = %d, want 3 (latest + two older releases)", len(options))
+	}
+	if options[0].Value != "latest" || !options[0].Selected {
+		t.Fatal("latest option must be selected when an update is available")
+	}
+	if options[1].Value != "3.40.0" || options[1].Selected {
+		t.Fatal("installed version must be listed but not selected when updating")
+	}
+	options = s.mitaVersionOptions("ru", "3.40.0", "3.40.0", false)
+	if options[0].Value != "latest" || !options[0].Selected {
+		t.Fatal("current latest option must be selected when no update is available")
 	}
 }
 

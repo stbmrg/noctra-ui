@@ -1173,6 +1173,28 @@
     }
   }
 
+  // mieru install controls: only enable installation for a real version change
+  const mitaUpdateForm = $("[data-mita-update-form]");
+  let syncMitaUpdate = () => {};
+  if (mitaUpdateForm) {
+    const mitaVersion = $("[data-mita-version]", mitaUpdateForm);
+    const mitaUpdateButton = $("[data-mita-update-start]", mitaUpdateForm);
+    syncMitaUpdate = () => {
+      const installed = mitaUpdateForm.dataset.installed || "";
+      const latest = mitaUpdateForm.dataset.latest || "";
+      const selected = mitaVersion ? mitaVersion.value : "latest";
+      const target = selected === "latest" ? latest : selected;
+      const canInstall = Boolean(target) && target !== installed;
+      if (!mitaUpdateButton) return;
+      mitaUpdateButton.disabled = !canInstall;
+      mitaUpdateButton.textContent = canInstall
+        ? (selected === "latest" ? mitaUpdateButton.dataset.labelUpdate || "" : mitaUpdateButton.dataset.labelInstall || "")
+        : mitaUpdateButton.dataset.labelUpdate || "";
+    };
+    if (mitaVersion) mitaVersion.addEventListener("change", syncMitaUpdate);
+    syncMitaUpdate();
+  }
+
   // mieru update check without a page navigation
   const mitaCheck = $("[data-mita-check]");
   if (mitaCheck) {
@@ -1215,6 +1237,20 @@
           badge.textContent = data.available
             ? mitaCheck.dataset.labelAvailable || ""
             : mitaCheck.dataset.labelActual || "";
+        }
+        if (mitaUpdateForm) {
+          if (data.latest) {
+            mitaUpdateForm.dataset.latest = data.latest;
+            const latestOption = $('option[value="latest"]', mitaUpdateForm);
+            if (latestOption) {
+              latestOption.textContent = (mitaUpdateForm.dataset.labelLatest || "") + " · " + data.latest;
+            }
+          }
+          if (data.available) {
+            const versionSelect = $("[data-mita-version]", mitaUpdateForm);
+            if (versionSelect) versionSelect.value = "latest";
+          }
+          syncMitaUpdate();
         }
         if (mitaCheck.dataset.labelDone) toast(mitaCheck.dataset.labelDone);
       } catch (err) {

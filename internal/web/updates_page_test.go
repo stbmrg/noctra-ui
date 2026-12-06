@@ -42,7 +42,7 @@ func TestUpdatesPageUsesDistinctLabels(t *testing.T) {
 		"Автообновление",
 		"По времени сервера",
 		"Версия для установки",
-		"Оставьте пустым, чтобы установить последнюю версию.",
+		"Выберите версию для обновления или отката.",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("updates page is missing %q", want)
@@ -117,6 +117,9 @@ func TestUpdatesPageShowsNoneInsteadOfAvailableVersions(t *testing.T) {
 	if strings.Contains(got, "<span>Доступная версия</span><b>9.99.9</b>") {
 		t.Fatal("mieru card must not show an available version when no update is available")
 	}
+	if !strings.Contains(got, "data-mita-update-start disabled") {
+		t.Fatal("mieru install button must be disabled when no update is selected")
+	}
 }
 
 func TestUpdatesPageRendersPanelAndMita(t *testing.T) {
@@ -133,12 +136,21 @@ func TestUpdatesPageRendersPanelAndMita(t *testing.T) {
 		MitaInstalled:        "3.40.0",
 		MitaLatest:           "3.41.0",
 		MitaUpdateAvailable:  true,
+		MitaCanInstall:       true,
+		MitaVersions: []mitaVersionOption{
+			{Value: "latest", Label: "Последняя версия · 3.41.0", Selected: true},
+			{Value: "3.40.0", Label: "3.40.0 (установлена)"},
+			{Value: "3.39.0", Label: "3.39.0"},
+		},
 	})
 	for _, want := range []string{
 		"Панель Noctra UI",
 		"mieru",
 		"data-check-form",
 		"data-mita-check",
+		"data-mita-update-form",
+		"data-mita-version",
+		`option value="3.39.0"`,
 		">Обновить</button>",
 		"data-update-form",
 		`action="/updates/mieru"`,

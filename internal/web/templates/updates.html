@@ -43,13 +43,18 @@
           data-label-failed="{{.T "panel.check_failed"}}"
           data-label-done="{{.T "panel.check_done"}}">{{.T "updates.check_now"}}</button>
       </div>
-      <form method="post" action="/updates/mieru" class="stack">
+      <form method="post" action="/updates/mieru" class="stack" data-mita-update-form
+        data-installed="{{.Data.MitaInstalled}}" data-latest="{{.Data.MitaLatest}}"
+        data-label-update="{{.T "updates.mita_update"}}" data-label-install="{{.T "updates.mita_install"}}"
+        data-label-latest="{{.T "updates.latest_version"}}">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         <label class="field"><span>{{.T "updates.target_version"}}</span>
-          <input class="input mono" name="version" placeholder="latest">
+          <select class="select" name="version" data-mita-version>
+            {{range .Data.MitaVersions}}<option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>{{end}}
+          </select>
           <small class="hint">{{.T "updates.target_version_help"}}</small>
         </label>
-        <div class="update-actions"><button class="btn btn-primary" type="submit">{{.T "updates.mita_update"}}</button></div>
+        <div class="update-actions"><button class="btn btn-primary" type="submit" data-mita-update-start {{if not .Data.MitaCanInstall}}disabled{{end}}>{{.T "updates.mita_update"}}</button></div>
       </form>
       {{else}}
       <div class="banner banner-warn">{{template "i-alert"}} {{.T "diag.install_missing"}}</div>

@@ -39,7 +39,7 @@ Settings and schedules are available in the **Updates** section.
 Open **Updates** from the dashboard or the sidebar:
 
 1. **Check** — refresh the panel and mieru release information.
-2. **Update** — open the panel update dialog or update mieru from its card. It shows the current version, the available version (for beta, also the build commit), the channel and a link to **What's new**.
+2. **Update** — open the panel update dialog or update mieru from its card. It shows the current version, the available version (for beta, also the build commit), the channel and a link to **What's new**. The mieru card offers a list of stable releases; the install button is enabled only when the selected version differs from the installed one, so you can both update and roll back.
 3. Confirm the update: the panel downloads the archive, verifies SHA256, installs it and shows live progress while the service restarts.
 4. After `/healthz` passes, the dialog reports success and reloads the page. A failure or timeout is shown without hiding the panel.
 

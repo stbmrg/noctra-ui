@@ -2,10 +2,17 @@ package web
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"time"
 )
+
+type mitaVersionOption struct {
+	Value    string
+	Label    string
+	Selected bool
+}
 
 type updatesPageData struct {
 	Overview             *overviewData
@@ -21,12 +28,60 @@ type updatesPageData struct {
 	MitaLatest           string
 	MitaUpdateAvailable  bool
 	MitaUpdateChecked    string
+	MitaVersions         []mitaVersionOption
+	MitaCanInstall       bool
 	AutoPanel            string
 	AutoMita             string
 	AutoTime             string
 	AutoLastPanel        string
 	AutoLastMita         string
 	JobID                string
+}
+
+func (s *Server) mitaVersionOptions(lang, installed, latest string, updateAvailable bool) []mitaVersionOption {
+	installed = strings.TrimPrefix(strings.TrimSpace(installed), "v")
+	latest = strings.TrimPrefix(strings.TrimSpace(latest), "v")
+	var listed []string
+	if raw, ok, _ := s.st.GetSetting("mita_versions"); ok && strings.TrimSpace(raw) != "" {
+		_ = json.Unmarshal([]byte(raw), &listed)
+	}
+	selected := "latest"
+	if !updateAvailable && installed != "" {
+		selected = installed
+		if installed == latest {
+			selected = "latest"
+		}
+	}
+	latestLabel := T(lang, "updates.latest_version")
+	if latest != "" {
+		latestLabel += " · " + latest
+	}
+	if installed != "" && installed == latest {
+		latestLabel += " " + T(lang, "updates.installed_marker")
+	}
+	options := []mitaVersionOption{{Value: "latest", Label: latestLabel, Selected: selected == "latest"}}
+	seen := map[string]bool{"latest": true}
+	if latest != "" {
+		seen[latest] = true
+	}
+	for _, raw := range listed {
+		version := strings.TrimPrefix(strings.TrimSpace(raw), "v")
+		if version == "" || seen[version] {
+			continue
+		}
+		seen[version] = true
+		label := version
+		if version == installed {
+			label += " " + T(lang, "updates.installed_marker")
+		}
+		options = append(options, mitaVersionOption{Value: version, Label: label, Selected: selected == version})
+	}
+	if installed != "" && !seen[installed] {
+		options = append(options, mitaVersionOption{
+			Value: installed, Label: installed + " " + T(lang, "updates.installed_marker"), Selected: selected == installed,
+		})
+	}
+	return options
 }
 
 func (s *Server) handleUpdatesPage(w http.ResponseWriter, r *http.Request) {
@@ -42,6 +97,7 @@ func (s *Server) handleUpdatesPage(w http.ResponseWriter, r *http.Request) {
 	latestCommit := panelReleaseCommit(&panelRelease{Body: panelBody})
 	mitaLatest, _, _ := s.st.GetSetting("mita_latest_version")
 	mitaChecked, _, _ := s.st.GetSetting("mita_update_checked_at")
+	mitaUpdate := s.mitaUpdateAvailable(overview.Version)
 	s.render(w, r, "updates", pageData{
 		Title: T(lang, "updates.title"), Subtitle: T(lang, "updates.subtitle"), Active: "updates",
 		Data: &updatesPageData{
@@ -56,8 +112,10 @@ func (s *Server) handleUpdatesPage(w http.ResponseWriter, r *http.Request) {
 			PanelHasNotes:        strings.TrimSpace(panelBody) != "",
 			MitaInstalled:        overview.Version,
 			MitaLatest:           mitaLatest,
-			MitaUpdateAvailable:  s.mitaUpdateAvailable(overview.Version),
+			MitaUpdateAvailable:  mitaUpdate,
 			MitaUpdateChecked:    mitaChecked,
+			MitaVersions:         s.mitaVersionOptions(lang, overview.Version, mitaLatest, mitaUpdate),
+			MitaCanInstall:       mitaUpdate,
 			AutoPanel:            s.setting("auto_panel_update", "off"),
 			AutoMita:             s.setting("auto_mita_update", "off"),
 			AutoTime:             s.setting("auto_update_time", "04:00"),

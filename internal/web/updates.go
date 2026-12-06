@@ -29,10 +29,17 @@ import (
 	"github.com/stbmrg/noctra-ui/internal/update"
 )
 
-const mitaLatestReleaseURL = "https://api.github.com/repos/enfein/mieru/releases/latest"
+const (
+	mitaLatestReleaseURL = "https://api.github.com/repos/enfein/mieru/releases/latest"
+	mitaReleasesURL      = "https://api.github.com/repos/enfein/mieru/releases?per_page=50"
+)
+
+var mitaTagRE = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 
 type mitaRelease struct {
-	TagName string `json:"tag_name"`
+	TagName    string `json:"tag_name"`
+	Prerelease bool   `json:"prerelease"`
+	Draft      bool   `json:"draft"`
 }
 
 func versionParts(v string) []int {
@@ -61,6 +68,44 @@ func versionNewer(latest, installed string) bool {
 		}
 	}
 	return false
+}
+
+func (s *Server) fetchMitaVersions(ctx context.Context) ([]string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, mitaReleasesURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "noctra-ui-update-check")
+	resp, err := (&http.Client{Timeout: 12 * time.Second}).Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("GitHub API returned %s", resp.Status)
+	}
+	var releases []mitaRelease
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&releases); err != nil {
+		return nil, err
+	}
+	seen := make(map[string]bool)
+	versions := make([]string, 0, len(releases))
+	for _, release := range releases {
+		if release.Draft || release.Prerelease {
+			continue
+		}
+		version := strings.TrimPrefix(strings.TrimSpace(release.TagName), "v")
+		if !mitaTagRE.MatchString(version) || seen[version] {
+			continue
+		}
+		seen[version] = true
+		versions = append(versions, version)
+	}
+	if len(versions) == 0 {
+		return nil, fmt.Errorf("no stable mieru releases found")
+	}
+	return versions, nil
 }
 
 func (s *Server) fetchLatestMitaVersion(ctx context.Context) (string, error) {
@@ -651,13 +696,24 @@ func (s *Server) checkMitaUpdates(ctx context.Context, force bool) error {
 	if !force {
 		if last, ok, _ := s.st.GetSetting("mita_update_checked_at"); ok && last != "" {
 			if t, err := time.Parse(time.RFC3339, last); err == nil && time.Since(t) < mitaUpdateAutoInterval {
-				return nil
+				if versions, versionsOK, _ := s.st.GetSetting("mita_versions"); versionsOK && strings.TrimSpace(versions) != "" {
+					return nil
+				}
 			}
 		}
 	}
-	latest, err := s.fetchLatestMitaVersion(ctx)
-	if err != nil {
-		return err
+	var latest string
+	versions, err := s.fetchMitaVersions(ctx)
+	if err == nil && len(versions) > 0 {
+		latest = versions[0]
+		if encoded, marshalErr := json.Marshal(versions); marshalErr == nil {
+			_ = s.st.SetSetting("mita_versions", string(encoded))
+		}
+	} else {
+		latest, err = s.fetchLatestMitaVersion(ctx)
+		if err != nil {
+			return err
+		}
 	}
 	_ = s.st.SetSetting("mita_latest_version", latest)
 	_ = s.st.SetSetting("mita_update_checked_at", time.Now().UTC().Format(time.RFC3339))
