@@ -100,7 +100,7 @@
       <div class="update-version-grid">
         <div><span>{{.T "updates.installed_version"}}</span><b class="mono">v{{shortVersion .Data.PanelVersion}}</b></div>
         <div><span>{{.T "updates.available_version"}}</span><b data-update-available-version>
-          {{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta_build"}}{{if .Data.PanelLatestCommit}} <span class="mono">· {{.Data.PanelLatestCommit}}</span>{{end}}{{else}}v{{.Data.PanelLatest}}{{end}}
+          {{if .Data.PanelUpdateAvailable}}{{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta_build"}}{{if .Data.PanelLatestCommit}} <span class="mono">· {{.Data.PanelLatestCommit}}</span>{{end}}{{else}}v{{.Data.PanelLatest}}{{end}}{{else}}{{.T "updates.none"}}{{end}}
         </b></div>
         <div><span>{{.T "updates.channel"}}</span><b>{{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta"}}{{else}}{{.T "updates.stable"}}{{end}}</b></div>
       </div>

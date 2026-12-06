@@ -63,6 +63,8 @@ func TestNewUII18nKeysExist(t *testing.T) {
 		"diag.cert_title",
 		"diag.cert_browser_hint",
 		"diag.checks",
+		"panel.check_rate_limited",
+		"panel.check_rate_limited_soon",
 		"diag.check_ping_desc",
 		"diag.check_tcp_desc",
 		"diag.check_trace_desc",

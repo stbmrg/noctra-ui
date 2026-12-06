@@ -10,6 +10,7 @@ import (
 	"debug/elf"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -35,6 +36,55 @@ const (
 )
 
 var mitaTagRE = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
+
+// githubToken is optional. GitHub allows only 60 unauthenticated API requests
+// per hour per IP; a token raises the limit and makes checks reliable behind
+// shared/NAT addresses.
+func githubToken() string {
+	return strings.TrimSpace(os.Getenv("NOCTRA_GITHUB_TOKEN"))
+}
+
+func setGitHubHeaders(req *http.Request, userAgent string) {
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", userAgent)
+	if token := githubToken(); token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+}
+
+type githubRateLimitError struct {
+	Reset time.Time
+}
+
+func (e *githubRateLimitError) Error() string {
+	if e == nil || e.Reset.IsZero() {
+		return "GitHub API rate limit exceeded"
+	}
+	return "GitHub API rate limit exceeded until " + e.Reset.UTC().Format(time.RFC3339)
+}
+
+func githubRateLimitErrorFromResponse(resp *http.Response) error {
+	if resp == nil || (resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusTooManyRequests) {
+		return nil
+	}
+	if resp.Header.Get("X-RateLimit-Remaining") != "0" && resp.Header.Get("Retry-After") == "" {
+		return nil
+	}
+	var reset time.Time
+	if raw := resp.Header.Get("X-RateLimit-Reset"); raw != "" {
+		if unix, err := strconv.ParseInt(raw, 10, 64); err == nil {
+			reset = time.Unix(unix, 0)
+		}
+	}
+	if reset.IsZero() {
+		if raw := resp.Header.Get("Retry-After"); raw != "" {
+			if seconds, err := strconv.Atoi(raw); err == nil && seconds > 0 {
+				reset = time.Now().Add(time.Duration(seconds) * time.Second)
+			}
+		}
+	}
+	return &githubRateLimitError{Reset: reset}
+}
 
 type mitaRelease struct {
 	TagName    string `json:"tag_name"`
@@ -75,13 +125,15 @@ func (s *Server) fetchMitaReleases(ctx context.Context) ([]mitaRelease, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "noctra-ui-update-check")
+	setGitHubHeaders(req, "noctra-ui-update-check")
 	resp, err := (&http.Client{Timeout: 12 * time.Second}).Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if err := githubRateLimitErrorFromResponse(resp); err != nil {
+		return nil, err
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("GitHub API returned %s", resp.Status)
 	}
@@ -114,12 +166,15 @@ func (s *Server) fetchLatestMitaVersion(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("User-Agent", "noctra-ui-update-check")
+	setGitHubHeaders(req, "noctra-ui-update-check")
 	resp, err := (&http.Client{Timeout: 12 * time.Second}).Do(req)
 	if err != nil {
 		return "", err
 	}
 	defer resp.Body.Close()
+	if err := githubRateLimitErrorFromResponse(resp); err != nil {
+		return "", err
+	}
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("GitHub API returned %s", resp.Status)
 	}
@@ -198,13 +253,15 @@ func (s *Server) fetchLatestPanelRelease(ctx context.Context) (*panelRelease, er
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "noctra-ui/"+normalizePanelVersion(s.cfg.Version))
+	setGitHubHeaders(req, "noctra-ui/"+normalizePanelVersion(s.cfg.Version))
 	resp, err := (&http.Client{Timeout: 15 * time.Second}).Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if err := githubRateLimitErrorFromResponse(resp); err != nil {
+		return nil, err
+	}
 	if resp.StatusCode == http.StatusNotFound && channel == "beta" {
 		return nil, fmt.Errorf("beta release is not published yet")
 	}
@@ -264,6 +321,45 @@ func panelVersionHasCommit(version, commit string) bool {
 	return strings.Contains(strings.ToLower(version), commit)
 }
 
+var panelBuiltRE = regexp.MustCompile("(?im)^\\s*-\\s*Built:\\s*`?([0-9]{4}-[0-9]{2}-[0-9]{2}T[^`\\s]+)")
+
+// panelReleaseBuiltAt reads the build time that the beta workflow writes into
+// the rolling release body. It falls back to GitHub's release timestamps for
+// releases created before that field existed.
+func panelReleaseBuiltAt(r *panelRelease) time.Time {
+	if r == nil {
+		return time.Time{}
+	}
+	// UpdatedAt changes when the rolling beta release uploads new assets and is
+	// more reliable than the commit timestamp in the body.
+	for _, raw := range []string{r.UpdatedAt, r.PublishedAt} {
+		if t, err := time.Parse(time.RFC3339, strings.TrimSpace(raw)); err == nil {
+			return t
+		}
+	}
+	if m := panelBuiltRE.FindStringSubmatch(r.Body); len(m) == 2 {
+		if t, err := time.Parse(time.RFC3339, m[1]); err == nil {
+			return t
+		}
+	}
+	return time.Time{}
+}
+
+func (s *Server) panelBinaryModTime() time.Time {
+	exe, err := os.Executable()
+	if err != nil {
+		return time.Time{}
+	}
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+	info, err := os.Stat(exe)
+	if err != nil {
+		return time.Time{}
+	}
+	return info.ModTime()
+}
+
 func panelCommitURL(channel string, r *panelRelease) string {
 	commit := panelReleaseCommit(r)
 	if commit == "" {
@@ -297,6 +393,8 @@ func (s *Server) checkPanelUpdates(ctx context.Context, force bool) error {
 	_ = s.st.SetSetting("panel_latest_url", release.HTMLURL)
 	_ = s.st.SetSetting("panel_latest_commit_url", panelCommitURL(s.panelChannel(), release))
 	_ = s.st.SetSetting("panel_latest_channel", s.panelChannel())
+	_ = s.st.SetSetting("panel_latest_published_at", release.PublishedAt)
+	_ = s.st.SetSetting("panel_latest_updated_at", release.UpdatedAt)
 	_ = s.st.SetSetting("panel_latest_fingerprint", panelReleaseFingerprint(release))
 	_ = s.st.SetSetting("panel_update_checked_at", time.Now().UTC().Format(time.RFC3339))
 	return nil
@@ -348,6 +446,17 @@ func wantsJSON(r *http.Request) bool {
 		strings.EqualFold(r.Header.Get("X-Requested-With"), "XMLHttpRequest")
 }
 
+func panelCheckErrorMessage(lang string, err error) string {
+	var rate *githubRateLimitError
+	if errors.As(err, &rate) {
+		if rate != nil && !rate.Reset.IsZero() {
+			return fmt.Sprintf(T(lang, "panel.check_rate_limited"), rate.Reset.UTC().Format("15:04 UTC"))
+		}
+		return T(lang, "panel.check_rate_limited_soon")
+	}
+	return T(lang, "panel.check_failed")
+}
+
 func (s *Server) handlePanelUpdateStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, s.readPanelUpdateStatus())
 }
@@ -384,15 +493,24 @@ func (s *Server) panelUpdateDetails() (latest string, available bool, checked, c
 	body, _, _ = s.st.GetSetting("panel_latest_body")
 	name, _, _ = s.st.GetSetting("panel_latest_name")
 	latestChannel, _, _ := s.st.GetSetting("panel_latest_channel")
+	publishedAt, _, _ := s.st.GetSetting("panel_latest_published_at")
+	updatedAt, _, _ := s.st.GetSetting("panel_latest_updated_at")
 	latest = normalizePanelVersion(latest)
 	if latest == "" || latestChannel != channel {
 		return "", false, checked, channel, "", ""
 	}
 	if channel == "beta" {
+		release := &panelRelease{Body: body, PublishedAt: publishedAt, UpdatedAt: updatedAt}
 		// A beta release is a rolling tag. If the installed build already contains
 		// the same commit, do not keep advertising an update just because GitHub
 		// refreshed the release metadata/fingerprint.
-		if panelVersionHasCommit(s.cfg.Version, panelReleaseCommit(&panelRelease{Body: body})) {
+		if panelVersionHasCommit(s.cfg.Version, panelReleaseCommit(release)) {
+			return "beta", false, checked, channel, body, name
+		}
+		// A manually deployed dev build can be newer than the last published beta.
+		// Do not offer that older release as an update based only on a fingerprint.
+		builtAt := panelReleaseBuiltAt(release)
+		if installedAt := s.panelBinaryModTime(); !builtAt.IsZero() && !installedAt.IsZero() && !builtAt.After(installedAt.Add(2*time.Minute)) {
 			return "beta", false, checked, channel, body, name
 		}
 		fingerprint, _, _ := s.st.GetSetting("panel_latest_fingerprint")
@@ -783,7 +901,7 @@ func (s *Server) handleMitaCheck(w http.ResponseWriter, r *http.Request) {
 	if err := s.checkMitaUpdates(ctx, true); err != nil {
 		_ = s.st.Audit(actor, "mita_check_update", err.Error(), s.clientIP(r))
 		if wantsJSON(r) {
-			writeJSON(w, http.StatusBadGateway, map[string]any{"ok": false, "error": T(s.lang(r), "panel.check_failed")})
+			writeJSON(w, http.StatusBadGateway, map[string]any{"ok": false, "error": panelCheckErrorMessage(s.lang(r), err)})
 			return
 		}
 		http.Redirect(w, r, "/updates?e=panel.check_failed", http.StatusSeeOther)
@@ -815,7 +933,7 @@ func (s *Server) handlePanelCheck(w http.ResponseWriter, r *http.Request) {
 	if err := s.checkPanelUpdates(ctx, true); err != nil {
 		_ = s.st.Audit(actor, "panel_check_update", err.Error(), s.clientIP(r))
 		if wantsJSON(r) {
-			writeJSON(w, http.StatusBadGateway, map[string]any{"ok": false, "error": T(s.lang(r), "panel.check_failed")})
+			writeJSON(w, http.StatusBadGateway, map[string]any{"ok": false, "error": panelCheckErrorMessage(s.lang(r), err)})
 			return
 		}
 		http.Redirect(w, r, "/?e=panel.check_failed", http.StatusSeeOther)

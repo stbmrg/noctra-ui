@@ -100,6 +100,8 @@ In the channel menu **3) Back** returns to the update menu and **0) Exit** quits
 
 ## Limitations
 
-- GitHub API rate limits may temporarily prevent checks.
+- GitHub API rate limits (60 unauthenticated requests per hour per IP) may temporarily prevent checks.
+  Behind a shared NAT or after the limit is exhausted, set `NOCTRA_GITHUB_TOKEN` in the `noctra-ui`
+  service environment — a GitHub token with no scopes raises the limit and avoids false failures.
 - The beta channel depends on GitHub Actions in the dev repository.
 - The mieru version list is limited to the latest stable GitHub releases.

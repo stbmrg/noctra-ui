@@ -4,10 +4,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/config"
 	"github.com/stbmrg/noctra-ui/internal/mita"
@@ -29,6 +31,55 @@ func TestVersionNewer(t *testing.T) {
 		if got := versionNewer(tc.latest, tc.installed); got != tc.want {
 			t.Errorf("versionNewer(%q, %q) = %v, want %v", tc.latest, tc.installed, got, tc.want)
 		}
+	}
+}
+
+func TestGitHubRateLimitErrorFromResponse(t *testing.T) {
+	rec := httptest.NewRecorder()
+	rec.Code = http.StatusForbidden
+	rec.Header().Set("X-RateLimit-Remaining", "0")
+	rec.Header().Set("X-RateLimit-Reset", "1796592803")
+	resp := rec.Result()
+	err := githubRateLimitErrorFromResponse(resp)
+	var rate *githubRateLimitError
+	if !errors.As(err, &rate) {
+		t.Fatalf("expected githubRateLimitError, got %v", err)
+	}
+	if got := rate.Reset.Unix(); got != 1796592803 {
+		t.Fatalf("reset = %d, want 1796592803", got)
+	}
+	if msg := panelCheckErrorMessage("ru", err); !strings.Contains(msg, "GitHub") || strings.Contains(msg, "Не удалось проверить обновления") {
+		t.Fatalf("rate-limit message = %q", msg)
+	}
+}
+
+func TestPanelReleaseBuiltAt(t *testing.T) {
+	release := &panelRelease{Body: "- Built: `2026-12-06T23:51:00+03:00`\n"}
+	got := panelReleaseBuiltAt(release)
+	if got.IsZero() || got.UTC().Format(time.RFC3339) != "2026-12-06T20:51:00Z" {
+		t.Fatalf("built time = %v", got)
+	}
+	if got := panelReleaseBuiltAt(&panelRelease{UpdatedAt: "2026-12-06T20:52:00Z"}); got.IsZero() {
+		t.Fatal("expected fallback to UpdatedAt")
+	}
+}
+
+func TestBetaReleaseOlderThanInstalledBinaryHidden(t *testing.T) {
+	st, err := store.Open(t.TempDir() + "/state.db")
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		t.Fatalf("migrate store: %v", err)
+	}
+	_ = st.SetSetting("panel_latest_version", "beta")
+	_ = st.SetSetting("panel_latest_channel", "beta")
+	_ = st.SetSetting("panel_latest_body", "- Commit: `f65eb24ac5be62ae74d1eb5353f3b7c03efc22b8`\n- Built: `2026-12-06T23:51:00+03:00`\n")
+	_ = st.SetSetting("panel_latest_fingerprint", "old")
+	s := &Server{cfg: &config.Config{Version: "0.6.7-beta.360c88e"}, st: st}
+	if _, available, _, _, _, _ := s.panelUpdateDetails(); available {
+		t.Fatal("beta release built before the installed binary must not be advertised")
 	}
 }
 

@@ -12,6 +12,9 @@
   Generation Y.
 - Добавлена подсказка про кеш Brave/Chromium: после замены сертификата они могут продолжать
   показывать «Небезопасно», пока браузер полностью не перезапустят.
+- Проверка обновлений теперь отдельно сообщает о лимите GitHub API, не оставляет старую
+  beta-сборку в поле доступной версии при ошибке и не предлагает beta-релиз старше установленного
+  бинарника. Для больших/общих IP поддержан необязательный `NOCTRA_GITHUB_TOKEN`.
 - Документация исправлена: IP-сертификат Let’s Encrypt теперь описан как короткоживущий сертификат
   без CN, а раздел Hiddify больше не утверждает, что Let’s Encrypt не выдаёт сертификаты на IP.
 
@@ -24,6 +27,9 @@
   (`YR1 → Root YR → ISRG Root X1`) and is accepted by more browsers than the ECDSA Generation Y chain.
 - Added a note about Brave/Chromium caching: after a certificate change they may keep showing
   “Not secure” until the browser is fully restarted.
+- Update checks now report GitHub API rate limits separately, clear a stale beta build from the
+  available-version field on failure, and do not offer a beta release older than the installed binary.
+  An optional `NOCTRA_GITHUB_TOKEN` is supported for shared/large IPs.
 - Documentation fixed: the Let’s Encrypt IP certificate is now described as a short-lived certificate
   without CN, and the Hiddify section no longer says that Let’s Encrypt cannot issue IP certificates.
 

@@ -1242,6 +1242,7 @@
       } catch (err) {
         if (progress) progress.hidden = true;
         if (startButton) startButton.hidden = true;
+        if (availableVersion) availableVersion.textContent = "—";
         setError(err.message || startButton.dataset.labelCheckFailed || "");
       } finally {
         checking = false;
