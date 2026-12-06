@@ -288,9 +288,10 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
   background: var(--panel-2); color: var(--text);
-  font: inherit; font-size: 14px; outline: none;
+  font: inherit; font-size: 14px; line-height: 1.5; outline: none;
   transition: border-color .15s, box-shadow .15s;
 }
+select.select { height: 43px; }
 .input:focus, .select:focus, textarea.input:focus {
   border-color: var(--brand);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 20%, transparent);
