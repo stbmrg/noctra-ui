@@ -1,4 +1,4 @@
-# Документация Noctra UI 0.5.6
+# Документация Noctra UI 0.6.0
 
 **Русский** · [English](../en/index.md)
 
@@ -18,7 +18,7 @@ Noctra UI — веб-панель управления прокси-сервер
 | **Noctra UI** | веб-панель, HTTP API, SQLite, планировщик; встроенные PWA, SSH-терминал и проверки сети |
 | **mita** | официальный сервер mieru, слушает TCP/UDP-порты |
 | **клиенты mieru / Hiddify / Clash** | подключают пользователей к mita |
-| **исходящие SOCKS5** | необязательные прокси и правила выхода для mieru |
+| **подключения** | необязательные SOCKS5-прокси и правила выхода для mieru |
 
 Панель — один Go-бинарник с встроенными шаблонами и статикой; исходный код открыт в
 [репозитории](https://github.com/stbmrg/noctra-ui).
@@ -76,7 +76,7 @@ go test ./...
 |---|---|
 | [Установка](installation.md) | установка одной командой, параметры, TLS, firewall, обновление |
 | [Удаление](uninstall.md) | удаление одной командой, очистка данных и mita, проверка |
-| [Сервер и пользователи](configuration.md) | транспорты, порты, MTU, DNS, traffic pattern, исходящие SOCKS5, пользователи, квоты |
+| [Сервер и пользователи](configuration.md) | транспорты, порты, MTU, DNS, traffic pattern, подключения SOCKS5, пользователи, квоты |
 | [Массовые операции](users-bulk.md) | теги, импорт/экспорт CSV/JSON, массовые изменения |
 | [История конфигурации](config-history.md) | снимки, diff и откат настроек mita |
 | [Мониторинг](monitoring.md) | Prometheus, Zabbix, `/metrics` и токен |
@@ -100,5 +100,6 @@ go test ./...
 ## См. также
 
 - [README проекта](../../README.md)
+- [История изменений](../../CHANGELOG.md)
 - [Документация mieru](https://github.com/enfein/mieru/tree/main/docs)
 - [Hiddify](https://github.com/hiddify/hiddify-app)

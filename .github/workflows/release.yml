@@ -23,10 +23,16 @@ jobs:
           go test ./...
       - name: Build release archives
         run: make dist VERSION="${GITHUB_REF_NAME#v}"
+      - name: Prepare release notes
+        run: |
+          ./scripts/release-notes.sh "${GITHUB_REF_NAME}" > release-body.md
+          if [ ! -s release-body.md ]; then
+            printf 'Release %s\n\nSee the changelog in the repository for details.\n' "${GITHUB_REF_NAME}" > release-body.md
+          fi
       - name: Publish release assets
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          body_path: release-body.md
           files: |
             dist/v*/*.tar.gz
             dist/v*/*.tar.gz.sha256

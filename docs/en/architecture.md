@@ -81,9 +81,9 @@ the problem.
 | GET | `/api/overview`, `/api/traffic`, `/api/users/{id}/links`, `/api/jobs/{id}` | admin |
 | GET | `/healthz` | public |
 
-## Outbounds, terminal and PWA
+## Connections, terminal and PWA
 
-- **Outbounds** is a dedicated page; SOCKS5 proxies and rules are stored in `server_config` as the
+- **Connections** is a dedicated page; SOCKS5 proxies and rules are stored in `server_config` as the
   `egress` structure, but the UI edits them as fields instead of raw JSON. Saving validates proxy
   names and rule order before applying the mita configuration.
 - **Terminal** uses the `/terminal/ws` WebSocket; the panel opens the SSH connection and relays the PTY

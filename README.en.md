@@ -40,7 +40,7 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 - **Diagnostics**: mieru/systemd status, service-status check, NTP, BBR, listening ports, metrics, journal,
   audit log, reload/restart/stop/start.
 - **Network checks**: ping a domain/IP, TCP port check (telnet-like) and traceroute from the panel.
-- **Outbounds**: a separate page for SOCKS5 proxies and Direct/Block rules.
+- **Connections**: a separate page for SOCKS5 proxies and Direct/Block rules.
 - **Web SSH terminal**: connect from the panel to another server; credentials stay in an encrypted browser vault.
 - **PWA**: install the panel as an app from Chrome/Edge/Safari (requires HTTPS).
 - **Security**: bcrypt admin password, an AES-256-GCM encrypted copy for the management menu, sessions with CSRF, login rate limit, client-password encryption, CSP, audit trail.
@@ -73,7 +73,7 @@ Release workflow: [`.github/workflows/release.yml`](.github/workflows/release.ym
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Users](docs/screenshots/users.png) |
 | ![User](docs/screenshots/user-detail.png) | ![Server](docs/screenshots/server.png) |
 | ![Settings, English](docs/screenshots/settings-en.png) | ![Diagnostics and checks](docs/screenshots/diagnostics.png) |
-| ![Outbounds](docs/screenshots/outbounds.png) | ![SSH terminal](docs/screenshots/terminal.png) |
+| ![Connections](docs/screenshots/outbounds.png) | ![SSH terminal](docs/screenshots/terminal.png) |
 | ![Mobile](docs/screenshots/mobile.png) | |
 
 </details>
@@ -197,8 +197,9 @@ reported through [Issues](https://github.com/stbmrg/noctra-ui/issues).
 
 ## Status
 
-The current stable release is **0.5.0**. Active development. The source code is open; release archives are built in GitHub Actions and
-published as Release Assets. You can inspect the source and build the panel yourself before installing it.
+The current stable release is **0.6.0**. Active development. The source code is open; release archives are built in GitHub Actions and
+published as Release Assets. See [CHANGELOG.md](CHANGELOG.md) for the full list of changes. You can inspect
+the source and build the panel yourself before installing it.
 
 ## License
 

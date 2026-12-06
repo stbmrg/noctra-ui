@@ -37,7 +37,7 @@ Open **Diagnostics** and verify:
 4. **TCP congestion control** — `cubic` or `bbr`. BBR is enabled in **Settings → Network and
    acceleration**; the old BBR dashboard warning was removed.
 5. **Ports** — configured mieru ports are listening (`ss -tlnp`, `ss -ulpn`).
-6. **Connections** — active sessions appear when clients connect.
+6. **Sessions** — active client connections appear here.
 7. **Metrics** — `CurrEstablished > 0`, `FailedDirectDecrypt = 0`.
 8. **Service status** — click **Check service status** for the full `systemctl status mita` output;
    the card should no longer show `n/a`.

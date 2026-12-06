@@ -74,7 +74,7 @@ simply blocked. If both ping and TCP fail, inspect the firewall and cloud securi
 | wrong password | rotate the user password and re-import |
 | MTU mismatch | set 1280 on client and server, test again |
 | mita is running | **Diagnostics → status** |
-| outbound rules | an incorrect **Block** rule on the **Outbounds** page can block destinations |
+| connection rules | an incorrect **Block** rule on the **Connections** page can block destinations |
 
 ## Slow connection
 

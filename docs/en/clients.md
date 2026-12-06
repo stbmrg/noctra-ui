@@ -117,10 +117,10 @@ locally by the panel; no external service is involved.
 - Hiddify/Karing: latency test and “connected” state.
 - Official mieru: `mieru test`, `mieru get metrics` (`CurrEstablished > 0`,
   `FailedDirectDecrypt = 0`).
-- Server: **Connections**, `mita get connections`, **Diagnostics → metrics**, or
+- Server: **Sessions**, `mita get connections`, **Diagnostics → metrics**, or
   **Diagnostics → Checks** (server-side ping/TCP/traceroute).
 
-If the client connects but pages do not load, check DNS/MTU and the rules on the **Outbounds** page.
+If the client connects but pages do not load, check DNS/MTU and the rules on the **Connections** page.
 
 ## Common import problems
 
