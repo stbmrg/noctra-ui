@@ -3,10 +3,12 @@ package cascade
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/store"
 )
@@ -78,6 +80,21 @@ func TestEgressRules(t *testing.T) {
 	rule = EgressRuleFor(selected)
 	if len(rule.DomainNames) != 2 || len(rule.IPRanges) != 2 {
 		t.Fatalf("unexpected selected rule: %+v", rule)
+	}
+}
+
+func TestWaitForSocks(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	port := ln.Addr().(*net.TCPAddr).Port
+	c := &store.Cascade{LocalSocksPort: port}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if err := WaitForSocks(ctx, c); err != nil {
+		t.Fatal(err)
 	}
 }
 
