@@ -5,13 +5,13 @@
 <div class="grid grid-2 updates-page">
   <section class="card">
     <div class="card-head">
-      <div class="update-component-head"><span class="component-icon">▣</span><div class="component-title"><h2>{{.T "updates.panel_card"}}</h2><small>{{.T "updates.subtitle"}}</small></div></div>
+      <div class="update-component-head"><span class="component-icon">▣</span><div class="component-title"><h2>{{.T "updates.panel_card"}}</h2><small>{{.T "updates.panel_subtitle"}}</small></div></div>
       {{if .Data.PanelUpdateAvailable}}<span class="badge badge-warn">{{.T "updates.available"}}</span>{{else}}<span class="badge badge-ok">{{.T "dash.panel_actual"}}</span>{{end}}
     </div>
     <div class="card-body stack">
       <div class="update-meta">
-        <div><span>{{.T "updates.current_version"}}</span><b>v{{shortVersion .Data.PanelVersion}}</b></div>
-        <div><span>{{.T "updates.latest_version"}}</span><b>{{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta_build"}}{{if .Data.PanelLatestCommit}} <small class="muted">· {{.Data.PanelLatestCommit}}</small>{{end}}{{else}}{{if .Data.PanelLatest}}v{{.Data.PanelLatest}}{{else}}—{{end}}{{end}}</b></div>
+        <div><span>{{.T "updates.installed_version"}}</span><b>v{{shortVersion .Data.PanelVersion}}</b></div>
+        <div><span>{{.T "updates.available_version"}}</span><b>{{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta_build"}}{{if .Data.PanelLatestCommit}} <small class="muted">· {{.Data.PanelLatestCommit}}</small>{{end}}{{else}}{{if .Data.PanelLatest}}v{{.Data.PanelLatest}}{{else}}—{{end}}{{end}}</b></div>
       </div>
       <div class="actions"><span class="badge badge-muted">{{.T "updates.channel"}}: {{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta"}}{{else}}{{.T "updates.stable"}}{{end}}</span>{{if .Data.PanelHasNotes}}<a class="link" href="/updates/whats-new">{{.T "updates.whats_new"}}</a>{{end}}</div>
       {{if .Data.PanelCanUpdate}}
@@ -24,22 +24,25 @@
   </section>
   <section class="card" id="mieru">
     <div class="card-head">
-      <div class="update-component-head"><span class="component-icon">⌁</span><div class="component-title"><h2>{{.T "updates.mita_card"}}</h2><small>{{.T "diag.title"}}</small></div></div>
+      <div class="update-component-head"><span class="component-icon">⌁</span><div class="component-title"><h2>{{.T "updates.mita_card"}}</h2><small>{{.T "updates.mita_subtitle"}}</small></div></div>
       {{if .Data.MitaUpdateAvailable}}<span class="badge badge-warn">{{.T "updates.available"}}</span>{{else}}<span class="badge badge-ok">{{.T "dash.panel_actual"}}</span>{{end}}
     </div>
     <div class="card-body stack">
       <div class="update-meta">
         <div><span>{{.T "updates.installed_version"}}</span><b>{{default "—" .Data.MitaInstalled}}</b></div>
-        <div><span>{{.T "updates.latest_version"}}</span><b>{{default "—" .Data.MitaLatest}}</b></div>
+        <div><span>{{.T "updates.available_version"}}</span><b>{{default "—" .Data.MitaLatest}}</b></div>
       </div>
       {{if .Data.Overview.Installed}}
       <div class="update-actions">
         <a class="btn btn-ghost" href="/updates?check=1#mieru">{{.T "updates.check_now"}}</a>
       </div>
-      <form method="post" action="/updates/mieru" class="update-actions">
+      <form method="post" action="/updates/mieru" class="stack">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <input class="input mono" name="version" placeholder="latest / {{default "3.40.0" .Data.MitaInstalled}}" style="flex:2 1 180px">
-        <button class="btn btn-primary" type="submit">{{.T "diag.reinstall"}}</button>
+        <label class="field"><span>{{.T "updates.target_version"}}</span>
+          <input class="input mono" name="version" placeholder="latest">
+          <small class="hint">{{.T "updates.target_version_help"}}</small>
+        </label>
+        <div class="update-actions"><button class="btn btn-primary" type="submit">{{.T "updates.mita_update"}}</button></div>
       </form>
       {{else}}
       <div class="banner banner-warn">{{template "i-alert"}} {{.T "diag.install_missing"}}</div>
@@ -49,7 +52,7 @@
   </section>
 </div>
 <section class="card">
-  <div class="card-head"><h2>{{.T "settings.updates"}}</h2><span class="badge badge-muted">{{.T "settings.auto_update_note"}}</span></div>
+  <div class="card-head"><h2>{{.T "updates.auto_title"}}</h2><span class="badge badge-muted">{{.T "updates.auto_badge"}}</span></div>
   <form class="card-body stack" method="post" action="/settings/updates">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <input type="hidden" name="next" value="/updates">
@@ -92,7 +95,7 @@
     </header>
     <div class="modal-body stack">
       <div class="update-version-grid">
-        <div><span>{{.T "updates.current_version"}}</span><b class="mono">v{{shortVersion .Data.PanelVersion}}</b></div>
+        <div><span>{{.T "updates.installed_version"}}</span><b class="mono">v{{shortVersion .Data.PanelVersion}}</b></div>
         <div><span>{{.T "updates.available_version"}}</span><b data-update-available-version>
           {{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta_build"}}{{if .Data.PanelLatestCommit}} <span class="mono">· {{.Data.PanelLatestCommit}}</span>{{end}}{{else}}v{{.Data.PanelLatest}}{{end}}
         </b></div>

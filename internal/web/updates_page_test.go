@@ -25,6 +25,36 @@ func renderUpdatesPage(t *testing.T, data *updatesPageData) string {
 	return out.String()
 }
 
+func TestUpdatesPageUsesDistinctLabels(t *testing.T) {
+	got := renderUpdatesPage(t, &updatesPageData{
+		Overview:       &overviewData{Installed: true, Version: "3.40.0"},
+		PanelVersion:   "0.4.2-beta.20405ea",
+		PanelChannel:   "beta",
+		PanelCanUpdate: true,
+		MitaInstalled:  "3.40.0",
+		MitaLatest:     "3.40.0",
+	})
+	for _, want := range []string{
+		"Версии, проверка и установка",
+		"Веб-интерфейс",
+		"Прокси-протокол",
+		"Автообновление",
+		"По времени сервера",
+		"Версия для установки",
+		"Оставьте пустым, чтобы установить последнюю версию.",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("updates page is missing %q", want)
+		}
+	}
+	if strings.Contains(got, "Диагностика") {
+		t.Fatal("updates page must not reuse the diagnostics subtitle")
+	}
+	if strings.Count(got, "<h2>Обновления</h2>") != 1 {
+		t.Fatal("updates page must not repeat the page title in a section")
+	}
+}
+
 func TestUpdatesPageRendersPanelAndMita(t *testing.T) {
 	got := renderUpdatesPage(t, &updatesPageData{
 		Overview:             &overviewData{Installed: true, Version: "3.40.0"},
