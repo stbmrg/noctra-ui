@@ -68,6 +68,24 @@ func TestDashboardPanelBetaUpdateTile(t *testing.T) {
 	}
 }
 
+func TestDashboardPanelUpdateDialog(t *testing.T) {
+	got := renderDashboardData(t, &dashboardData{
+		Overview:             &overviewData{Installed: true, Status: "RUNNING", Running: true},
+		PanelVersion:         "0.4.1",
+		PanelLatest:          "0.4.2",
+		PanelUpdateAvailable: true,
+		PanelChecked:         true,
+		PanelCanUpdate:       true,
+		PanelChannel:         "stable",
+		PanelHasNotes:        true,
+	})
+	for _, want := range []string{`id="panel-update-dialog"`, `data-update-start`, `data-update-form`, `data-status-url="/updates/status"`} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("dashboard update dialog is missing %q", want)
+		}
+	}
+}
+
 func TestDashboardPanelUpdateTile(t *testing.T) {
 	got := renderDashboardData(t, &dashboardData{
 		Overview:             &overviewData{Installed: true, Status: "RUNNING", Running: true},

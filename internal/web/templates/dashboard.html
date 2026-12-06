@@ -29,7 +29,7 @@
       <div class="stat-value small">v{{.Data.PanelVersion}}</div>
       {{if and .Data.PanelCanUpdate (not .Demo)}}
         {{if .Data.PanelUpdateAvailable}}
-        <form method="post" action="/updates/install" class="inline">
+        <form method="post" action="/updates/install" class="inline" data-update-form>
           <input type="hidden" name="csrf" value="{{.CSRF}}">
           <button class="link link-btn panel-update-link" type="submit">{{template "i-refresh"}} {{if eq .Data.PanelChannel "beta"}}{{.T "dash.panel_update_beta"}}{{else}}{{.T "dash.panel_update"}} v{{.Data.PanelLatest}}{{end}}</button>
         </form>
@@ -128,4 +128,43 @@
     {{else}}<div class="muted">{{.T "dash.no_events"}}</div>{{end}}
   </div>
 </section>
+
+<dialog class="modal update-modal" id="panel-update-dialog">
+  <div class="modal-card">
+    <header class="modal-head">
+      <h2>{{.T "updates.panel_title"}}</h2>
+      <button class="icon-btn" type="button" data-close-dialog aria-label="{{.T "common.close"}}">✕</button>
+    </header>
+    <div class="modal-body stack">
+      <div class="update-version-grid">
+        <div><span>{{.T "updates.current_version"}}</span><b class="mono">v{{.Data.PanelVersion}}</b></div>
+        <div><span>{{.T "updates.available_version"}}</span><b>
+          {{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta_build"}}{{if .Data.PanelLatestCommit}} <span class="mono">· {{.Data.PanelLatestCommit}}</span>{{end}}{{else}}v{{.Data.PanelLatest}}{{end}}
+        </b></div>
+        <div><span>{{.T "updates.channel"}}</span><b>{{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta"}}{{else}}{{.T "updates.stable"}}{{end}}</b></div>
+      </div>
+      <div class="actions">
+        {{if .Data.PanelHasNotes}}<a class="link" href="/updates/whats-new">{{.T "updates.whats_new"}}</a>{{end}}
+      </div>
+      <div class="update-progress" data-update-progress hidden>
+        <div class="update-progress-state"><span class="spinner"></span><span data-update-state-text>{{.T "updates.in_progress"}}</span></div>
+        <div class="progress"><span data-update-progress-bar style="width:12%"></span></div>
+      </div>
+      <div class="flash flash-err" data-update-error hidden></div>
+      <p class="hint">{{.T "updates.keep_open_hint"}}</p>
+    </div>
+    <footer class="modal-foot">
+      <button class="btn btn-ghost" type="button" data-close-dialog>{{.T "common.close"}}</button>
+      <button class="btn btn-primary" type="button" data-update-start
+        data-csrf="{{.CSRF}}"
+        data-start-url="/updates/install"
+        data-status-url="/updates/status"
+        data-label-pending="{{.T "updates.in_progress"}}"
+        data-label-success="{{.T "updates.success"}}"
+        data-label-failed="{{.T "updates.failed"}}"
+        data-label-timeout="{{.T "updates.timeout"}}"
+        data-label-error="{{.T "updates.failed"}}">{{.T "updates.start"}}</button>
+    </footer>
+  </div>
+</dialog>
 {{end}}

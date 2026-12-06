@@ -947,10 +947,130 @@
     tick();
     window.addEventListener("beforeunload", () => clearTimeout(timer));
   }
-  // panel self-update: wait for the service to come back, then refresh
+  // panel self-update: explicit start, live status and safe reload
+  const updateDialog = $("#panel-update-dialog");
+  if (updateDialog) {
+    const startButton = $("[data-update-start]", updateDialog);
+    const progress = $("[data-update-progress]", updateDialog);
+    const progressBar = $("[data-update-progress-bar]", updateDialog);
+    const stateText = $("[data-update-state-text]", updateDialog);
+    const errorBox = $("[data-update-error]", updateDialog);
+    const startLabel = startButton ? startButton.dataset.startLabel || startButton.textContent : "";
+    let polling = false;
+
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const setError = (message) => {
+      if (!errorBox) return;
+      errorBox.textContent = message;
+      errorBox.hidden = !message;
+    };
+    const resetDialog = () => {
+      if (progress) progress.hidden = true;
+      if (progressBar) progressBar.style.width = "12%";
+      if (stateText) stateText.textContent = startButton ? startButton.dataset.labelPending || "" : "";
+      if (startButton) {
+        startButton.disabled = false;
+        startButton.textContent = startLabel;
+      }
+      setError("");
+      polling = false;
+    };
+    const openDialog = () => {
+      resetDialog();
+      if (typeof updateDialog.showModal === "function") updateDialog.showModal();
+      else updateDialog.setAttribute("open", "");
+    };
+    $$("[data-update-form]").forEach((form) => {
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        openDialog();
+      });
+    });
+    if (startButton) {
+      startButton.addEventListener("click", async () => {
+        if (polling) return;
+        polling = true;
+        setError("");
+        if (progress) progress.hidden = false;
+        if (progressBar) progressBar.style.width = "25%";
+        if (stateText) stateText.textContent = startButton.dataset.labelPending || "";
+        startButton.disabled = true;
+        startButton.textContent = startButton.dataset.labelPending || startLabel;
+        try {
+          const body = new URLSearchParams({ csrf: startButton.dataset.csrf || "" });
+          const response = await fetch(startButton.dataset.startUrl || "/updates/install", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+              Accept: "application/json",
+              "X-Requested-With": "XMLHttpRequest",
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body,
+          });
+          let data = {};
+          try { data = await response.json(); } catch (err) { /* non-JSON fallback below */ }
+          if (!response.ok || !data.ok) throw new Error(data.error || (startButton.dataset.labelError || ""));
+          if (data.warning && stateText) stateText.textContent = data.warning;
+          if (!data.runId) throw new Error(startButton.dataset.labelError || "");
+          const deadline = Date.now() + 180000;
+          while (Date.now() < deadline) {
+            await sleep(1500);
+            try {
+              const statusResponse = await fetch(startButton.dataset.statusUrl || "/updates/status", {
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: { Accept: "application/json" },
+              });
+              if (statusResponse.ok) {
+                const status = await statusResponse.json();
+                if (status.runId === data.runId) {
+                  if (status.state === "success") {
+                    if (progressBar) progressBar.style.width = "100%";
+                    if (stateText) stateText.textContent = startButton.dataset.labelSuccess || "";
+                    await sleep(900);
+                    window.location.reload();
+                    return;
+                  }
+                  if (status.state === "failed") {
+                    if (progress) progress.hidden = true;
+                    setError(status.message || startButton.dataset.labelFailed || "");
+                    startButton.disabled = false;
+                    startButton.textContent = startLabel;
+                    polling = false;
+                    return;
+                  }
+                }
+              }
+            } catch (err) {
+              // The panel is restarting; keep polling until it is back.
+            }
+            if (progressBar) {
+              const width = Math.min(90, 25 + Math.round((180000 - (deadline - Date.now())) / 3000));
+              progressBar.style.width = width + "%";
+            }
+          }
+          if (progress) progress.hidden = true;
+          setError(startButton.dataset.labelTimeout || "");
+          startButton.disabled = false;
+          startButton.textContent = startLabel;
+          polling = false;
+        } catch (err) {
+          if (progress) progress.hidden = true;
+          setError(err.message || startButton.dataset.labelError || "");
+          startButton.disabled = false;
+          startButton.textContent = startLabel;
+          polling = false;
+        }
+      });
+    }
+  }
+
+  // panel self-update: fallback for browsers without the dialog's fetch flow
   const query = new URLSearchParams(window.location.search);
   if (query.get("m") === "panel.update_started") {
-    setTimeout(() => window.location.replace("/?m=panel.update_done"), 8000);
+    // The rollback-check starts after 25s and may need up to 40s for health.
+    setTimeout(() => window.location.replace("/?m=panel.update_done"), 65000);
   }
   if (query.get("m") === "backups.restore_started") {
     setTimeout(() => window.location.replace("/backups"), 10000);

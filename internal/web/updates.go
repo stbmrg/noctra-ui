@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/backup"
+	"github.com/stbmrg/noctra-ui/internal/update"
 )
 
 const mitaLatestReleaseURL = "https://api.github.com/repos/enfein/mieru/releases/latest"
@@ -242,6 +243,76 @@ func (s *Server) checkPanelUpdates(ctx context.Context, force bool) error {
 func (s *Server) panelUpdateInfo() (latest string, available bool, checked string) {
 	latest, available, checked, _, _, _ = s.panelUpdateDetails()
 	return
+}
+
+func (s *Server) updateStatusPath() string {
+	return update.FilePath(s.cfg.DataDir)
+}
+
+func (s *Server) readPanelUpdateStatus() update.Status {
+	st, err := update.Read(s.updateStatusPath())
+	if err != nil {
+		return update.Status{}
+	}
+	return st
+}
+
+func (s *Server) beginPanelUpdate() (string, error) {
+	runID := update.NewRunID()
+	err := update.Write(s.updateStatusPath(), update.Status{
+		RunID:     runID,
+		State:     update.StatePending,
+		StartedAt: time.Now().Unix(),
+	})
+	return runID, err
+}
+
+func (s *Server) finishPanelUpdate(runID, state, message string) {
+	st := s.readPanelUpdateStatus()
+	if runID != "" && st.RunID != "" && st.RunID != runID {
+		return
+	}
+	if st.RunID == "" {
+		st.RunID = runID
+	}
+	st.State = state
+	st.Message = message
+	st.FinishedAt = time.Now().Unix()
+	_ = update.Write(s.updateStatusPath(), st)
+}
+
+func wantsJSON(r *http.Request) bool {
+	return strings.Contains(strings.ToLower(r.Header.Get("Accept")), "application/json") ||
+		strings.EqualFold(r.Header.Get("X-Requested-With"), "XMLHttpRequest")
+}
+
+func (s *Server) handlePanelUpdateStatus(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.readPanelUpdateStatus())
+}
+
+func (s *Server) panelUpdateError(w http.ResponseWriter, r *http.Request, message string) {
+	if wantsJSON(r) {
+		writeJSON(w, http.StatusConflict, map[string]any{"ok": false, "error": message})
+		return
+	}
+	_ = message
+	http.Redirect(w, r, "/?e=panel.update_failed", http.StatusSeeOther)
+}
+
+func (s *Server) panelUpdateSuccess(w http.ResponseWriter, r *http.Request, runID, version string, warning bool) {
+	if wantsJSON(r) {
+		resp := map[string]any{"ok": true, "runId": runID, "version": version}
+		if warning {
+			resp["warning"] = T(s.lang(r), "backup.preupdate_warning")
+		}
+		writeJSON(w, http.StatusOK, resp)
+		return
+	}
+	target := "/?m=panel.update_started"
+	if warning {
+		target += "&w=backup.preupdate_warning"
+	}
+	http.Redirect(w, r, target, http.StatusSeeOther)
 }
 
 func (s *Server) panelUpdateDetails() (latest string, available bool, checked, channel, body, name string) {
@@ -466,7 +537,7 @@ func (s *Server) panelHealthURL() string {
 	return scheme + "://" + net.JoinHostPort(host, port) + "/healthz"
 }
 
-func scheduleRollbackCheck(exe, backup, health string) error {
+func scheduleRollbackCheck(exe, backup, health, statusFile, runID string) error {
 	if runtime.GOOS != "linux" {
 		return fmt.Errorf("automatic rollback is supported on Linux only")
 	}
@@ -475,15 +546,22 @@ func scheduleRollbackCheck(exe, backup, health string) error {
 		return fmt.Errorf("systemd-run not found")
 	}
 	unit := fmt.Sprintf("noctra-ui-rollback-%d", time.Now().UnixNano())
-	out, err := exec.Command(systemdRun, "--quiet", "--collect", "--unit", unit, "--on-active=25s",
-		exe, "rollback-check", "--binary", exe, "--backup", backup, "--health", health).CombinedOutput()
+	args := []string{"--quiet", "--collect", "--unit", unit, "--on-active=25s",
+		exe, "rollback-check", "--binary", exe, "--backup", backup, "--health", health}
+	if statusFile != "" {
+		args = append(args, "--status-file", statusFile)
+	}
+	if runID != "" {
+		args = append(args, "--run-id", runID)
+	}
+	out, err := exec.Command(systemdRun, args...).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("systemd-run rollback: %s: %w", strings.TrimSpace(string(out)), err)
 	}
 	return nil
 }
 
-func (s *Server) installPanelUpdate(ctx context.Context, release *panelRelease) (string, error) {
+func (s *Server) installPanelUpdate(ctx context.Context, release *panelRelease, runID string) (string, error) {
 	channel := s.panelChannel()
 	version := normalizePanelVersion(release.TagName)
 	if channel == "beta" {
@@ -535,7 +613,7 @@ func (s *Server) installPanelUpdate(ctx context.Context, release *panelRelease) 
 	if err := copyPanelFile(exe, backup); err != nil {
 		return "", fmt.Errorf("backup current binary: %w", err)
 	}
-	if err := scheduleRollbackCheck(exe, backup, s.panelHealthURL()); err != nil {
+	if err := scheduleRollbackCheck(exe, backup, s.panelHealthURL(), s.updateStatusPath(), runID); err != nil {
 		return "", fmt.Errorf("schedule health rollback: %w", err)
 	}
 	if err := os.Rename(temp, exe); err != nil {
@@ -591,13 +669,13 @@ func (s *Server) handlePanelInstall(w http.ResponseWriter, r *http.Request) {
 		actor = admin.Username
 	}
 	if !s.panelUpdateSupported() {
-		http.Redirect(w, r, "/?e=panel.update_unavailable", http.StatusSeeOther)
+		s.panelUpdateError(w, r, T(s.lang(r), "panel.update_unavailable"))
 		return
 	}
 	s.updateMu.Lock()
 	if s.updating {
 		s.updateMu.Unlock()
-		http.Redirect(w, r, "/?e=panel.update_in_progress", http.StatusSeeOther)
+		s.panelUpdateError(w, r, T(s.lang(r), "panel.update_in_progress"))
 		return
 	}
 	s.updating = true
@@ -613,11 +691,17 @@ func (s *Server) handlePanelInstall(w http.ResponseWriter, r *http.Request) {
 	release, err := s.fetchLatestPanelRelease(ctx)
 	if err != nil {
 		_ = s.st.Audit(actor, "panel_update", err.Error(), s.clientIP(r))
-		http.Redirect(w, r, "/?e=panel.update_failed", http.StatusSeeOther)
+		s.panelUpdateError(w, r, T(s.lang(r), "panel.update_failed"))
 		return
 	}
 	if _, available, _, _, _, _ := s.panelUpdateDetails(); !available {
-		http.Redirect(w, r, "/?m=panel.update_done", http.StatusSeeOther)
+		s.panelUpdateError(w, r, T(s.lang(r), "panel.update_none"))
+		return
+	}
+	runID, err := s.beginPanelUpdate()
+	if err != nil {
+		_ = s.st.Audit(actor, "panel_update", "status file: "+err.Error(), s.clientIP(r))
+		s.panelUpdateError(w, r, T(s.lang(r), "panel.update_failed"))
 		return
 	}
 	backupWarning := false
@@ -631,18 +715,15 @@ func (s *Server) handlePanelInstall(w http.ResponseWriter, r *http.Request) {
 			_ = s.st.SetSetting("backup_last_status", "ok: "+file.Name)
 		}
 	}
-	version, err := s.installPanelUpdate(ctx, release)
+	version, err := s.installPanelUpdate(ctx, release, runID)
 	if err != nil {
+		s.finishPanelUpdate(runID, update.StateFailed, err.Error())
 		_ = s.st.Audit(actor, "panel_update", err.Error(), s.clientIP(r))
-		http.Redirect(w, r, "/?e=panel.update_failed", http.StatusSeeOther)
+		s.panelUpdateError(w, r, T(s.lang(r), "panel.update_failed"))
 		return
 	}
 	_ = s.st.Audit(actor, "panel_update", "v"+version, s.clientIP(r))
-	target := "/?m=panel.update_started"
-	if backupWarning {
-		target += "&w=backup.preupdate_warning"
-	}
-	http.Redirect(w, r, target, http.StatusSeeOther)
+	s.panelUpdateSuccess(w, r, runID, version, backupWarning)
 }
 
 func (s *Server) handleWhatsNew(w http.ResponseWriter, r *http.Request) {

@@ -215,6 +215,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /diagnostics/install", s.auth(http.HandlerFunc(s.handleInstall)))
 	mux.Handle("POST /updates/check", s.auth(http.HandlerFunc(s.handlePanelCheck)))
 	mux.Handle("POST /updates/install", s.auth(http.HandlerFunc(s.handlePanelInstall)))
+	mux.Handle("GET /updates/status", s.auth(http.HandlerFunc(s.handlePanelUpdateStatus)))
 	mux.Handle("GET /updates/whats-new", s.auth(http.HandlerFunc(s.handleWhatsNew)))
 	mux.Handle("GET /settings", s.auth(http.HandlerFunc(s.handleSettings)))
 	mux.Handle("POST /settings", s.auth(http.HandlerFunc(s.handleSettingsSave)))

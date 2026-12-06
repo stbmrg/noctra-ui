@@ -31,8 +31,9 @@ or beta build notes.
 On the dashboard **Panel version** tile:
 
 1. **Check** — refresh the latest release information.
-2. **Update** — download the archive, verify SHA256 and install.
-3. **What's new** — open release notes.
+2. **Update** — open the update dialog. It shows the current version, the available version (for beta, also the build commit), the channel and a link to **What's new**.
+3. Confirm the update: the panel downloads the archive, verifies SHA256, installs it and shows live progress while the service restarts.
+4. After `/healthz` passes, the dialog reports success and reloads the page. A failure or timeout is shown without hiding the panel.
 
 A pre-update copy is also created for manual updates when **Pre-update backup** is enabled; if it
 fails, the update continues with a warning.

@@ -18,6 +18,7 @@ type dashboardData struct {
 	Recent               []store.AuditEntry
 	PanelVersion         string
 	PanelLatest          string
+	PanelLatestCommit    string
 	PanelUpdateAvailable bool
 	PanelChecked         bool
 	PanelCanUpdate       bool
@@ -37,6 +38,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	audit, _ := s.st.RecentAudit(8)
 	latestPanel, panelUpdate, panelChecked, panelChannel, panelBody, panelName := s.panelUpdateDetails()
+	latestCommit := panelReleaseCommit(&panelRelease{Body: panelBody})
 	s.render(w, r, "dashboard", pageData{
 		Title: T(lang, "dash.title"), Active: "dashboard",
 		Data: &dashboardData{
@@ -45,6 +47,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 			Recent:               audit,
 			PanelVersion:         normalizePanelVersion(s.cfg.Version),
 			PanelLatest:          latestPanel,
+			PanelLatestCommit:    latestCommit,
 			PanelUpdateAvailable: panelUpdate,
 			PanelChecked:         panelChecked != "",
 			PanelCanUpdate:       s.panelUpdateSupported(),
