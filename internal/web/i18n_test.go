@@ -2,6 +2,31 @@ package web
 
 import "testing"
 
+func TestNavigationLabels(t *testing.T) {
+	cases := []struct {
+		lang, key, want string
+	}{
+		{"ru", "nav.connections", "Сессии"},
+		{"ru", "nav.outbounds", "Подключения"},
+		{"ru", "conn.title", "Активные сессии"},
+		{"ru", "outbounds.title", "Подключения"},
+		{"en", "nav.connections", "Sessions"},
+		{"en", "nav.outbounds", "Connections"},
+		{"en", "conn.title", "Active sessions"},
+		{"en", "outbounds.title", "Connections"},
+	}
+	for _, tc := range cases {
+		if got := T(tc.lang, tc.key); got != tc.want {
+			t.Errorf("T(%q, %q) = %q, want %q", tc.lang, tc.key, got, tc.want)
+		}
+	}
+	for _, lang := range []string{"ru", "en"} {
+		if T(lang, "nav.connections") == T(lang, "nav.outbounds") {
+			t.Errorf("%s: navigation must not contain duplicate Connections labels", lang)
+		}
+	}
+}
+
 func TestDiagnosticStatusTranslations(t *testing.T) {
 	cases := []struct {
 		got  string

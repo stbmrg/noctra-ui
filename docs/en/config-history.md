@@ -1,6 +1,6 @@
 # Configuration history
 
-Before every **Server** or **Outbounds** save, the panel stores the previous and new mita configuration.
+Before every **Server** or **Connections** save, the panel stores the previous and new mita configuration.
 Open **Configuration history** from the Server page.
 
 ## Stored data

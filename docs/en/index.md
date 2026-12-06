@@ -1,4 +1,4 @@
-# Noctra UI 0.5.0 documentation
+# Noctra UI 0.6.0 documentation
 
 [Русский](../ru/index.md) · **English**
 
@@ -18,7 +18,7 @@ Browser → Noctra UI → mita daemon (TCP/UDP) → Internet
 | **Noctra UI** | web panel, HTTP API, SQLite scheduler; built-in PWA, SSH terminal and network checks |
 | **mita** | official mieru server, listens on TCP/UDP ports |
 | **mieru / Hiddify / Clash clients** | connect users to mita |
-| **SOCKS5 outbounds** | optional proxies and outbound rules for mieru |
+| **connections** | optional SOCKS5 proxies and outbound rules for mieru |
 
 The panel is a single Go binary with embedded templates and static files; the source is open in the
 [repository](https://github.com/stbmrg/noctra-ui).
@@ -76,7 +76,7 @@ go test ./...
 |---|---|
 | [Installation](installation.md) | one-command install, flags, TLS, firewall, update |
 | [Uninstall](uninstall.md) | one-command removal, data and mita cleanup, verification |
-| [Server and users](configuration.md) | transports, ports, MTU, DNS, traffic pattern, SOCKS5 outbounds, users, quotas |
+| [Server and users](configuration.md) | transports, ports, MTU, DNS, traffic pattern, SOCKS5 connections, users, quotas |
 | [Bulk operations](users-bulk.md) | tags, CSV/JSON import/export, bulk changes |
 | [Configuration history](config-history.md) | snapshots, diff and rollback of mita settings |
 | [Monitoring](monitoring.md) | Prometheus, Zabbix, `/metrics` and token |
@@ -100,5 +100,6 @@ go test ./...
 ## See also
 
 - [Project README](../../README.en.md)
+- [Changelog](../../CHANGELOG.md)
 - [mieru documentation](https://github.com/enfein/mieru/tree/main/docs)
 - [Hiddify](https://github.com/hiddify/hiddify-app)

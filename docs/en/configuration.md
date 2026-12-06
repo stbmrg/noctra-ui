@@ -91,9 +91,9 @@ Fine-tuning fields:
 - `padding.maxMiddlePaddingLen`, `maxEndPaddingLen` (0–255);
 - `lowEntropy.mode` — `OFF`, `32`, `40`, `48`, `56` bits per 64-bit chunk.
 
-## Outbounds
+## Connections
 
-The **Outbounds** page is a separate UI for SOCKS5 proxies and egress rules. Raw egress JSON on the
+The **Connections** page is a separate UI for SOCKS5 proxies and egress rules. Raw egress JSON on the
 Server page is no longer used.
 
 | Element | Meaning |

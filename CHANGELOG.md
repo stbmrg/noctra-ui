@@ -1,0 +1,43 @@
+# История изменений / Changelog
+
+## 0.6.0 — 2026-12-06
+
+### Русский
+
+**CLI**
+- В меню «Обновить» можно выбрать панель Noctra UI, mieru-proxy или оба компонента.
+- Для панели доступны стабильный и бета-каналы; mieru всегда обновляется до стабильной версии.
+- Перед обновлением и переустановкой панели создаётся резервная копия. CLI использует сохранённый
+  пароль бэкапа или запрашивает новый и печатает путь к архиву.
+- Добавлена переустановка панели с резервной копией и перезапуском службы.
+- Во всех подменю есть «Назад» и «Выход». «Выход» всегда пункт 0; в главном меню пункта «Назад» нет.
+
+**Интерфейс**
+- Пункт «Исходящие» переименован в «Подключения». Активные соединения выделены в раздел «Сессии»,
+  чтобы в меню не было двух одинаковых названий.
+- Кнопки в карточках обновлений выровнены, а элементы выбора и времени приведены к одной высоте.
+- Обновлены подписи и подсказки в интерфейсе и документации.
+
+**Документация**
+- Обновлены руководства по установке, обновлению, бэкапам и подключениям.
+- Добавлен этот список изменений; заметки к релизу публикуются из него, а не только как список коммитов.
+
+### English
+
+**CLI**
+- The Update menu can update the Noctra UI panel, mieru-proxy, or both.
+- The panel supports Stable and Beta channels; mieru always updates from Stable.
+- A pre-update backup is created before updating or reinstalling. The CLI reuses the saved backup
+  password or asks for a new one and prints the archive path.
+- Added panel reinstall with a pre-update backup and service restart.
+- Every submenu now has Back and Exit. Exit is always item 0; the main menu has no Back item.
+
+**Interface**
+- Renamed Outbounds to Connections. Active connections are now under Sessions so the sidebar has no
+  duplicate labels.
+- Update card buttons are aligned; select and time controls share the same height.
+- Refreshed UI labels, hints and documentation.
+
+**Documentation**
+- Updated installation, update, backup and connection guides.
+- Added this changelog; release notes are now published from it instead of only a commit list.
