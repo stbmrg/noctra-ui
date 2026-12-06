@@ -36,6 +36,8 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
   `userHintIsMandatory`, metrics interval, TCP idle timeout, traffic patterns; configuration history
   with diff and rollback.
 - **Monitoring**: token-protected Prometheus `/metrics` and JSON `/api/monitoring`, plus a ready Zabbix template.
+- **Server dashboard**: CPU and per-core, memory and swap, disk and I/O, network, TCP/UDP sockets, uptime,
+  load, processes, one-hour metric history and live updates.
 - **Updates**: panel (stable/beta) and mieru (stable), release notes, automatic checks, panel and mita auto-update with pre-update backup and auto-rollback.
 - **Diagnostics**: mieru/systemd status, service-status check, NTP, BBR, listening ports, metrics, journal,
   audit log, reload/restart/stop/start.

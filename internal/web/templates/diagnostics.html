@@ -136,7 +136,20 @@
 </details>
 
 <section class="card">
-  <div class="card-head"><h2>{{.T "diag.audit"}}</h2></div>
+  <div class="card-head"><h2>{{.T "dash.recent"}}</h2><a class="btn btn-ghost btn-sm" href="#audit-log">{{.T "diag.full_log"}}</a></div>
+  <div class="card-body">
+    {{if .Data.Recent}}
+    <ul class="timeline">
+      {{range .Data.Recent}}
+      <li><span class="timeline-dot"></span><div><b>{{.Action}}</b> {{if .Details}}<span class="muted">{{.Details}}</span>{{end}}<small class="muted">{{shortTime .TS}} · {{.Actor}}</small></div></li>
+      {{end}}
+    </ul>
+    {{else}}<div class="muted">{{.T "dash.no_events"}}</div>{{end}}
+  </div>
+</section>
+
+<details class="card" id="audit-log">
+  <summary class="card-head"><h2>{{.T "diag.audit"}}</h2></summary>
   {{if .Data.Audit}}
   <div class="table-wrap">
     <table class="table">
@@ -145,5 +158,5 @@
     </table>
   </div>
   {{else}}<div class="card-body muted">{{.T "dash.no_events"}}</div>{{end}}
-</section>
+</details>
 {{end}}

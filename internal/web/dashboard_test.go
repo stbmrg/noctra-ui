@@ -2,11 +2,13 @@ package web
 
 import (
 	"bytes"
+	"fmt"
 	"html/template"
 	"strings"
 	"testing"
 
 	"github.com/stbmrg/noctra-ui/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/sysmon"
 )
 
 func renderDashboardContent(t *testing.T, overview *overviewData) string {
@@ -20,6 +22,10 @@ func renderDashboardData(t *testing.T, data *dashboardData) string {
 		"shortTime":    shortTime,
 		"default":      defaultStr,
 		"u64":          func(v uint64) int64 { return int64(v) },
+		"f1":           func(v float64) string { return fmt.Sprintf("%.1f", v) },
+		"f2":           func(v float64) string { return fmt.Sprintf("%.2f", v) },
+		"rate":         func(v float64) string { return mita.HumanBytes(int64(v)) + "/s" },
+		"add":          func(a, b int) int { return a + b },
 		"statusText":   statusText,
 		"shortVersion": shortPanelVersion,
 	}
@@ -34,13 +40,34 @@ func renderDashboardData(t *testing.T, data *dashboardData) string {
 	return out.String()
 }
 
-func TestDashboardShowsNoUsersHint(t *testing.T) {
+func TestDashboardHasNoUsersTableOrEvents(t *testing.T) {
 	got := renderDashboardContent(t, &overviewData{Installed: true, Status: "IDLE"})
-	if !strings.Contains(got, T("ru", "diag.no_users_hint")) {
-		t.Fatal("dashboard is missing the diagnostics no-users hint")
+	for _, unwanted := range []string{T("ru", "dash.recent"), T("ru", "dash.add_user"), `data-open-dialog="new-user"`} {
+		if strings.Contains(got, unwanted) {
+			t.Fatalf("dashboard still contains user/event block %q", unwanted)
+		}
 	}
 	if !strings.Contains(got, `href="/users"`) {
-		t.Fatal("dashboard hint has no link to users")
+		t.Fatal("dashboard must keep a compact link to the users section")
+	}
+}
+
+func TestDashboardServerCards(t *testing.T) {
+	got := renderDashboardData(t, &dashboardData{
+		Overview: &overviewData{Installed: true, Status: "RUNNING", Running: true},
+		System: &sysmon.Snapshot{
+			Available: true,
+			CPU:       sysmon.CPUStats{Percent: 12.5, Cores: 2, Model: "Test CPU", Load1: 0.2, Load5: 0.3, Load15: 0.4},
+			Memory:    sysmon.MemoryStats{Used: 512 << 20, Total: 1 << 30, Percent: 50},
+			Disk:      sysmon.DiskStats{Used: 2 << 30, Total: 4 << 30, Percent: 50},
+			Network:   sysmon.NetworkStats{Interface: "eth0", TCP: 3, UDP: 1},
+			Processes: []sysmon.Process{{PID: 1, Name: "noctra-ui", CPU: 1.5, Memory: 8 << 20}},
+		},
+	})
+	for _, want := range []string{"sys-grid", "data-sys-chart=\"cpu\"", T("ru", "sys.cpu"), T("ru", "sys.ram"), T("ru", "sys.disk"), T("ru", "sys.network"), "noctra-ui"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("dashboard is missing server card content %q", want)
+		}
 	}
 }
 

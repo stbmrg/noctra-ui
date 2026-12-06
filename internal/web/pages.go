@@ -9,13 +9,13 @@ import (
 	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/mita"
-	"github.com/stbmrg/noctra-ui/internal/store"
+	"github.com/stbmrg/noctra-ui/internal/sysmon"
 )
 
 type dashboardData struct {
 	Overview             *overviewData
-	Users                []*userView
-	Recent               []store.AuditEntry
+	System               *sysmon.Snapshot
+	History              []sysmon.Point
 	PanelVersion         string
 	PanelLatest          string
 	PanelLatestCommit    string
@@ -33,12 +33,6 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 	defer cancel()
 	lang := s.lang(r)
-	views, _ := s.userViews(ctx)
-	sort.Slice(views, func(i, j int) bool { return views[i].Traffic1d > views[j].Traffic1d })
-	if len(views) > 5 {
-		views = views[:5]
-	}
-	audit, _ := s.st.RecentAudit(8)
 	if !s.cfg.Demo {
 		// Refresh the cached update information when entering the panel. The
 		// non-forced checks are rate-limited by the per-component intervals.
@@ -47,6 +41,9 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		checkCancel()
 	}
 	overview := s.loadOverview(ctx, lang)
+	sampler := s.systemSampler()
+	system := sampler.Current()
+	history := sampler.History()
 	latestPanel, panelUpdate, panelChecked, panelChannel, panelBody, panelName := s.panelUpdateDetails()
 	latestCommit := panelReleaseCommit(&panelRelease{Body: panelBody})
 	mitaLatest, _, _ := s.st.GetSetting("mita_latest_version")
@@ -54,8 +51,8 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		Title: T(lang, "dash.title"), Active: "dashboard",
 		Data: &dashboardData{
 			Overview:             overview,
-			Users:                views,
-			Recent:               audit,
+			System:               &system,
+			History:              history,
 			PanelVersion:         normalizePanelVersion(s.cfg.Version),
 			PanelLatest:          latestPanel,
 			PanelLatestCommit:    latestCommit,

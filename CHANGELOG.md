@@ -1,5 +1,28 @@
 # История изменений / Changelog
 
+## 0.6.3 — 2026-12-06
+
+### Русский
+
+- Главная страница стала серверным дашбордом: CPU, память, диск, сеть, соединения и системная
+  строка с аптаймом, нагрузкой и портами.
+- Добавлена история системных метрик за один час и live-обновление карточек и sparkline-графиков.
+- Показываются per-core CPU, swap, диск I/O, TCP/UDP-соединения и список процессов.
+- Пользовательская таблица и последние события убраны с главной; остался компактный счётчик
+  активных пользователей со ссылкой в раздел «Пользователи».
+- В диагностике появились последние события, полный журнал действий свёрнут отдельно.
+- Исправлен период графика трафика: API теперь действительно отдаёт 30 дней.
+
+### English
+
+- The dashboard is now server-focused: CPU, memory, disk, network, connections, uptime, load and ports.
+- Added a one-hour system metric history with live card and sparkline updates.
+- Per-core CPU, swap, disk I/O, TCP/UDP sockets and a process list are included.
+- Removed the users table and recent events from the dashboard; a compact active-user counter links to
+  the Users section.
+- Diagnostics now shows recent events, with the full audit log in a separate collapsed section.
+- Fixed the traffic chart range: the API now returns 30 days as the UI says.
+
 ## 0.6.2 — 2026-12-06
 
 ### Русский

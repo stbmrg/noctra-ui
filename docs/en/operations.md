@@ -19,6 +19,12 @@ journalctl -u mita -f
 
 The panel runs as root because it installs packages and talks to mita's Unix socket.
 
+## Dashboard
+
+The dashboard shows a server overview: CPU and per-core, memory and swap, disk and I/O, network,
+TCP/UDP sockets, uptime, load and processes. Charts refresh every 5 seconds, and the in-memory system
+history covers the last hour. The users table and recent events live in **Users** and **Diagnostics**.
+
 ## Logs
 
 - Panel: `journalctl -u noctra-ui -e` (login, apply errors, jobs).

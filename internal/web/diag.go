@@ -100,6 +100,7 @@ type diagnosticsData struct {
 	Metrics       string
 	Logs          string
 	Audit         []store.AuditEntry
+	Recent        []store.AuditEntry
 	JobID         string
 	ServiceStatus string
 	CheckKind     string
@@ -252,6 +253,11 @@ func (s *Server) diagnosticsData(ctx context.Context, lang, jobID string) *diagn
 	}
 	if a, err := s.st.RecentAudit(50); err == nil {
 		d.Audit = a
+		if len(a) > 10 {
+			d.Recent = a[:10]
+		} else {
+			d.Recent = a
+		}
 	}
 	return d
 }

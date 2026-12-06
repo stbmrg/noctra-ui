@@ -18,6 +18,7 @@ import (
 	"github.com/stbmrg/noctra-ui/internal/config"
 	"github.com/stbmrg/noctra-ui/internal/mita"
 	"github.com/stbmrg/noctra-ui/internal/store"
+	"github.com/stbmrg/noctra-ui/internal/sysmon"
 )
 
 //go:embed templates/*.html
@@ -37,6 +38,8 @@ type Server struct {
 	updateMu sync.Mutex
 	updating bool
 	backupMu sync.Mutex
+	sys      *sysmon.Sampler
+	sysOnce  sync.Once
 }
 
 func defaultStr(def, v string) string {
@@ -68,6 +71,9 @@ func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *S
 		"splitTags":    splitTags,
 		"default":      defaultStr,
 		"u64":          func(v uint64) int64 { return int64(v) },
+		"f1":           func(v float64) string { return fmt.Sprintf("%.1f", v) },
+		"f2":           func(v float64) string { return fmt.Sprintf("%.2f", v) },
+		"rate":         func(v float64) string { return mita.HumanBytes(int64(v)) + "/s" },
 		"div":          divide,
 		"list":         func(items ...string) []string { return items },
 		"safeURL":      func(s string) template.URL { return template.URL(s) },
@@ -235,6 +241,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /backups/restore", s.auth(http.HandlerFunc(s.handleBackupRestore)))
 	mux.Handle("GET /backups/download/{kind}/{name}", s.auth(http.HandlerFunc(s.handleBackupDownload)))
 	mux.Handle("GET /api/overview", s.auth(http.HandlerFunc(s.handleAPIOverview)))
+	mux.Handle("GET /api/system", s.auth(http.HandlerFunc(s.handleAPISystem)))
 	mux.Handle("GET /api/users/{id}/links", s.auth(http.HandlerFunc(s.handleAPILinks)))
 	mux.Handle("GET /api/jobs/{id}", s.auth(http.HandlerFunc(s.handleAPIJob)))
 	mux.Handle("GET /api/traffic", s.auth(http.HandlerFunc(s.handleAPITraffic)))

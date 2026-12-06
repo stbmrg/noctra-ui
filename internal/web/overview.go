@@ -3,15 +3,14 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net"
-	"os"
-	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/mita"
 	"github.com/stbmrg/noctra-ui/internal/store"
+	"github.com/stbmrg/noctra-ui/internal/sysmon"
 )
 
 type overviewData struct {
@@ -68,8 +67,24 @@ func (s *Server) loadOverview(ctx context.Context, lang string) *overviewData {
 			o.Ports = cfg.PortBindings
 		}
 	}
-	o.Load, o.MemUsed, o.MemTotal, o.DiskUsed, o.DiskTotal, o.Uptime = systemStats()
+	o.Load, o.MemUsed, o.MemTotal, o.DiskUsed, o.DiskTotal, o.Uptime = systemStats(s.systemSampler().Current())
 	return o
+}
+
+func (s *Server) systemSampler() *sysmon.Sampler {
+	s.sysOnce.Do(func() {
+		s.sys = sysmon.New(5*time.Second, time.Hour)
+		s.sys.Start()
+	})
+	return s.sys
+}
+
+func systemStats(snap sysmon.Snapshot) (load string, memUsed, memTotal, diskUsed, diskTotal uint64, uptime string) {
+	if !snap.Available {
+		return "", 0, 0, 0, 0, ""
+	}
+	load = fmt.Sprintf("%.2f / %.2f / %.2f", snap.CPU.Load1, snap.CPU.Load5, snap.CPU.Load15)
+	return load, snap.Memory.Used, snap.Memory.Total, snap.Disk.Used, snap.Disk.Total, snap.Uptime
 }
 
 func isPublicHost(host string) bool {
@@ -89,52 +104,8 @@ func effectiveHost(s *Server) string {
 	return detectPublicIP()
 }
 
-func systemStats() (load string, memUsed, memTotal, diskUsed, diskTotal uint64, uptime string) {
-	if b, err := os.ReadFile("/proc/loadavg"); err == nil {
-		f := strings.Fields(string(b))
-		if len(f) >= 3 {
-			load = f[0] + " / " + f[1] + " / " + f[2]
-		}
-	}
-	if b, err := os.ReadFile("/proc/meminfo"); err == nil {
-		var total, avail uint64
-		for _, line := range strings.Split(string(b), "\n") {
-			f := strings.Fields(line)
-			if len(f) < 2 {
-				continue
-			}
-			v, _ := strconv.ParseUint(f[1], 10, 64)
-			switch f[0] {
-			case "MemTotal:":
-				total = v * 1024
-			case "MemAvailable:":
-				avail = v * 1024
-			}
-		}
-		memTotal = total
-		if total > avail {
-			memUsed = total - avail
-		}
-	}
-	var stat syscall.Statfs_t
-	if err := syscall.Statfs("/", &stat); err == nil {
-		diskTotal = stat.Blocks * uint64(stat.Bsize)
-		free := stat.Bavail * uint64(stat.Bsize)
-		if diskTotal > free {
-			diskUsed = diskTotal - free
-		}
-	}
-	if b, err := os.ReadFile("/proc/uptime"); err == nil {
-		if f := strings.Fields(string(b)); len(f) > 0 {
-			if sec, err := strconv.ParseFloat(f[0], 64); err == nil {
-				uptime = (time.Duration(sec) * time.Second).Round(time.Minute).String()
-			}
-		}
-	}
-	return
-}
-
 func (s *Server) startBackground() {
+	s.systemSampler()
 	go func() {
 		ticker := time.NewTicker(5 * time.Minute)
 		defer ticker.Stop()

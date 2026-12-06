@@ -35,6 +35,8 @@
 - **Настройки сервера**: порты и диапазоны, адрес прослушивания, MTU, DNS-политика и статические хосты,
   `userHintIsMandatory`, интервал метрик, TCP idle timeout, traffic patterns; история конфигурации с diff и откатом.
 - **Мониторинг**: защищённые токеном Prometheus `/metrics` и JSON `/api/monitoring`, готовый шаблон Zabbix.
+- **Дашборд сервера**: CPU и per-core, память и swap, диск и I/O, сеть, TCP/UDP-соединения, uptime,
+  нагрузка, процессы, история метрик за час и живое обновление.
 - **Обновления**: панель (stable/beta) и mieru (stable), release notes, автоматические проверки, автообновление панели и mita с pre-update backup и автооткатом.
 - **Диагностика**: статус mieru/systemd, проверка статуса службы, NTP, BBR, прослушиваемые порты, метрики,
   журнал, аудит, reload/restart/stop/start.
