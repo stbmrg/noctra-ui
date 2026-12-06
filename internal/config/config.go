@@ -16,12 +16,13 @@ type Config struct {
 	TLSCert  string
 	TLSKey   string
 	MitaBin  string
+	MieruBin string
 	Version  string
 	PanelURL string
 }
 
 // Version is set at build time with -ldflags "-X .../internal/config.Version=...".
-var Version = "0.7.0"
+var Version = "0.7.1"
 
 func env(key, def string) string {
 	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
@@ -51,6 +52,7 @@ func Load() *Config {
 	flag.StringVar(&c.TLSCert, "tls-cert", env("NOCTRA_TLS_CERT", ""), "path to TLS certificate (PEM)")
 	flag.StringVar(&c.TLSKey, "tls-key", env("NOCTRA_TLS_KEY", ""), "path to TLS private key (PEM)")
 	flag.StringVar(&c.MitaBin, "mita-bin", env("NOCTRA_MITA_BIN", "/usr/bin/mita"), "path to the mita binary")
+	flag.StringVar(&c.MieruBin, "mieru-bin", env("NOCTRA_MIERU_BIN", "/usr/local/bin/mieru"), "path to the mieru client binary used by cascades")
 	flag.StringVar(&c.PanelURL, "panel-url", env("NOCTRA_PANEL_URL", ""), "public panel URL used for subscription links, e.g. https://panel.example.com")
 	flag.BoolVar(&showVersion, "version", false, "print version and exit")
 	flag.Parse()

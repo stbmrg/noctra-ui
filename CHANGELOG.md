@@ -1,5 +1,35 @@
 # История изменений / Changelog
 
+## 0.7.1 — в разработке / in development
+
+### Русский
+
+- В разделе **Подключения** появился каскад серверов: вход A передаёт исходящий трафик на
+  выход B через локальный клиент mieru и зашифрованный туннель. Публичный SOCKS5 между
+  серверами не используется.
+- Можно выбрать маршрут «весь трафик» или только указанные домены/IP. Пользовательские
+  правила проверяются раньше автоматического правила каскада.
+- Активен один каскад; остальные записи можно хранить выключенными. Список прокручивается
+  при большом количестве записей.
+- Ссылка B хранится зашифрованной; локальный SOCKS5 слушает только `127.0.0.1`.
+  Коннектор запускается отдельной systemd-службой `noctra-cascade@<id>`.
+- Установщик вместе с mita ставит клиент `mieru`, необходимый для каскада.
+- Добавлено руководство по каскадам.
+
+### English
+
+- The **Connections** section now supports a server cascade: entry A sends outbound traffic
+  to exit B through a local mieru client and an encrypted tunnel. No public SOCKS5 is used
+  between the servers.
+- Choose “all traffic” or only the listed domains/IPs. User rules are evaluated before the
+  managed cascade rule.
+- One cascade is active at a time; other entries can be stored disabled. The list scrolls when
+  there are many entries.
+- The B link is stored encrypted; the local SOCKS5 listener binds to `127.0.0.1` only. The
+  connector runs as a separate `noctra-cascade@<id>` systemd unit.
+- The installer now installs the `mieru` client together with mita.
+- Added a cascade guide.
+
 ## 0.7.0 — 2026-12-06
 
 ### Русский

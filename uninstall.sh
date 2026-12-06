@@ -64,6 +64,18 @@ systemctl daemon-reload
 rm -f /usr/local/bin/noctra-ui /usr/local/bin/noctra-ui.bak
 log "Removed the Noctra UI service and binary"
 
+# Cascade connectors are separate systemd instances and must not survive the
+# panel that owns their configs.
+for unit in $(systemctl list-units --all --plain --no-legend 'noctra-cascade@*.service' 2>/dev/null | awk '{print $1}'); do
+  systemctl stop "$unit" 2>/dev/null || true
+  systemctl disable "$unit" 2>/dev/null || true
+  systemctl reset-failed "$unit" 2>/dev/null || true
+done
+rm -f /etc/systemd/system/noctra-cascade@.service
+rm -f /etc/systemd/system/multi-user.target.wants/noctra-cascade@*.service
+systemctl daemon-reload
+log "Stopped cascade connectors"
+
 if [[ "$PURGE" == "yes" ]]; then
   rm -rf /etc/noctra-ui
   rm -f /etc/sysctl.d/99-noctra-bbr.conf
@@ -94,6 +106,7 @@ if [[ "$REMOVE_MITA" == "yes" ]]; then
   fi
 
   rm -rf /etc/mita /var/lib/mita /var/run/mita
+  rm -f /usr/local/bin/mieru
   systemctl daemon-reload
 
   if getent passwd mita >/dev/null 2>&1; then

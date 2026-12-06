@@ -101,6 +101,22 @@ func (s *Store) Migrate() error {
 			config_json TEXT NOT NULL,
 			updated_at TEXT NOT NULL
 		)`,
+		`CREATE TABLE IF NOT EXISTS cascades (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			name TEXT NOT NULL,
+			enabled INTEGER NOT NULL DEFAULT 0,
+			link_enc TEXT NOT NULL,
+			local_socks_port INTEGER NOT NULL,
+			rpc_port INTEGER NOT NULL,
+			route_mode TEXT NOT NULL DEFAULT 'all',
+			route_domains TEXT NOT NULL DEFAULT '',
+			route_ips TEXT NOT NULL DEFAULT '',
+			status TEXT NOT NULL DEFAULT '',
+			last_error TEXT NOT NULL DEFAULT '',
+			last_check TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		)`,
 		`CREATE TABLE IF NOT EXISTS traffic (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			username TEXT NOT NULL,
@@ -406,6 +422,112 @@ func (s *Store) SetServerConfig(jsonStr string) error {
 	_, err := s.db.Exec(`INSERT INTO server_config(id, config_json, updated_at) VALUES(1, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET config_json = excluded.config_json, updated_at = excluded.updated_at`,
 		jsonStr, time.Now().UTC().Format(timeLayout))
+	return err
+}
+
+// ---------- cascades ----------
+
+type Cascade struct {
+	ID             int64
+	Name           string
+	Enabled        bool
+	LinkEnc        string
+	LocalSocksPort int
+	RPCPort        int
+	RouteMode      string
+	RouteDomains   string
+	RouteIPs       string
+	Status         string
+	LastError      string
+	LastCheck      string
+	CreatedAt      string
+	UpdatedAt      string
+}
+
+const cascadeColumns = `id, name, enabled, link_enc, local_socks_port, rpc_port,
+	route_mode, route_domains, route_ips, status, last_error, last_check, created_at, updated_at`
+
+func scanCascade(sc scanner) (*Cascade, error) {
+	var c Cascade
+	var enabled int
+	if err := sc.Scan(&c.ID, &c.Name, &enabled, &c.LinkEnc, &c.LocalSocksPort, &c.RPCPort,
+		&c.RouteMode, &c.RouteDomains, &c.RouteIPs, &c.Status, &c.LastError, &c.LastCheck,
+		&c.CreatedAt, &c.UpdatedAt); err != nil {
+		return nil, err
+	}
+	c.Enabled = enabled != 0
+	return &c, nil
+}
+
+func (s *Store) ListCascades() ([]*Cascade, error) {
+	rows, err := s.db.Query(`SELECT ` + cascadeColumns + ` FROM cascades ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []*Cascade
+	for rows.Next() {
+		c, err := scanCascade(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) CascadeByID(id int64) (*Cascade, error) {
+	c, err := scanCascade(s.db.QueryRow(`SELECT `+cascadeColumns+` FROM cascades WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return c, err
+}
+
+func (s *Store) SaveCascade(c *Cascade) error {
+	now := time.Now().UTC().Format(timeLayout)
+	if c.RouteMode == "" {
+		c.RouteMode = "all"
+	}
+	if c.ID == 0 {
+		c.CreatedAt = now
+		c.UpdatedAt = now
+		res, err := s.db.Exec(`INSERT INTO cascades(name, enabled, link_enc, local_socks_port, rpc_port,
+			route_mode, route_domains, route_ips, status, last_error, last_check, created_at, updated_at)
+			VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			c.Name, boolInt(c.Enabled), c.LinkEnc, c.LocalSocksPort, c.RPCPort,
+			c.RouteMode, c.RouteDomains, c.RouteIPs, c.Status, c.LastError, c.LastCheck,
+			c.CreatedAt, c.UpdatedAt)
+		if err != nil {
+			return err
+		}
+		c.ID, _ = res.LastInsertId()
+		return nil
+	}
+	c.UpdatedAt = now
+	_, err := s.db.Exec(`UPDATE cascades SET name = ?, enabled = ?, link_enc = ?, local_socks_port = ?,
+		rpc_port = ?, route_mode = ?, route_domains = ?, route_ips = ?, status = ?,
+		last_error = ?, last_check = ?, updated_at = ? WHERE id = ?`,
+		c.Name, boolInt(c.Enabled), c.LinkEnc, c.LocalSocksPort, c.RPCPort,
+		c.RouteMode, c.RouteDomains, c.RouteIPs, c.Status, c.LastError, c.LastCheck,
+		c.UpdatedAt, c.ID)
+	return err
+}
+
+func (s *Store) DisableOtherCascades(id int64) error {
+	_, err := s.db.Exec(`UPDATE cascades SET enabled = 0, updated_at = ? WHERE id != ?`, time.Now().UTC().Format(timeLayout), id)
+	return err
+}
+
+func (s *Store) DeleteCascade(id int64) error {
+	_, err := s.db.Exec(`DELETE FROM cascades WHERE id = ?`, id)
+	return err
+}
+
+func (s *Store) SetCascadeStatus(id int64, status, lastError string) error {
+	now := time.Now().UTC().Format(timeLayout)
+	_, err := s.db.Exec(`UPDATE cascades SET status = ?, last_error = ?, last_check = ?, updated_at = ? WHERE id = ?`,
+		status, lastError, now, now, id)
 	return err
 }
 

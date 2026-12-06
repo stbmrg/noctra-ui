@@ -24,6 +24,76 @@
   </div>
 </section>
 
+{{if $d.Cascade}}
+{{$c := $d.Cascade}}
+{{$e := $c.Edit}}
+<section class="card" id="cascade">
+  <div class="card-head">
+    <h2>{{.T "cascade.title"}}</h2>
+    <div class="actions">
+      <a class="btn btn-ghost btn-sm" href="/outbounds#cascade">{{.T "cascade.add"}}</a>
+      <span class="badge badge-muted">{{.T "cascade.badge"}}</span>
+    </div>
+  </div>
+  <div class="card-body stack">
+    <p class="hint">{{.T "cascade.intro"}}</p>
+    {{if $c.Errors}}<div class="flash flash-err"><div><b>{{.T "cascade.error_title"}}</b><ul class="err-list">{{range $c.Errors}}<li>{{.}}</li>{{end}}</ul></div></div>{{end}}
+    {{if $c.Cascades}}
+    <div class="cascade-list">
+      {{range $c.Cascades}}
+      <div class="cascade-row">
+        <div class="cascade-row-main">
+          <b>{{.Name}}</b>
+          <span class="badge {{if .Enabled}}badge-ok{{else}}badge-muted{{end}}">{{if .Enabled}}{{$.T "cascade.enabled"}}{{else}}{{$.T "cascade.disabled"}}{{end}}</span>
+          <small class="muted mono">127.0.0.1:{{.LocalSocksPort}} · {{if eq .RouteMode "all"}}{{$.T "cascade.route_all_short"}}{{else}}{{$.T "cascade.route_rules_short"}}{{end}}</small>
+          {{if .Status}}<small class="muted">{{$.T "cascade.service"}}: {{systemdText .Status $.Lang}}</small>{{end}}
+          {{if .LastError}}<small class="cascade-error">{{.LastError}}</small>{{end}}
+        </div>
+        <div class="actions">
+          <a class="btn btn-ghost btn-sm" href="/outbounds?cascade={{.ID}}#cascade">{{$.T "common.edit"}}</a>
+          <form method="post" action="/outbounds/cascade/test" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button class="btn btn-ghost btn-sm" type="submit">{{$.T "cascade.test"}}</button></form>
+          <form method="post" action="/outbounds/cascade/toggle" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="enabled" value="{{if .Enabled}}{{else}}on{{end}}"><button class="btn {{if .Enabled}}btn-warn{{else}}btn-primary{{end}} btn-sm" type="submit">{{if .Enabled}}{{$.T "cascade.disable"}}{{else}}{{$.T "cascade.enable"}}{{end}}</button></form>
+          <form method="post" action="/outbounds/cascade/delete" class="inline" data-confirm="{{$.T "cascade.delete_confirm"}}"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button class="btn btn-danger btn-sm" type="submit">{{$.T "common.delete"}}</button></form>
+        </div>
+      </div>
+      {{end}}
+    </div>
+    {{else}}
+    <div class="empty-inline muted">{{.T "cascade.empty"}}</div>
+    {{end}}
+
+    <form method="post" action="/outbounds/cascade" class="stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="hidden" name="id" value="{{if $e}}{{$e.ID}}{{end}}">
+      <div class="grid grid-3 compact">
+        <label class="field"><span>{{.T "cascade.name"}}</span><input class="input" name="name" value="{{if $e}}{{$e.Name}}{{end}}" placeholder="exit-b"></label>
+        <label class="field"><span>{{.T "cascade.socks_port"}}</span><input class="input" type="number" min="1025" max="65535" name="local_socks_port" value="{{if $e}}{{$e.LocalSocksPort}}{{else}}1181{{end}}"></label>
+        <label class="field"><span>{{.T "cascade.rpc_port"}}</span><input class="input" type="number" min="1025" max="65535" name="rpc_port" value="{{if $e}}{{$e.RPCPort}}{{else}}8964{{end}}"></label>
+      </div>
+      <label class="field"><span>{{.T "cascade.link"}}</span>
+        <input class="input mono" type="password" name="link" autocomplete="new-password" placeholder="{{if $e}}{{.T "cascade.link_keep"}}{{else}}mierus://...{{end}}" {{if not $e}}required{{end}}>
+        <small class="hint">{{.T "cascade.link_help"}}</small>
+      </label>
+      <div class="grid grid-2 compact">
+        <label class="field"><span>{{.T "cascade.route_mode"}}</span>
+          <select class="select" name="route_mode">
+            <option value="all" {{if or (not $e) (eq $e.RouteMode "all")}}selected{{end}}>{{.T "cascade.route_all"}}</option>
+            <option value="rules" {{if and $e (eq $e.RouteMode "rules")}}selected{{end}}>{{.T "cascade.route_rules"}}</option>
+          </select>
+        </label>
+        <div class="field"><span>{{.T "cascade.enabled"}}</span><label class="check"><input type="checkbox" name="enabled" {{if or (not $e) $e.Enabled}}checked{{end}}> {{.T "cascade.enable"}}</label></div>
+      </div>
+      <div class="grid grid-2 compact">
+        <label class="field"><span>{{.T "cascade.domains"}}</span><textarea class="input mono" name="route_domains" rows="3" placeholder="example.com, chatgpt.com">{{if $e}}{{$e.RouteDomains}}{{end}}</textarea></label>
+        <label class="field"><span>{{.T "cascade.ips"}}</span><textarea class="input mono" name="route_ips" rows="3" placeholder="8.8.8.8/32">{{if $e}}{{$e.RouteIPs}}{{end}}</textarea></label>
+      </div>
+      <p class="hint">{{.T "cascade.managed_help"}}</p>
+      <div><button class="btn btn-primary" type="submit">{{.T "common.save"}}</button></div>
+    </form>
+  </div>
+</section>
+{{end}}
+
 <form id="outbounds-form" method="post" action="/outbounds" class="stack" data-dirty-form>
   <input type="hidden" name="csrf" value="{{.CSRF}}">
   <div class="form-dock">

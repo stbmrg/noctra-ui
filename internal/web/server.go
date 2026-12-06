@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/backup"
+	"github.com/stbmrg/noctra-ui/internal/cascade"
 	"github.com/stbmrg/noctra-ui/internal/config"
 	"github.com/stbmrg/noctra-ui/internal/mita"
 	"github.com/stbmrg/noctra-ui/internal/store"
@@ -40,6 +41,7 @@ type Server struct {
 	backupMu sync.Mutex
 	sys      *sysmon.Sampler
 	sysOnce  sync.Once
+	cascades *cascade.Manager
 }
 
 func defaultStr(def, v string) string {
@@ -58,6 +60,7 @@ func divide(a, b int) int {
 
 func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *Server {
 	s := &Server{cfg: cfg, st: st, mita: runner, key: key, jobs: newJobManager()}
+	s.cascades = cascade.NewManager(cfg.DataDir, cfg.MieruBin)
 	s.backups = backup.NewManager(backup.DefaultRoot, cfg.DataDir, cfg.Version)
 	funcs := template.FuncMap{
 		"human":        mita.HumanBytes,
@@ -215,6 +218,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /server/history/{id}/rollback", s.auth(http.HandlerFunc(s.handleConfigRollback)))
 	mux.Handle("GET /outbounds", s.auth(http.HandlerFunc(s.handleOutbounds)))
 	mux.Handle("POST /outbounds", s.auth(http.HandlerFunc(s.handleOutboundsSave)))
+	mux.Handle("POST /outbounds/cascade", s.auth(http.HandlerFunc(s.handleCascadeSave)))
+	mux.Handle("POST /outbounds/cascade/toggle", s.auth(http.HandlerFunc(s.handleCascadeToggle)))
+	mux.Handle("POST /outbounds/cascade/delete", s.auth(http.HandlerFunc(s.handleCascadeDelete)))
+	mux.Handle("POST /outbounds/cascade/test", s.auth(http.HandlerFunc(s.handleCascadeTest)))
 	mux.Handle("GET /terminal", s.auth(http.HandlerFunc(s.handleTerminal)))
 	mux.Handle("GET /terminal/ws", s.auth(http.HandlerFunc(s.handleTerminalWS)))
 	mux.Handle("GET /diagnostics", s.auth(http.HandlerFunc(s.handleDiagnostics)))

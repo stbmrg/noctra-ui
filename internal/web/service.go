@@ -117,6 +117,9 @@ func (s *Server) buildConfig(ctx context.Context) ([]byte, error) {
 		}
 		cfg.Users = append(cfg.Users, u)
 	}
+	if err := s.applyCascadeEgress(&cfg); err != nil {
+		return nil, err
+	}
 	return json.MarshalIndent(cfg, "", "  ")
 }
 

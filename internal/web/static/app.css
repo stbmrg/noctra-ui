@@ -869,3 +869,33 @@ body.drawer-open .drawer-backdrop { opacity: 1; pointer-events: auto; }
 }
 
 
+.cascade-list {
+  max-height: 360px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.cascade-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.cascade-row:last-child { border-bottom: 0; }
+.cascade-row-main {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.cascade-row .actions { flex-wrap: wrap; }
+.cascade-error {
+  color: var(--err);
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+

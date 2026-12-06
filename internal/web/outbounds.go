@@ -15,6 +15,7 @@ type outboundsPageData struct {
 	Proxies []mita.EgressProxy
 	Rules   []mita.EgressRule
 	Errors  []string
+	Cascade *cascadeView
 }
 
 func (s *Server) outboundsData() *outboundsPageData {
@@ -44,9 +45,12 @@ func splitValues(v string) []string {
 
 func (s *Server) handleOutbounds(w http.ResponseWriter, r *http.Request) {
 	lang := s.lang(r)
+	data := s.outboundsData()
+	editID := int64(parseIntDefault(r.URL.Query().Get("cascade"), 0))
+	data.Cascade = s.cascadeViewData(r.Context(), editID)
 	s.render(w, r, "outbounds", pageData{
 		Title: T(lang, "outbounds.title"), Active: "outbounds",
-		Data: s.outboundsData(),
+		Data: data,
 	})
 }
 

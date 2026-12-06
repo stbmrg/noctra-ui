@@ -71,8 +71,52 @@ func TestUserTagsAndConfigHistory(t *testing.T) {
 	}
 }
 
-func TestSnapshot(t *testing.T) {
+func TestCascadeCRUD(t *testing.T) {
+	st := newTestStore(t)
+	c := &Cascade{Name: "exit-b", Enabled: true, LinkEnc: "enc", LocalSocksPort: 1181, RPCPort: 8964, RouteMode: "all"}
+	if err := st.SaveCascade(c); err != nil {
+		t.Fatal(err)
+	}
+	if c.ID == 0 {
+		t.Fatal("cascade id was not assigned")
+	}
+	got, err := st.CascadeByID(c.ID)
+	if err != nil || got == nil || got.Name != "exit-b" || !got.Enabled {
+		t.Fatalf("CascadeByID = %+v, %v", got, err)
+	}
+	got.Enabled = false
+	got.RouteMode = "rules"
+	got.RouteDomains = "example.com"
+	if err := st.SaveCascade(got); err != nil {
+		t.Fatal(err)
+	}
+	c2 := &Cascade{Name: "exit-c", Enabled: true, LinkEnc: "enc2", LocalSocksPort: 1182, RPCPort: 8965}
+	if err := st.SaveCascade(c2); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.DisableOtherCascades(c2.ID); err != nil {
+		t.Fatal(err)
+	}
+	old, _ := st.CascadeByID(c.ID)
+	if old.Enabled {
+		t.Fatal("old cascade should be disabled")
+	}
+	if err := st.SetCascadeStatus(c2.ID, "active", ""); err != nil {
+		t.Fatal(err)
+	}
+	list, err := st.ListCascades()
+	if err != nil || len(list) != 2 {
+		t.Fatalf("ListCascades = %+v, %v", list, err)
+	}
+	if err := st.DeleteCascade(c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := st.CascadeByID(c.ID); got != nil {
+		t.Fatal("cascade was not deleted")
+	}
+}
 
+func TestSnapshot(t *testing.T) {
 	st := newTestStore(t)
 	if err := st.SetSetting("panel_lang", "ru"); err != nil {
 		t.Fatal(err)

@@ -5,7 +5,7 @@ set -euo pipefail
 
 REPO="${NOCTRA_REPO:-stbmrg/noctra-ui}"
 REF="${NOCTRA_REF:-refs/heads/main}"
-PANEL_VERSION="${NOCTRA_VERSION:-0.7.0}"
+PANEL_VERSION="${NOCTRA_VERSION:-0.7.1}"
 BIN_NAME="noctra-ui"
 PREFIX="/usr/local/bin"
 ETC_DIR="/etc/noctra-ui"
@@ -325,8 +325,36 @@ install_mita() {
   logt "mita is installed and running" "mita установлен и запущен"
 }
 
+# The cascade feature uses the mieru client on the entry server. The mita
+# package only ships the server binary, so install the matching client binary
+# from the same upstream release. A failure leaves the panel usable; the
+# cascade card will show a clear "binary not found" error.
+install_mieru_client() {
+  local ver pkg url
+  ver="${MITA_VERSION#v}"
+  if [[ -z "$ver" ]]; then
+    ver="$(curl -fsSL --retry 3 https://api.github.com/repos/enfein/mieru/releases/latest \
+      | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n1)"
+  fi
+  if [[ -z "$ver" ]]; then
+    warnt "cannot detect the mieru client version; cascades will be unavailable" "не удалось определить версию mieru client; каскады будут недоступны"
+    return 0
+  fi
+  pkg="mieru_${ver}_linux_${ARCH}.tar.gz"
+  url="https://github.com/enfein/mieru/releases/download/v${ver}/${pkg}"
+  logt "Installing mieru client ${ver}" "Устанавливаю mieru client ${ver}"
+  if ! curl -fsSL --retry 3 "$url" -o "$TMP_DIR/$pkg"; then
+    warnt "cannot download $url; cascades will be unavailable" "не удалось скачать $url; каскады будут недоступны"
+    return 0
+  fi
+  tar -xzf "$TMP_DIR/$pkg" -C "$TMP_DIR" mieru
+  install -m 0755 "$TMP_DIR/mieru" "${PREFIX}/mieru"
+  logt "Installed ${PREFIX}/mieru" "Установлен ${PREFIX}/mieru"
+}
+
 if [[ "$WITH_MITA" == "yes" ]]; then
   install_mita
+  install_mieru_client
 fi
 
 # ---------- TLS ----------
@@ -606,6 +634,7 @@ if [[ "$INSTALL_LANG" == "ru" ]]; then
 Дальше:
   1. Откройте панель и войдите.
   2. Создайте первого пользователя. mieru (mita) уже установлен; прокси запустится автоматически.
+     Клиент mieru для каскадов установлен в /usr/local/bin/mieru.
   3. Откройте порты панели и mieru в firewall/security group:
        ufw allow ${PORT}/tcp
        ufw allow 42242/tcp
@@ -622,6 +651,7 @@ else
 Next steps:
   1. Open the panel and sign in.
   2. Create the first user. mieru (mita) is already installed; the proxy starts automatically after the first user.
+     The mieru client used by cascades is installed at /usr/local/bin/mieru.
   3. Open the panel and mieru ports in your firewall/security group:
        ufw allow ${PORT}/tcp
        ufw allow 42242/tcp

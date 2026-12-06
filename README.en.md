@@ -19,7 +19,7 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 ## Features
 
 - **One-command installation** on Ubuntu 24.04+, Debian 12+, RHEL/Rocky 9+ (amd64/arm64): asks for the language and panel port, and offers a trusted short-lived Let’s Encrypt IP certificate (auto-renewed by `acme.sh`), Let’s Encrypt for a domain, or self-signed.
-- **Automatic mieru (mita) install** during panel setup; updates from the **Updates** section and automatic checks when signing in.
+- **Automatic mieru install (mita and the mieru client)** during panel setup; updates from the **Updates** section and automatic checks when signing in.
 - **Update center**: short panel version on the dashboard, GitHub release checks, one-click panel install with SHA256 verification, and stable mieru versions selected for update or rollback.
 - **Backups**: manual and scheduled (daily/3 days/weekly/monthly after 04:00), 3 copies, a separate pre-update backup, archive download/upload and restore to a new IP without carrying old TLS certificates.
 - **SSH management**: `sudo noctra-ui` opens a menu with service status, start/stop/restart, **current** access credentials, password reset, a full uninstall, panel reinstall and panel/mieru updates with a backup first.
@@ -42,7 +42,8 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 - **Diagnostics**: mieru/systemd status, service-status check, NTP, BBR, listening ports, metrics, journal,
   audit log, reload/restart/stop/start.
 - **Network checks**: ping a domain/IP, TCP port check (telnet-like) and traceroute from the panel.
-- **Connections**: a separate page for SOCKS5 proxies and Direct/Block rules.
+- **Connections**: a separate page for SOCKS5 proxies, Direct/Block rules and a server cascade
+  A → B through a local mieru connector (no public SOCKS5 between the servers).
 - **Web SSH terminal**: connect from the panel to another server; credentials stay in an encrypted browser vault.
 - **PWA**: install the panel as an app from Chrome/Edge/Safari (requires HTTPS).
 - **Security**: bcrypt admin password, an AES-256-GCM encrypted copy for the management menu, sessions with CSRF, login rate limit, client-password encryption, CSP, audit trail.
@@ -135,7 +136,8 @@ After installation:
    password if it has not been changed yet.
 
 Full instructions: [Installation](docs/en/installation.md) ·
-[Configuration](docs/en/configuration.md) · [Clients](docs/en/clients.md).
+[Configuration](docs/en/configuration.md) · [Server cascade](docs/en/cascades.md) ·
+[Clients](docs/en/clients.md).
 
 ## Uninstall
 
