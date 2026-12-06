@@ -22,6 +22,14 @@ func (s *Server) handleAPIOverview(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, s.loadOverview(ctx, s.lang(r)))
 }
 
+func (s *Server) handleAPISystem(w http.ResponseWriter, r *http.Request) {
+	sampler := s.systemSampler()
+	writeJSON(w, http.StatusOK, map[string]any{
+		"current": sampler.Current(),
+		"history": sampler.History(),
+	})
+}
+
 func (s *Server) handleAPILinks(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
@@ -60,7 +68,7 @@ type trafficPoint struct {
 }
 
 func (s *Server) handleAPITraffic(w http.ResponseWriter, r *http.Request) {
-	since := time.Now().Add(-14 * 24 * time.Hour).Unix()
+	since := time.Now().Add(-30 * 24 * time.Hour).Unix()
 	points, err := s.st.TrafficSeries(since)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal"})

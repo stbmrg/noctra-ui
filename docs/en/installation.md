@@ -57,7 +57,7 @@ sudo bash /tmp/noctra-install.sh
 | `--no-tls` | off | serve over HTTP only |
 | `--tls-cert PATH` / `--tls-key PATH` | — | serve the panel over HTTPS directly |
 | `--panel-url URL` | — | public base URL used in subscription links (e.g. `https://panel.example.com`) |
-| `--version V` | `0.6.0` | panel version to download |
+| `--version V` | `0.7.0` | panel version to download |
 | `--ref REF` | `refs/heads/main` | git ref (branch, tag, commit) for downloads |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | download source repository (forks) |
 | `--binary PATH` | — | install a local binary, skip download |
@@ -152,7 +152,9 @@ During an interactive install the script asks for the language, panel port and c
 
 Existing certificates can be supplied with `--tls-cert` and `--tls-key`. The generated certificate
 lives in `/etc/noctra-ui/tls/`; for an IP certificate `acme.sh` keeps the renewal configuration and
-cron job.
+cron job. IP certificates use an **RSA 2048** key and the shorter
+`YR1 → Root YR → ISRG Root X1` chain, which is more compatible with older browsers. If a browser
+already showed a warning, fully restart it after the certificate is replaced.
 
 A self-signed certificate is fine for signing in to the panel in a browser (after accepting the
 warning), but mobile clients such as Hiddify 5.9+ do not trust it and may refuse to download the

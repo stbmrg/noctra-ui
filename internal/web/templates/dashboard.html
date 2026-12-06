@@ -1,49 +1,88 @@
 {{define "content"}}
 {{$o := .Data.Overview}}
-<div class="grid grid-5">
-  <div class="card stat">
-    <span class="stat-label">{{.T "dash.mita_status"}}</span>
-    <div class="stat-value">
-      {{if $o.Installed}}{{if $o.Running}}<span class="dot dot-ok"></span> {{statusText $o.Status .Lang}}{{else}}<span class="dot dot-warn"></span> {{statusText $o.Status .Lang}}{{end}}{{else}}<span class="dot dot-err"></span> {{.T "dash.not_installed"}}{{end}}
+{{$s := .Data.System}}
+{{$sysOK := and $s $s.Available}}
+<div class="sys-board" data-system-dashboard data-api="/api/system" data-empty="{{.T "sys.unavailable"}}">
+<div class="sys-grid">
+  <section class="card sys-card" aria-labelledby="sys-cpu-title">
+    <div class="sys-card-head">
+      <span class="sys-card-icon">{{template "i-pulse"}}</span>
+      <span class="sys-card-label" id="sys-cpu-title">{{.T "sys.cpu"}}</span>
+      <span class="badge badge-muted">{{if $sysOK}}{{$s.CPU.Cores}} {{.T "sys.cores"}}{{else}}—{{end}}</span>
     </div>
-    <span class="stat-sub">{{if $o.Version}}{{$o.Version}}{{else}}{{.T "common.unknown"}}{{end}}</span>
-  </div>
-  <div class="card stat">
-    <span class="stat-label">{{.T "dash.users"}}</span>
-    <div class="stat-value">{{$o.UsersActive}}<span class="stat-dim">/{{$o.Users}}</span></div>
-    <span class="stat-sub">{{.T "common.online"}} · {{.T "dash.active_conn"}}: {{$o.Connections}}</span>
-  </div>
-  <div class="card stat">
-    <span class="stat-label">{{.T "dash.traffic_today"}}</span>
-    <div class="stat-value">{{human $o.Traffic1d}}</div>
-    <span class="stat-sub">{{.T "common.today"}}</span>
-  </div>
-  <div class="card stat">
-    <span class="stat-label">{{.T "dash.traffic_month"}}</span>
-    <div class="stat-value">{{human $o.Traffic30d}}</div>
-    <span class="stat-sub">{{.T "common.month"}}</span>
-  </div>
-  <div class="card stat panel-version{{if or .Data.PanelUpdateAvailable .Data.MitaUpdateAvailable}} has-update{{end}}">
-    <div class="panel-version-title">Версия панели <b>{{shortVersion .Data.PanelVersion}}</b></div>
-    {{if or .Data.PanelUpdateAvailable .Data.MitaUpdateAvailable}}
-    <a class="panel-update-notice" href="/updates">Доступно обновление</a>
-    {{else}}
-    <a class="btn btn-ghost btn-sm panel-check-cta" href="/updates?check=1">Проверить обновления</a>
-    {{end}}
-  </div>
+    <div class="sys-big"><span data-sys-value="cpu_percent">{{if $sysOK}}{{f1 $s.CPU.Percent}}{{else}}—{{end}}</span><small>%</small></div>
+    <div class="sys-detail" data-sys-text="cpu_detail">
+      {{if $sysOK}}{{$s.CPU.Cores}} {{.T "sys.cpu_detail"}}{{if $s.CPU.Model}} · {{$s.CPU.Model}}{{end}}{{else}}{{.T "sys.unavailable"}}{{end}}
+    </div>
+    <div class="sys-cores" data-sys-cores>
+      {{if $sysOK}}{{range $s.CPU.PerCore}}<span>{{f1 .}}%</span>{{end}}{{end}}
+    </div>
+    <div class="sys-foot">
+      <span>{{.T "sys.load"}} <b data-sys-text="load">{{if $sysOK}}{{f2 $s.CPU.Load1}} / {{f2 $s.CPU.Load5}} / {{f2 $s.CPU.Load15}}{{else}}—{{end}}</b></span>
+      <span>{{.T "sys.avg"}} <b data-sys-avg="cpu">—</b> · {{.T "sys.peak"}} <b data-sys-peak="cpu">—</b></span>
+    </div>
+    <div class="sys-chart"><svg data-sys-chart="cpu" viewBox="0 0 320 58" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+  </section>
+
+  <section class="card sys-card" aria-labelledby="sys-ram-title">
+    <div class="sys-card-head">
+      <span class="sys-card-icon">{{template "i-server"}}</span>
+      <span class="sys-card-label" id="sys-ram-title">{{.T "sys.ram"}}</span>
+      <span class="badge badge-muted">{{if $sysOK}}{{.T "sys.used"}}{{else}}—{{end}}</span>
+    </div>
+    <div class="sys-big"><span data-sys-value="memory_percent">{{if $sysOK}}{{f1 $s.Memory.Percent}}{{else}}—{{end}}</span><small>%</small></div>
+    <div class="sys-detail" data-sys-text="memory_detail">
+      {{if $sysOK}}{{human (u64 $s.Memory.Used)}} / {{human (u64 $s.Memory.Total)}}{{else}}—{{end}}
+    </div>
+    <div class="sys-foot">
+      <span>{{.T "sys.swap"}} <b data-sys-text="swap">{{if $sysOK}}{{human (u64 $s.Swap.Used)}} / {{human (u64 $s.Swap.Total)}}{{else}}—{{end}}</b></span>
+      <span>{{.T "sys.avg"}} <b data-sys-avg="memory">—</b> · {{.T "sys.peak"}} <b data-sys-peak="memory">—</b></span>
+    </div>
+    <div class="sys-chart"><svg data-sys-chart="memory" viewBox="0 0 320 58" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+  </section>
+
+  <section class="card sys-card" aria-labelledby="sys-disk-title">
+    <div class="sys-card-head">
+      <span class="sys-card-icon">{{template "i-backup"}}</span>
+      <span class="sys-card-label" id="sys-disk-title">{{.T "sys.disk"}}</span>
+      <span class="badge badge-muted">{{if $sysOK}}{{.T "sys.free"}}{{else}}—{{end}}</span>
+    </div>
+    <div class="sys-big"><span data-sys-value="disk_percent">{{if $sysOK}}{{f1 $s.Disk.Percent}}{{else}}—{{end}}</span><small>%</small></div>
+    <div class="sys-detail" data-sys-text="disk_detail">
+      {{if $sysOK}}{{human (u64 $s.Disk.Used)}} / {{human (u64 $s.Disk.Total)}} · {{.T "sys.free"}} {{human (u64 $s.Disk.Free)}}{{else}}—{{end}}
+    </div>
+    <div class="sys-foot">
+      <span>{{.T "sys.io"}} <b data-sys-text="disk_io">{{if $sysOK}}R {{rate $s.Disk.ReadRate}} · W {{rate $s.Disk.WriteRate}}{{else}}—{{end}}</b></span>
+      <span>{{.T "sys.avg"}} <b data-sys-avg="disk">—</b> · {{.T "sys.peak"}} <b data-sys-peak="disk">—</b></span>
+    </div>
+    <div class="sys-chart"><svg data-sys-chart="disk" viewBox="0 0 320 58" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+  </section>
+
+  <section class="card sys-card" aria-labelledby="sys-net-title">
+    <div class="sys-card-head">
+      <span class="sys-card-icon">{{template "i-outbounds"}}</span>
+      <span class="sys-card-label" id="sys-net-title">{{.T "sys.network"}}</span>
+      <span class="badge badge-muted" data-sys-text="iface">{{if $sysOK}}{{default "—" $s.Network.Interface}}{{else}}—{{end}}</span>
+    </div>
+    <div class="sys-net-values">
+      <div><span class="sys-net-arrow up">↑</span><b data-sys-value="net_up">{{if $sysOK}}{{rate $s.Network.Up}}{{else}}—{{end}}</b></div>
+      <div><span class="sys-net-arrow down">↓</span><b data-sys-value="net_down">{{if $sysOK}}{{rate $s.Network.Down}}{{else}}—{{end}}</b></div>
+    </div>
+    <div class="sys-detail">
+      <span>{{.T "sys.sent"}} <b data-sys-text="net_sent">{{if $sysOK}}{{human (u64 $s.Network.Sent)}}{{else}}—{{end}}</b></span>
+      <span>{{.T "sys.recv"}} <b data-sys-text="net_recv">{{if $sysOK}}{{human (u64 $s.Network.Recv)}}{{else}}—{{end}}</b></span>
+    </div>
+    <div class="sys-foot">
+      <span>{{.T "sys.tcp"}} <b data-sys-text="tcp">{{if $sysOK}}{{$s.Network.TCP}}{{else}}—{{end}}</b> · {{.T "sys.udp"}} <b data-sys-text="udp">{{if $sysOK}}{{$s.Network.UDP}}{{else}}—{{end}}</b></span>
+      <span>{{.T "sys.avg"}} <b data-sys-avg="network">—</b> · {{.T "sys.peak"}} <b data-sys-peak="network">—</b></span>
+    </div>
+    <div class="sys-chart"><svg data-sys-chart="network" viewBox="0 0 320 58" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+  </section>
 </div>
 
-{{if and $o.Installed (ne $o.Status "RUNNING") (eq $o.UsersActive 0)}}
-<div class="banner banner-warn dashboard-hint">
-  {{template "i-alert"}}
-  <span class="grow">{{.T "diag.no_users_hint"}}</span>
-  <a class="btn btn-primary btn-sm" href="/users">{{.T "users.new"}}</a>
-</div>
-{{end}}
-
-<div class="dash-main">
+<div class="dash-main sys-main">
   <section class="card chart-card">
-    <div class="card-head"><h2>{{.T "dash.chart"}}</h2><span class="badge badge-muted">{{.T "common.month"}}</span></div>
+    <div class="card-head"><h2>{{.T "dash.chart"}}</h2><span class="badge badge-muted">{{.T "sys.traffic_month"}}</span></div>
     <div class="card-body">
       <div class="chart" data-traffic-chart data-empty="{{.T "dash.chart_empty"}}">
         <svg viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -52,58 +91,70 @@
     </div>
   </section>
 
-  <section class="card">
-    <div class="card-head"><h2>{{.T "dash.system"}}</h2></div>
+  <section class="card sys-connections-card">
+    <div class="card-head"><h2>{{.T "sys.connections"}}</h2><span class="badge badge-muted">{{.T "sys.live"}}</span></div>
     <div class="card-body">
-      <dl class="kv">
-        <dt>{{.T "dash.load"}}</dt><dd>{{default "—" $o.Load}}</dd>
-        <dt>{{.T "dash.memory"}}</dt><dd>{{human (u64 $o.MemUsed)}} / {{human (u64 $o.MemTotal)}}</dd>
-        <dt>{{.T "dash.disk"}}</dt><dd>{{human (u64 $o.DiskUsed)}} / {{human (u64 $o.DiskTotal)}}</dd>
-        <dt>{{.T "dash.uptime"}}</dt><dd>{{default "—" $o.Uptime}}</dd>
-        <dt>{{.T "dash.ports"}}</dt><dd>{{range $i, $p := $o.Ports}}{{if $i}}, {{end}}{{$p.Protocol}} {{if $p.PortRange}}{{$p.PortRange}}{{else}}{{$p.Port}}{{end}}{{end}}</dd>
-      </dl>
+      <div class="sys-big"><span data-sys-value="connections_total">{{if $sysOK}}{{add $s.Network.TCP $s.Network.UDP}}{{else}}—{{end}}</span></div>
+      <div class="sys-detail">
+        <span>{{.T "sys.tcp"}} <b data-sys-text="conn_tcp">{{if $sysOK}}{{$s.Network.TCP}}{{else}}—{{end}}</b></span>
+        <span>{{.T "sys.udp"}} <b data-sys-text="conn_udp">{{if $sysOK}}{{$s.Network.UDP}}{{else}}—{{end}}</b></span>
+      </div>
+      <div class="sys-foot">
+        <span>{{.T "dash.active_conn"}} <b data-sys-value="mita_connections">{{$o.Connections}}</b></span>
+        <span>{{.T "sys.peak"}} <b data-sys-peak="connections">—</b></span>
+      </div>
+      <div class="sys-chart sys-chart-wide"><svg data-sys-chart="connections" viewBox="0 0 320 100" preserveAspectRatio="none" aria-hidden="true"></svg></div>
     </div>
   </section>
 </div>
 
-<section class="card">
-  <div class="card-head">
-    <h2>{{.T "dash.users"}}</h2>
-    <a class="btn btn-primary btn-sm" href="/users">{{.T "nav.users"}}</a>
+<section class="card sys-strip">
+  <div class="sys-strip-item">
+    <span class="sys-strip-label">{{.T "dash.mita_status"}}</span>
+    <b class="sys-strip-value">{{if $o.Installed}}{{if $o.Running}}<span class="dot dot-ok"></span> {{statusText $o.Status .Lang}}{{else}}<span class="dot dot-warn"></span> {{statusText $o.Status .Lang}}{{end}}{{else}}<span class="dot dot-err"></span> {{.T "dash.not_installed"}}{{end}}</b>
+    <small class="sys-strip-sub">{{if $o.Version}}{{$o.Version}}{{else}}{{.T "common.unknown"}}{{end}}</small>
   </div>
-  {{if .Data.Users}}
+  <div class="sys-strip-item">
+    <span class="sys-strip-label">{{.T "sys.users"}}</span>
+    <b class="sys-strip-value"><a class="link" href="/users">{{$o.UsersActive}} / {{$o.Users}}</a></b>
+    <small class="sys-strip-sub">{{.T "common.online"}}</small>
+  </div>
+  <div class="sys-strip-item">
+    <span class="sys-strip-label">{{.T "sys.traffic_today"}}</span>
+    <b class="sys-strip-value">{{human $o.Traffic1d}}</b>
+    <small class="sys-strip-sub">{{.T "sys.traffic_month"}}: {{human $o.Traffic30d}}</small>
+  </div>
+  <div class="sys-strip-item">
+    <span class="sys-strip-label">{{.T "sys.uptime"}}</span>
+    <b class="sys-strip-value" data-sys-text="uptime">{{if $sysOK}}{{default "—" $s.Uptime}}{{else}}{{default "—" $o.Uptime}}{{end}}</b>
+    <small class="sys-strip-sub">{{if $sysOK}}{{default "—" $s.Hostname}}{{else}}{{.T "sys.unavailable"}}{{end}}</small>
+  </div>
+  <div class="sys-strip-item">
+    <span class="sys-strip-label">{{.T "dash.ports"}}</span>
+    <b class="sys-strip-value sys-strip-ports">{{range $i, $p := $o.Ports}}{{if $i}} · {{end}}{{$p.Protocol}} {{if $p.PortRange}}{{$p.PortRange}}{{else}}{{$p.Port}}{{end}}{{end}}</b>
+    <small class="sys-strip-sub">{{.T "sys.load"}}: <span data-sys-text="strip_load">{{if $sysOK}}{{f2 $s.CPU.Load1}}{{else}}—{{end}}</span></small>
+  </div>
+  <div class="sys-strip-item panel-version{{if or .Data.PanelUpdateAvailable .Data.MitaUpdateAvailable}} has-update{{end}}">
+    <span class="sys-strip-label">Версия панели</span>
+    <b class="sys-strip-value panel-version-title">{{shortVersion .Data.PanelVersion}}</b>
+    {{if or .Data.PanelUpdateAvailable .Data.MitaUpdateAvailable}}
+    <a class="panel-update-notice" href="/updates">Доступно обновление</a>
+    {{else}}
+    <a class="panel-check-cta btn btn-ghost btn-sm" href="/updates?check=1">Проверить обновления</a>
+    {{end}}
+  </div>
+</section>
+
+<details class="card sys-processes">
+  <summary class="card-head"><h2>{{.T "sys.processes"}}</h2><span class="badge badge-muted">{{.T "sys.live"}}</span></summary>
   <div class="table-wrap">
-    <table class="table">
-      <thead><tr><th>{{.T "users.username"}}</th><th>{{.T "users.online"}}</th><th>{{.T "common.status"}}</th><th>{{.T "users.traffic_1d"}}</th><th>{{.T "users.traffic_30d"}}</th><th>{{.T "users.last_active"}}</th></tr></thead>
-      <tbody>
-      {{range .Data.Users}}
-        <tr>
-          <td><a class="link" href="/users/{{.User.ID}}">{{.User.Username}}</a>{{if .User.Note}}<small class="muted"> · {{.User.Note}}</small>{{end}}</td>
-          <td><span class="conn-state {{if .Online}}on{{else}}off{{end}}"><span class="dot dot-{{if .Online}}ok{{else}}err{{end}}"></span>{{if .Online}}{{$.T "users.online"}}{{else}}{{$.T "users.offline"}}{{end}}</span></td>
-          <td>{{if .Active}}<span class="badge badge-ok">{{$.T "common.enabled"}}</span>{{else}}<span class="badge badge-muted">{{$.T "common.disabled"}}</span>{{end}}</td>
-          <td>{{human .Traffic1d}}</td>
-          <td>{{human .Traffic30d}}</td>
-          <td class="muted">{{shortTime .LastActive}}</td>
-        </tr>
-      {{end}}
+    <table class="table sys-process-table">
+      <thead><tr><th>{{.T "sys.pid"}}</th><th>{{.T "sys.process"}}</th><th>CPU</th><th>{{.T "sys.ram"}}</th></tr></thead>
+      <tbody data-sys-processes>
+      {{if $sysOK}}{{range $s.Processes}}<tr><td class="muted">{{.PID}}</td><td>{{.Name}}</td><td>{{f1 .CPU}}%</td><td>{{human (u64 .Memory)}}</td></tr>{{end}}{{end}}
       </tbody>
     </table>
   </div>
-  {{else}}
-  <div class="card-body"><div class="empty">{{.T "users.empty"}}<div><a class="btn btn-primary" href="/users">{{.T "dash.add_user"}}</a></div></div></div>
-  {{end}}
-</section>
-
-<section class="card">
-  <div class="card-head"><h2>{{.T "dash.recent"}}</h2><a class="btn btn-ghost btn-sm" href="/diagnostics">{{.T "dash.view_logs"}}</a></div>
-  <div class="card-body">
-    {{if .Data.Recent}}
-    <ul class="timeline">
-      {{range .Data.Recent}}
-      <li><span class="timeline-dot"></span><div><b>{{.Action}}</b> {{if .Details}}<span class="muted">{{.Details}}</span>{{end}}<small class="muted">{{shortTime .TS}} · {{.Actor}}</small></div></li>
-      {{end}}
-    </ul>
-    {{else}}<div class="muted">{{.T "dash.no_events"}}</div>{{end}}
-  </div>
-</section>
+</details>
+</div>
 {{end}}

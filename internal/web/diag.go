@@ -2,12 +2,15 @@ package web
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"os/exec"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -92,6 +95,101 @@ func (s *Server) serviceStatus(_ context.Context, lang string) string {
 	return T(lang, "diag.service_status_empty")
 }
 
+type certStatus struct {
+	Enabled    bool
+	Subject    string
+	Issuer     string
+	Names      string
+	NotAfter   string
+	DaysLeft   int
+	Trusted    bool
+	SelfSigned bool
+	Expired    bool
+	Error      string
+}
+
+// inspectTLSCert reads the configured certificate without touching the live
+// listener. The panel uses it on the diagnostics page so an operator can tell
+// a real chain/hostname problem from a browser that cached an old warning.
+func inspectTLSCert(certPath, keyPath string) certStatus {
+	var out certStatus
+	if strings.TrimSpace(certPath) == "" || strings.TrimSpace(keyPath) == "" {
+		return out
+	}
+	out.Enabled = true
+
+	pair, err := tls.LoadX509KeyPair(certPath, keyPath)
+	if err != nil {
+		out.Error = truncateCertError(err.Error())
+		return out
+	}
+	if len(pair.Certificate) == 0 {
+		out.Error = "certificate file is empty"
+		return out
+	}
+	leaf, err := x509.ParseCertificate(pair.Certificate[0])
+	if err != nil {
+		out.Error = truncateCertError(err.Error())
+		return out
+	}
+
+	out.Subject = strings.TrimSpace(leaf.Subject.String())
+	if out.Subject == "" {
+		out.Subject = "—"
+	}
+	out.Issuer = strings.TrimSpace(leaf.Issuer.String())
+	out.NotAfter = leaf.NotAfter.Local().Format("02.01.2006 15:04")
+	out.Expired = time.Now().After(leaf.NotAfter)
+	if d := int(time.Until(leaf.NotAfter).Hours() / 24); d > 0 {
+		out.DaysLeft = d
+	}
+	out.SelfSigned = leaf.Subject.String() == leaf.Issuer.String() &&
+		leaf.CheckSignature(leaf.SignatureAlgorithm, leaf.RawTBSCertificate, leaf.Signature) == nil
+
+	var names []string
+	for _, dns := range leaf.DNSNames {
+		names = append(names, "DNS:"+dns)
+	}
+	for _, ip := range leaf.IPAddresses {
+		names = append(names, "IP:"+ip.String())
+	}
+	sort.Strings(names)
+	if len(names) == 0 {
+		out.Names = "—"
+	} else {
+		out.Names = strings.Join(names, " · ")
+	}
+
+	if out.SelfSigned {
+		return out
+	}
+
+	intermediates := x509.NewCertPool()
+	for _, raw := range pair.Certificate[1:] {
+		if cert, err := x509.ParseCertificate(raw); err == nil {
+			intermediates.AddCert(cert)
+		}
+	}
+	if _, err := leaf.Verify(x509.VerifyOptions{
+		Intermediates: intermediates,
+		KeyUsages:     []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+	}); err != nil {
+		out.Error = truncateCertError(err.Error())
+		return out
+	}
+	out.Trusted = true
+	return out
+}
+
+func truncateCertError(s string) string {
+	const max = 240
+	s = strings.TrimSpace(s)
+	if len(s) > max {
+		return s[:max] + "…"
+	}
+	return s
+}
+
 type diagnosticsData struct {
 	Overview      *overviewData
 	NTP           string
@@ -99,7 +197,9 @@ type diagnosticsData struct {
 	Ports         string
 	Metrics       string
 	Logs          string
+	Cert          certStatus
 	Audit         []store.AuditEntry
+	Recent        []store.AuditEntry
 	JobID         string
 	ServiceStatus string
 	CheckKind     string
@@ -239,6 +339,7 @@ func (s *Server) diagnosticsData(ctx context.Context, lang, jobID string) *diagn
 		BBR:           checkBBR(ctx),
 		Ports:         listeningPorts(ctx),
 		Logs:          journalTail(ctx, 200),
+		Cert:          inspectTLSCert(s.cfg.TLSCert, s.cfg.TLSKey),
 		JobID:         jobID,
 		ServiceStatus: s.serviceStatus(ctx, lang),
 	}
@@ -252,6 +353,11 @@ func (s *Server) diagnosticsData(ctx context.Context, lang, jobID string) *diagn
 	}
 	if a, err := s.st.RecentAudit(50); err == nil {
 		d.Audit = a
+		if len(a) > 10 {
+			d.Recent = a[:10]
+		} else {
+			d.Recent = a
+		}
 	}
 	return d
 }
@@ -260,6 +366,55 @@ func (s *Server) handleDiagnostics(w http.ResponseWriter, r *http.Request) {
 	lang := s.lang(r)
 	d := s.diagnosticsData(r.Context(), lang, r.URL.Query().Get("job"))
 	s.render(w, r, "diagnostics", pageData{Title: T(lang, "diag.title"), Active: "diagnostics", Data: d})
+}
+
+func (s *Server) handleDiagNetstat(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
+	defer cancel()
+	output, command, errText := diagNetstat(ctx)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"command": command,
+		"output":  output,
+		"error":   errText,
+	})
+}
+
+func diagNetstat(ctx context.Context) (output, command, errText string) {
+	command = "netstat -tulpn"
+	out, err := runFixedCommand(ctx, command)
+	if err == nil {
+		return limitNetstatOutput(out), command, ""
+	}
+	// Minimal images often ship ss but not net-tools. Keep the requested
+	// netstat command first, then show a useful fallback instead of an empty box.
+	if errors.Is(err, exec.ErrNotFound) || strings.Contains(strings.ToLower(out), "not found") || strings.Contains(strings.ToLower(err.Error()), "executable file not found") {
+		if ssOut, ssErr := runFixedCommand(ctx, "ss -H -tulpn"); ssErr == nil {
+			return limitNetstatOutput(ssOut), "ss -H -tulpn", ""
+		}
+	}
+	if out != "" {
+		return limitNetstatOutput(out), command, err.Error()
+	}
+	return "", command, err.Error()
+}
+
+func runFixedCommand(ctx context.Context, command string) (string, error) {
+	fields := strings.Fields(command)
+	if len(fields) == 0 {
+		return "", fmt.Errorf("empty command")
+	}
+	cctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(cctx, fields[0], fields[1:]...).CombinedOutput()
+	return strings.TrimSpace(string(out)), err
+}
+
+func limitNetstatOutput(s string) string {
+	const max = 64 << 10
+	if len(s) > max {
+		return s[:max] + "\n…"
+	}
+	return s
 }
 
 func (s *Server) handleDiagAction(w http.ResponseWriter, r *http.Request) {

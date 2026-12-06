@@ -28,7 +28,7 @@ button changes to **Install mieru**, which is the supported rollback path.
 
 ## Dashboard and automatic checks
 
-The dashboard version card shows a short panel version without the commit, for example `0.6.0`.
+The dashboard version card shows a short panel version without the commit, for example `0.7.0`.
 When signing in, the panel checks for panel and mieru updates automatically, at most once every
 15 minutes. If either component has an update, the card shows a glowing **Update available** link to
 the Updates section. Otherwise it shows a **Check for updates** link. The dashboard never installs an
@@ -100,6 +100,8 @@ In the channel menu **3) Back** returns to the update menu and **0) Exit** quits
 
 ## Limitations
 
-- GitHub API rate limits may temporarily prevent checks.
+- GitHub API rate limits (60 unauthenticated requests per hour per IP) may temporarily prevent checks.
+  Behind a shared NAT or after the limit is exhausted, set `NOCTRA_GITHUB_TOKEN` in the `noctra-ui`
+  service environment — a GitHub token with no scopes raises the limit and avoids false failures.
 - The beta channel depends on GitHub Actions in the dev repository.
 - The mieru version list is limited to the latest stable GitHub releases.

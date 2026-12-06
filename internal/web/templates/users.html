@@ -1,5 +1,5 @@
 {{define "content"}}
-<div class="page-head">
+<div class="page-head users-head">
   <form class="search" method="get" action="/users">
     <input class="input" type="search" name="q" value="{{.Data.Query}}" placeholder="{{.T "users.search_ph"}}">
     {{if .Data.AllTags}}
@@ -8,7 +8,7 @@
       {{range .Data.AllTags}}<option value="{{.}}" {{if eq $.Data.Tag .}}selected{{end}}>{{.}}</option>{{end}}
     </select>
     {{end}}
-    <button class="btn btn-ghost" type="submit">{{.T "common.search"}}</button>
+    <button class="btn btn-ghost" type="submit" aria-label="{{.T "common.search"}}" title="{{.T "common.search"}}">{{template "i-search"}}</button>
   </form>
   <div class="actions">
     <button class="btn btn-ghost" type="button" data-open-dialog="export-users">{{.T "users.export"}}</button>

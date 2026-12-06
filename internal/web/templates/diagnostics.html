@@ -45,6 +45,27 @@
   </div>
 </section>
 
+{{if .Data.Cert.Enabled}}
+<section class="card">
+  <div class="card-head">
+    <h2>{{.T "diag.cert_title"}}</h2>
+    {{if .Data.Cert.Expired}}<span class="badge badge-err">{{.T "diag.cert_expired"}}</span>
+    {{else if .Data.Cert.Trusted}}<span class="badge badge-ok">{{.T "diag.cert_trusted"}}</span>
+    {{else if .Data.Cert.SelfSigned}}<span class="badge badge-warn">{{.T "diag.cert_self_signed"}}</span>
+    {{else}}<span class="badge badge-err">{{.T "diag.cert_untrusted"}}</span>{{end}}
+  </div>
+  <div class="card-body stack">
+    <div class="grid grid-3 compact">
+      <div><span class="stat-label">{{.T "diag.cert_issuer"}}</span><b class="mono">{{default "—" .Data.Cert.Issuer}}</b></div>
+      <div><span class="stat-label">{{.T "diag.cert_valid_until"}}</span><b>{{default "—" .Data.Cert.NotAfter}}{{if gt .Data.Cert.DaysLeft 0}} <small class="muted">· {{.Data.Cert.DaysLeft}} {{.T "diag.cert_days"}}</small>{{end}}</b></div>
+      <div><span class="stat-label">{{.T "diag.cert_names"}}</span><b class="mono">{{default "—" .Data.Cert.Names}}</b></div>
+    </div>
+    {{if .Data.Cert.Error}}<div class="banner banner-warn">{{template "i-alert"}} <b>{{.T "diag.cert_chain_error"}}:</b> <span class="mono">{{.Data.Cert.Error}}</span></div>{{end}}
+    <p class="hint">{{.T "diag.cert_browser_hint"}}</p>
+  </div>
+</section>
+{{end}}
+
 <div class="grid grid-2">
   <section class="card">
     <div class="card-head"><h2>{{.T "diag.title"}}</h2></div>
@@ -120,10 +141,15 @@
   </div>
 </section>
 
-<section class="card">
-  <div class="card-head"><h2>{{.T "diag.ports"}}</h2></div>
-  <div class="card-body"><pre class="code">{{if .Data.Ports}}{{.Data.Ports}}{{else}}{{.T "common.no_data"}}{{end}}</pre></div>
-</section>
+<details class="card">
+  <summary class="card-head"><h2>{{.T "diag.ports"}}</h2><span class="badge badge-muted">{{.T "diag.ports_hint"}}</span></summary>
+  <div class="card-body stack">
+    <div class="actions">
+      <button class="btn btn-accent btn-sm" type="button" data-netstat-open>{{.T "diag.netstat_open"}}</button>
+    </div>
+    <pre class="code scroll">{{if .Data.Ports}}{{.Data.Ports}}{{else}}{{.T "common.no_data"}}{{end}}</pre>
+  </div>
+</details>
 
 <details class="card">
   <summary class="card-head"><h2>{{.T "diag.logs"}}</h2></summary>
@@ -135,8 +161,21 @@
   <div class="card-body"><pre class="code scroll">{{if .Data.Metrics}}{{.Data.Metrics}}{{else}}{{.T "common.no_data"}}{{end}}</pre></div>
 </details>
 
-<section class="card">
-  <div class="card-head"><h2>{{.T "diag.audit"}}</h2></div>
+<details class="card">
+  <summary class="card-head"><h2>{{.T "dash.recent"}}</h2><a class="btn btn-ghost btn-sm" href="#audit-log">{{.T "diag.full_log"}}</a></summary>
+  <div class="card-body">
+    {{if .Data.Recent}}
+    <ul class="timeline">
+      {{range .Data.Recent}}
+      <li><span class="timeline-dot"></span><div><b>{{.Action}}</b> {{if .Details}}<span class="muted">{{.Details}}</span>{{end}}<small class="muted">{{shortTime .TS}} · {{.Actor}}</small></div></li>
+      {{end}}
+    </ul>
+    {{else}}<div class="muted">{{.T "dash.no_events"}}</div>{{end}}
+  </div>
+</details>
+
+<details class="card" id="audit-log">
+  <summary class="card-head"><h2>{{.T "diag.audit"}}</h2></summary>
   {{if .Data.Audit}}
   <div class="table-wrap">
     <table class="table">
@@ -145,5 +184,26 @@
     </table>
   </div>
   {{else}}<div class="card-body muted">{{.T "dash.no_events"}}</div>{{end}}
-</section>
+
+
+</details>
+
+<dialog class="modal" id="netstat-dialog" data-label-running="{{.T "diag.netstat_running"}}" data-label-error="{{.T "diag.netstat_error"}}" data-label-ready="{{.T "diag.netstat_ready"}}">
+  <div class="modal-card">
+    <header class="modal-head">
+      <h2>{{.T "diag.netstat_title"}}</h2>
+      <button class="icon-btn" type="button" data-close-dialog>✕</button>
+    </header>
+    <div class="modal-body stack">
+      <p class="hint">{{.T "diag.netstat_help"}}</p>
+      <div class="actions">
+        <button class="btn btn-primary btn-sm" type="button" data-netstat-run>{{.T "diag.netstat_run"}}</button>
+        <span class="badge badge-muted" data-netstat-status>{{.T "diag.netstat_ready"}}</span>
+        <span class="muted mono" data-netstat-command></span>
+      </div>
+      <pre class="code scroll" data-netstat-output>—</pre>
+    </div>
+    <footer class="modal-foot"><button class="btn btn-ghost" type="button" data-close-dialog>{{.T "common.close"}}</button></footer>
+  </div>
+</dialog>
 {{end}}

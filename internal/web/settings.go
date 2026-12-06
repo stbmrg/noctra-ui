@@ -77,7 +77,7 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 	_ = s.st.SetSetting("auto_mita_update", autoMita)
 	_ = s.st.SetSetting("auto_update_time", autoTime)
 	if previousChannel != channel {
-		for _, key := range []string{"panel_latest_version", "panel_latest_name", "panel_latest_body", "panel_latest_url", "panel_latest_channel", "panel_latest_fingerprint", "panel_update_checked_at"} {
+		for _, key := range []string{"panel_latest_version", "panel_latest_name", "panel_latest_body", "panel_latest_url", "panel_latest_channel", "panel_latest_published_at", "panel_latest_updated_at", "panel_latest_fingerprint", "panel_update_checked_at"} {
 			_ = s.st.SetSetting(key, "")
 		}
 		go func() {

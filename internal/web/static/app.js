@@ -47,6 +47,54 @@
     });
   });
 
+  // diagnostics: netstat port viewer
+  const netstatDialog = $("#netstat-dialog");
+  if (netstatDialog) {
+    const netstatRun = $("[data-netstat-run]", netstatDialog);
+    const netstatOutput = $("[data-netstat-output]", netstatDialog);
+    const netstatStatus = $("[data-netstat-status]", netstatDialog);
+    const netstatCommand = $("[data-netstat-command]", netstatDialog);
+    let netstatBusy = false;
+    const runNetstat = async () => {
+      if (netstatBusy) return;
+      netstatBusy = true;
+      if (netstatRun) netstatRun.disabled = true;
+      if (netstatStatus) {
+        netstatStatus.className = "badge badge-muted";
+        netstatStatus.textContent = netstatDialog.dataset.labelRunning || "Running…";
+      }
+      if (netstatCommand) netstatCommand.textContent = "";
+      if (netstatOutput) netstatOutput.textContent = "…";
+      try {
+        const res = await fetch("/diagnostics/netstat", { headers: { Accept: "application/json" }, cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (netstatCommand) netstatCommand.textContent = data.command || "";
+        if (netstatStatus) {
+          netstatStatus.className = "badge " + (data.error ? "badge-err" : "badge-ok");
+          netstatStatus.textContent = data.error ? (netstatDialog.dataset.labelError || "Error") : (netstatDialog.dataset.labelReady || "Ready");
+        }
+        if (netstatOutput) netstatOutput.textContent = data.error || data.output || "—";
+      } catch (e) {
+        if (netstatStatus) {
+          netstatStatus.className = "badge badge-err";
+          netstatStatus.textContent = netstatDialog.dataset.labelError || "Error";
+        }
+        if (netstatOutput) netstatOutput.textContent = String(e);
+      } finally {
+        netstatBusy = false;
+        if (netstatRun) netstatRun.disabled = false;
+      }
+    };
+    $$("[data-netstat-open]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (netstatDialog.showModal) netstatDialog.showModal();
+        runNetstat();
+      });
+    });
+    if (netstatRun) netstatRun.addEventListener("click", runNetstat);
+  }
+
   // confirmations
   $$("form[data-confirm]").forEach((form) => {
     form.addEventListener("submit", (e) => {
@@ -926,6 +974,149 @@
       .catch(() => {});
   }
 
+  // live server metrics: values, one-hour sparklines and the compact process list
+  const systemRoot = $("[data-system-dashboard]");
+  if (systemRoot) {
+    let systemTimer = null;
+    let systemStopped = false;
+    const number = (v, digits) => (Number.isFinite(Number(v)) ? Number(v).toFixed(digits || 0) : "—");
+    const bytes = (v) => {
+      const n = Number(v) || 0;
+      if (n < 1024) return Math.round(n) + " B";
+      const units = ["KiB", "MiB", "GiB", "TiB", "PiB"];
+      let x = n / 1024;
+      let i = 0;
+      while (x >= 1024 && i < units.length - 1) { x /= 1024; i++; }
+      return (x >= 10 ? x.toFixed(1) : x.toFixed(2)) + " " + units[i];
+    };
+    const rate = (v) => bytes(v) + "/s";
+    const setAll = (key, value) => {
+      $$('[data-sys-text="' + key + '"]', systemRoot).forEach((node) => { node.textContent = value; });
+    };
+    const setValue = (key, value) => {
+      $$('[data-sys-value="' + key + '"]', systemRoot).forEach((node) => { node.textContent = value; });
+    };
+    const drawSpark = (name, series, opts) => {
+      const svg = $('[data-sys-chart="' + name + '"]', systemRoot);
+      if (!svg) return;
+      const all = [];
+      series.forEach((item) => item.values.forEach((v) => { if (Number.isFinite(Number(v))) all.push(Number(v)); }));
+      if (all.length < 2) {
+        svg.innerHTML = "";
+        return;
+      }
+      const W = 320, H = name === "connections" ? 100 : 58, P = 3;
+      let max = Math.max.apply(null, all.concat([1]));
+      if (opts && opts.percent) max = 100;
+      let out = "";
+      series.forEach((item) => {
+        const vals = item.values.map((v) => Number(v) || 0);
+        if (vals.length < 2) return;
+        const step = W / Math.max(vals.length - 1, 1);
+        const coords = vals.map((v, i) => [i * step, H - P - (v / max) * (H - 2 * P)]);
+        const line = coords.map((c, i) => (i ? "L" : "M") + c[0].toFixed(1) + " " + c[1].toFixed(1)).join(" ");
+        const area = line + " L " + W + " " + H + " L 0 " + H + " Z";
+        out += '<path class="' + (item.secondary ? "sys-area-secondary" : "sys-area") + '" d="' + area + '"></path>';
+        out += '<path class="' + (item.secondary ? "sys-line-secondary" : "sys-line") + '" d="' + line + '"></path>';
+      });
+      svg.innerHTML = out;
+    };
+    const renderProcesses = (items) => {
+      const body = $("[data-sys-processes]", systemRoot);
+      if (!body) return;
+      if (!Array.isArray(items) || !items.length) {
+        body.innerHTML = "";
+        return;
+      }
+      body.innerHTML = items.map((p) =>
+        '<tr><td class="muted">' + Number(p.pid || 0) + '</td><td>' + String(p.name || "") +
+        '</td><td>' + number(p.cpu, 1) + '%</td><td>' + bytes(p.memory) + '</td></tr>'
+      ).join("");
+    };
+
+    const renderSystem = (data) => {
+      const current = data && data.current;
+      if (!current) return;
+      const history = Array.isArray(data.history) ? data.history : [];
+      if (!current.available) {
+        $$("[data-sys-value], [data-sys-text]", systemRoot).forEach((node) => { node.textContent = "—"; });
+        return;
+      }
+      const cpu = current.cpu || {};
+      const mem = current.memory || {};
+      const swap = current.swap || {};
+      const disk = current.disk || {};
+      const net = current.network || {};
+      setValue("cpu_percent", number(cpu.percent, 1));
+      setValue("memory_percent", number(mem.percent, 1));
+      setValue("disk_percent", number(disk.percent, 1));
+      setValue("net_up", rate(net.up));
+      setValue("net_down", rate(net.down));
+      setValue("connections_total", Number(net.tcp || 0) + Number(net.udp || 0));
+      setAll("cpu_detail", number(cpu.cores, 0) + " cores" + (cpu.model ? " · " + cpu.model : ""));
+      const coreList = $("[data-sys-cores]", systemRoot);
+      if (coreList) {
+        coreList.innerHTML = (Array.isArray(cpu.per_core) ? cpu.per_core : []).map((v) => '<span>' + number(v, 1) + '%</span>').join("");
+      }
+      setAll("memory_detail", bytes(mem.used) + " / " + bytes(mem.total));
+      setAll("swap", bytes(swap.used) + " / " + bytes(swap.total));
+      setAll("disk_detail", bytes(disk.used) + " / " + bytes(disk.total) + " · free " + bytes(disk.free));
+      setAll("disk_io", "R " + rate(disk.read_rate) + " · W " + rate(disk.write_rate));
+      setAll("iface", net.interface || "—");
+      setAll("net_sent", bytes(net.sent));
+      setAll("net_recv", bytes(net.recv));
+      setAll("tcp", String(net.tcp || 0));
+      setAll("udp", String(net.udp || 0));
+      setAll("conn_tcp", String(net.tcp || 0));
+      setAll("conn_udp", String(net.udp || 0));
+      setAll("uptime", current.uptime || "—");
+      setAll("strip_load", number(cpu.load1, 2));
+      setAll("load", number(cpu.load1, 2) + " / " + number(cpu.load5, 2) + " / " + number(cpu.load15, 2));
+      const seriesOf = (key) => history.map((p) => Number(p[key]) || 0);
+      const avg = (values) => values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+      const peak = (values) => values.length ? Math.max.apply(null, values) : 0;
+      [["cpu", "cpu"], ["memory", "memory"], ["disk", "disk"], ["network", "net_up"]].forEach(([name, key]) => {
+        const values = seriesOf(key);
+        const avgNode = $('[data-sys-avg="' + name + '"]', systemRoot);
+        const peakNode = $('[data-sys-peak="' + name + '"]', systemRoot);
+        if (avgNode) avgNode.textContent = name === "network" ? rate(avg(values)) : number(avg(values), 1) + "%";
+        if (peakNode) peakNode.textContent = name === "network" ? rate(peak(values)) : number(peak(values), 1) + "%";
+      });
+      const connPeak = $('[data-sys-peak="connections"]', systemRoot);
+      if (connPeak) connPeak.textContent = String(peak(history.map((p) => (Number(p.tcp) || 0) + (Number(p.udp) || 0))));
+      drawSpark("cpu", [{ values: seriesOf("cpu") }], { percent: true });
+      drawSpark("memory", [{ values: seriesOf("memory") }], { percent: true });
+      drawSpark("disk", [{ values: seriesOf("disk") }], { percent: true });
+      drawSpark("network", [
+        { values: seriesOf("net_down"), secondary: true },
+        { values: seriesOf("net_up") },
+      ]);
+      drawSpark("connections", [{ values: history.map((p) => (Number(p.tcp) || 0) + (Number(p.udp) || 0)) }]);
+      renderProcesses(current.processes);
+    };
+
+    const tickSystem = async () => {
+      try {
+        const res = await fetch("/api/system", { headers: { Accept: "application/json" }, cache: "no-store" });
+        if (res.ok) renderSystem(await res.json());
+      } catch (e) { /* keep the last values and retry below */ }
+      if (!systemStopped) systemTimer = setTimeout(tickSystem, 5000);
+    };
+    const stopSystem = () => { systemStopped = true; clearTimeout(systemTimer); };
+    const startSystem = () => {
+      if (!systemStopped) return;
+      systemStopped = false;
+      tickSystem();
+    };
+    tickSystem();
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopSystem();
+      else startSystem();
+    });
+    window.addEventListener("beforeunload", stopSystem);
+  }
+
+
   // install job polling
   const job = $("[data-job]");
   if (job) {
@@ -1051,6 +1242,7 @@
       } catch (err) {
         if (progress) progress.hidden = true;
         if (startButton) startButton.hidden = true;
+        if (availableVersion) availableVersion.textContent = "—";
         setError(err.message || startButton.dataset.labelCheckFailed || "");
       } finally {
         checking = false;

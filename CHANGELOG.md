@@ -1,5 +1,168 @@
 # История изменений / Changelog
 
+## 0.7.0 — 2026-12-06
+
+### Русский
+
+Релиз объединяет изменения 0.6.1–0.6.7.
+
+- Главная страница стала серверным дашбордом: CPU и per-core, память и swap, диск и I/O, сеть,
+  TCP/UDP-соединения, uptime, нагрузка, процессы, история метрик за час и live-обновление.
+- В диагностике появились последние события, сворачиваемые порты и журналы, просмотр
+  `netstat -tulpn` (с fallback на `ss`) и карточка **TLS-сертификата панели** с проверкой цепочки.
+- Улучшен раздел «Пользователи»: поиск стал шире и выровнен по левому краю, кнопка поиска
+  иконная, дублирующиеся заголовки страниц убраны.
+- Кнопка «Обновления» показывается в шапке каждой страницы и подсвечивается при доступном обновлении.
+- IP-сертификат Let’s Encrypt запрашивается с ключом **RSA 2048** и более короткой цепочкой
+  `YR1 → Root YR → ISRG Root X1`; это совместимее со старыми браузерами.
+- Проверка обновлений аккуратно обрабатывает лимит GitHub API, не показывает устаревшую beta-сборку
+  и поддерживает необязательный `NOCTRA_GITHUB_TOKEN`.
+- Обновлены руководства по установке, диагностике, обновлениям и клиентам.
+
+### English
+
+This release includes the changes from 0.6.1–0.6.7.
+
+- The dashboard is now server-focused: CPU and per-core, memory and swap, disk and I/O, network,
+  TCP/UDP sockets, uptime, load, processes, one-hour metric history and live updates.
+- Diagnostics now includes recent events, collapsible ports and logs, a `netstat -tulpn` viewer
+  (with an `ss` fallback) and a **panel TLS certificate** card with chain verification.
+- The Users section has a wider left-aligned search, an icon-only submit button and no duplicate
+  page headings.
+- The Updates button is shown in the header on every page and glows when an update is available.
+- Let’s Encrypt IP certificates now use an **RSA 2048** key and the shorter
+  `YR1 → Root YR → ISRG Root X1` chain, which is more compatible with older browsers.
+- Update checks handle GitHub API rate limits cleanly, do not show a stale beta build and support an
+  optional `NOCTRA_GITHUB_TOKEN`.
+- Updated the installation, diagnostics, updates and client guides.
+
+## 0.6.7 — 2026-12-06
+
+### Русский
+
+- В диагностике появилась карточка **TLS-сертификата панели**: издатель, имена в SAN, срок действия и
+  результат проверки цепочки. Она помогает отличить проблему сервера от старого состояния браузера.
+  Карточка расположена ниже блока «Что означают показатели».
+- IP-сертификат Let’s Encrypt теперь запрашивается с ключом **RSA 2048**: цепочка короче
+  (`YR1 → Root YR → ISRG Root X1`) и принимается большим числом браузеров, чем ECDSA-цепочка
+  Generation Y.
+- Добавлена подсказка про кеш Brave/Chromium: после замены сертификата они могут продолжать
+  показывать «Небезопасно», пока браузер полностью не перезапустят.
+- Проверка обновлений теперь отдельно сообщает о лимите GitHub API, не оставляет старую
+  beta-сборку в поле доступной версии при ошибке и не предлагает beta-релиз старше установленного
+  бинарника. Для больших/общих IP поддержан необязательный `NOCTRA_GITHUB_TOKEN`.
+- Документация исправлена: IP-сертификат Let’s Encrypt теперь описан как короткоживущий сертификат
+  без CN, а раздел Hiddify больше не утверждает, что Let’s Encrypt не выдаёт сертификаты на IP.
+
+### English
+
+- Diagnostics now includes a **panel TLS certificate** card with issuer, SAN names, expiry and chain
+  check result. It helps distinguish a server-side problem from stale browser state. The card is
+  placed below the “What the indicators mean” section.
+- The Let’s Encrypt IP certificate is now requested with an **RSA 2048** key: the chain is shorter
+  (`YR1 → Root YR → ISRG Root X1`) and is accepted by more browsers than the ECDSA Generation Y chain.
+- Added a note about Brave/Chromium caching: after a certificate change they may keep showing
+  “Not secure” until the browser is fully restarted.
+- Update checks now report GitHub API rate limits separately, clear a stale beta build from the
+  available-version field on failure, and do not offer a beta release older than the installed binary.
+  An optional `NOCTRA_GITHUB_TOKEN` is supported for shared/large IPs.
+- Documentation fixed: the Let’s Encrypt IP certificate is now described as a short-lived certificate
+  without CN, and the Hiddify section no longer says that Let’s Encrypt cannot issue IP certificates.
+
+## 0.6.6 — 2026-12-06
+
+### Русский
+
+- Кнопка «Обновления» теперь отображается в шапке **каждой страницы**, а не только на главной.
+  Подсветка при доступном обновлении панели или mieru сохраняется.
+
+### English
+
+- The Updates button is now shown in the header on **every page**, not only the dashboard. It still
+  glows when a panel or mieru update is available.
+
+## 0.6.5 — 2026-12-06
+
+### Русский
+
+- На главной в верхней панели добавлена небольшая кнопка «Обновления» между установкой PWA и
+  переключателем языка. Она ведёт в раздел «Обновления» и подсвечивается, если доступно обновление
+  панели или mieru.
+
+### English
+
+- Added a small Updates button to the dashboard top bar between the PWA install and language controls.
+  It opens the Updates section and glows when a panel or mieru update is available.
+
+## 0.6.4 — 2026-12-06
+
+### Русский
+
+- В диагностике «Прослушиваемые порты» и «Последние события» теперь сворачиваются, как «Метрики
+  mieru» и «Журнал mieru».
+- Добавлено окно просмотра портов: кнопка запускает `netstat -tulpn` и показывает вывод. Если
+  `netstat` не установлен, используется `ss -tulpn`, а команда и результат явно подписаны.
+
+### English
+
+- Diagnostics now collapses Listening ports and Recent events, matching the mieru metrics and journal
+  sections.
+- Added a port viewer dialog: the button runs `netstat -tulpn` and shows the output. When netstat is
+  not installed it falls back to `ss -tulpn`, with the command and result clearly labelled.
+
+## 0.6.3 — 2026-12-06
+
+### Русский
+
+- Главная страница стала серверным дашбордом: CPU, память, диск, сеть, соединения и системная
+  строка с аптаймом, нагрузкой и портами.
+- Добавлена история системных метрик за один час и live-обновление карточек и sparkline-графиков.
+- Показываются per-core CPU, swap, диск I/O, TCP/UDP-соединения и список процессов.
+- Пользовательская таблица и последние события убраны с главной; остался компактный счётчик
+  активных пользователей со ссылкой в раздел «Пользователи».
+- В диагностике появились последние события, полный журнал действий свёрнут отдельно.
+- Исправлен период графика трафика: API теперь действительно отдаёт 30 дней.
+
+### English
+
+- The dashboard is now server-focused: CPU, memory, disk, network, connections, uptime, load and ports.
+- Added a one-hour system metric history with live card and sparkline updates.
+- Per-core CPU, swap, disk I/O, TCP/UDP sockets and a process list are included.
+- Removed the users table and recent events from the dashboard; a compact active-user counter links to
+  the Users section.
+- Diagnostics now shows recent events, with the full audit log in a separate collapsed section.
+- Fixed the traffic chart range: the API now returns 30 days as the UI says.
+
+## 0.6.2 — 2026-12-06
+
+### Русский
+
+- В поиске раздела «Пользователи» осталась одна видимая подпись «Поиск»: кнопка отправки теперь
+  показывает только иконку лупы, а подпись доступна как подсказка и для экранных дикторов.
+
+### English
+
+- The Users search now shows the word “Search” only once: the submit button is icon-only, with the
+  label kept as a tooltip and accessible name for screen readers.
+
+## 0.6.1 — 2026-12-06
+
+### Русский
+
+- В разделе «Пользователи» поиск стал шире и начинается от левого края контента, на одном уровне
+  с таблицей подключений. Подпись поля сокращена до «Поиск».
+- Убраны дублирующиеся заголовки внутри страниц «Настройки сервера», «Подключения» и
+  «SSH-терминал»: название уже показано в верхней панели.
+- Обновлена документация по интерфейсу.
+
+### English
+
+- The Users search is wider and starts at the left content edge, aligned with the connections table.
+  The field placeholder is now simply “Search”.
+- Removed duplicate headings inside Server settings, Connections and the SSH terminal; the page name
+  is already shown in the top bar.
+- Updated the interface documentation.
+
 ## 0.6.0 — 2026-12-06
 
 ### Русский
