@@ -66,10 +66,12 @@ the problem.
 | POST | `/server/history/{id}/rollback` | admin |
 | GET/POST | `/outbounds` | admin |
 | GET | `/terminal`, `/terminal/ws` | admin + Origin/WebSocket |
-| GET/POST | `/diagnostics`, `/diagnostics/action`, `/diagnostics/install` | admin |
+| GET/POST | `/diagnostics`, `/diagnostics/action` | admin |
+| GET | `/updates` | admin |
+| POST | `/updates/check`, `/updates/install`, `/updates/mieru` | admin |
+| GET | `/updates/status`, `/updates/whats-new` | admin |
 | GET/POST | `/settings`, `/settings/password` | admin |
 | POST | `/settings/monitoring`, `/settings/monitoring/token`, `/settings/updates` | admin |
-| GET | `/updates/whats-new` | admin |
 | GET | `/metrics`, `/api/monitoring` | monitoring token |
 | GET/POST | `/backups`, `/backups/create`, `/backups/delete`, `/backups/settings`, `/backups/password`, `/backups/restore` | admin |
 | GET | `/backups/download/{kind}/{name}` | admin |

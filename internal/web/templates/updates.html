@@ -1,0 +1,139 @@
+{{define "content"}}
+<div class="page-head">
+  <div class="page-title"><h2>{{.T "updates.title"}}</h2><span class="topbar-sub">{{.T "updates.subtitle"}}</span></div>
+</div>
+<div class="grid grid-2 updates-page">
+  <section class="card">
+    <div class="card-head">
+      <div class="update-component-head"><span class="component-icon">▣</span><div class="component-title"><h2>{{.T "updates.panel_card"}}</h2><small>{{.T "updates.subtitle"}}</small></div></div>
+      {{if .Data.PanelUpdateAvailable}}<span class="badge badge-warn">{{.T "updates.available"}}</span>{{else}}<span class="badge badge-ok">{{.T "dash.panel_actual"}}</span>{{end}}
+    </div>
+    <div class="card-body stack">
+      <div class="update-meta">
+        <div><span>{{.T "updates.current_version"}}</span><b>v{{shortVersion .Data.PanelVersion}}</b></div>
+        <div><span>{{.T "updates.latest_version"}}</span><b>{{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta_build"}}{{if .Data.PanelLatestCommit}} <small class="muted">· {{.Data.PanelLatestCommit}}</small>{{end}}{{else}}{{if .Data.PanelLatest}}v{{.Data.PanelLatest}}{{else}}—{{end}}{{end}}</b></div>
+      </div>
+      <div class="actions"><span class="badge badge-muted">{{.T "updates.channel"}}: {{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta"}}{{else}}{{.T "updates.stable"}}{{end}}</span>{{if .Data.PanelHasNotes}}<a class="link" href="/updates/whats-new">{{.T "updates.whats_new"}}</a>{{end}}</div>
+      {{if .Data.PanelCanUpdate}}
+      <div class="update-actions">
+        <form method="post" action="/updates/check" class="inline" data-check-form><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-ghost" type="submit">{{.T "updates.check_now"}}</button></form>
+        {{if .Data.PanelUpdateAvailable}}<form method="post" action="/updates/install" class="inline" data-update-form><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-primary" type="submit">{{if eq .Data.PanelChannel "beta"}}{{.T "dash.panel_update_beta"}}{{else}}{{.T "dash.panel_update"}}{{end}}</button></form>{{end}}
+      </div>
+      {{end}}
+    </div>
+  </section>
+  <section class="card" id="mieru">
+    <div class="card-head">
+      <div class="update-component-head"><span class="component-icon">⌁</span><div class="component-title"><h2>{{.T "updates.mita_card"}}</h2><small>{{.T "diag.title"}}</small></div></div>
+      {{if .Data.MitaUpdateAvailable}}<span class="badge badge-warn">{{.T "updates.available"}}</span>{{else}}<span class="badge badge-ok">{{.T "dash.panel_actual"}}</span>{{end}}
+    </div>
+    <div class="card-body stack">
+      <div class="update-meta">
+        <div><span>{{.T "updates.installed_version"}}</span><b>{{default "—" .Data.MitaInstalled}}</b></div>
+        <div><span>{{.T "updates.latest_version"}}</span><b>{{default "—" .Data.MitaLatest}}</b></div>
+      </div>
+      {{if .Data.Overview.Installed}}
+      <div class="update-actions">
+        <a class="btn btn-ghost" href="/updates?check=1#mieru">{{.T "updates.check_now"}}</a>
+      </div>
+      <form method="post" action="/updates/mieru" class="update-actions">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input class="input mono" name="version" placeholder="latest / {{default "3.40.0" .Data.MitaInstalled}}" style="flex:2 1 180px">
+        <button class="btn btn-primary" type="submit">{{.T "diag.reinstall"}}</button>
+      </form>
+      {{else}}
+      <div class="banner banner-warn">{{template "i-alert"}} {{.T "diag.install_missing"}}</div>
+      {{end}}
+      {{if .Data.JobID}}<div class="job" data-job="{{.Data.JobID}}" data-job-reload="1"><div class="job-head"><b>{{.T "diag.job"}}</b><span class="badge badge-warn" data-job-status>{{.T "diag.job_running"}}</span></div><pre class="code" data-job-log></pre></div>{{end}}
+    </div>
+  </section>
+</div>
+<section class="card">
+  <div class="card-head"><h2>{{.T "settings.updates"}}</h2><span class="badge badge-muted">{{.T "settings.auto_update_note"}}</span></div>
+  <form class="card-body stack" method="post" action="/settings/updates">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="hidden" name="next" value="/updates">
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "settings.update_channel"}}</span>
+        <select class="select" name="panel_update_channel">
+          <option value="stable" {{if ne .Data.PanelChannel "beta"}}selected{{end}}>{{.T "updates.stable"}}</option>
+          <option value="beta" {{if eq .Data.PanelChannel "beta"}}selected{{end}}>{{.T "updates.beta"}}</option>
+        </select>
+        <small class="hint">{{.T "settings.update_channel_help"}}</small>
+      </label>
+      <label class="field"><span>{{.T "settings.auto_update_time"}}</span>
+        <div class="time-field" data-time-picker data-title="{{.T "settings.auto_update_time"}}" data-hours="{{.T "settings.hours"}}" data-minutes="{{.T "settings.minutes"}}" data-now="{{.T "settings.now"}}" data-done="{{.T "settings.done"}}">
+          <input class="input" type="text" readonly value="{{.Data.AutoTime}}" data-time-display>
+          <input type="hidden" name="auto_update_time" value="{{.Data.AutoTime}}" data-time-value>
+          <button class="icon-btn" type="button" data-time-open aria-label="{{.T "settings.auto_update_time"}}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></button>
+        </div>
+        <small class="hint">{{.T "settings.auto_update_time_help"}}</small>
+      </label>
+    </div>
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "settings.auto_panel_update"}}</span>
+        <select class="select" name="auto_panel_update"><option value="off" {{if eq .Data.AutoPanel "off"}}selected{{end}}>{{.T "updates.off"}}</option><option value="daily" {{if eq .Data.AutoPanel "daily"}}selected{{end}}>{{.T "updates.daily"}}</option><option value="weekly" {{if eq .Data.AutoPanel "weekly"}}selected{{end}}>{{.T "updates.weekly"}}</option></select>
+      </label>
+      <label class="field"><span>{{.T "settings.auto_mita_update"}}</span>
+        <select class="select" name="auto_mita_update"><option value="off" {{if eq .Data.AutoMita "off"}}selected{{end}}>{{.T "updates.off"}}</option><option value="daily" {{if eq .Data.AutoMita "daily"}}selected{{end}}>{{.T "updates.daily"}}</option><option value="weekly" {{if eq .Data.AutoMita "weekly"}}selected{{end}}>{{.T "updates.weekly"}}</option></select>
+      </label>
+    </div>
+    <p class="hint">{{.T "settings.auto_update_note"}}</p>
+    {{if .Data.AutoLastPanel}}<p class="hint">{{.T "settings.auto_last_panel"}}: {{shortTime .Data.AutoLastPanel}}</p>{{end}}
+    {{if .Data.AutoLastMita}}<p class="hint">{{.T "settings.auto_last_mita"}}: {{shortTime .Data.AutoLastMita}}</p>{{end}}
+    <div><button class="btn btn-primary" type="submit">{{.T "common.save"}}</button></div>
+  </form>
+</section>
+<dialog class="modal update-modal" id="panel-update-dialog">
+  <div class="modal-card">
+    <header class="modal-head">
+      <h2 data-update-title>{{.T "updates.panel_title"}}</h2>
+      <button class="icon-btn" type="button" data-close-dialog aria-label="{{.T "common.close"}}">✕</button>
+    </header>
+    <div class="modal-body stack">
+      <div class="update-version-grid">
+        <div><span>{{.T "updates.current_version"}}</span><b class="mono">v{{shortVersion .Data.PanelVersion}}</b></div>
+        <div><span>{{.T "updates.available_version"}}</span><b data-update-available-version>
+          {{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta_build"}}{{if .Data.PanelLatestCommit}} <span class="mono">· {{.Data.PanelLatestCommit}}</span>{{end}}{{else}}v{{.Data.PanelLatest}}{{end}}
+        </b></div>
+        <div><span>{{.T "updates.channel"}}</span><b>{{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta"}}{{else}}{{.T "updates.stable"}}{{end}}</b></div>
+      </div>
+      <div class="flash flash-ok" data-update-check-result hidden></div>
+      <div class="actions">
+        {{if .Data.PanelHasNotes}}<a class="link" href="/updates/whats-new">{{.T "updates.whats_new"}}</a>{{end}}
+      </div>
+      <div class="update-progress" data-update-progress hidden>
+        <div class="update-progress-state"><span class="spinner"></span><span data-update-state-text>{{.T "updates.in_progress"}}</span></div>
+        <div class="progress"><span data-update-progress-bar style="width:12%"></span></div>
+      </div>
+      <div class="flash flash-err" data-update-error hidden></div>
+      <p class="hint">{{.T "updates.keep_open_hint"}}</p>
+    </div>
+    <footer class="modal-foot">
+      <button class="btn btn-ghost" type="button" data-close-dialog data-update-close>{{.T "common.close"}}</button>
+      <button class="btn btn-primary" type="button" data-update-start
+        data-csrf="{{.CSRF}}"
+        data-start-url="/updates/install"
+        data-check-url="/updates/check"
+        data-status-url="/updates/status"
+        data-current="{{shortVersion .Data.PanelVersion}}"
+        data-channel="{{.Data.PanelChannel}}"
+        data-label-checking="{{.T "updates.checking"}}"
+        data-label-available="{{.T "updates.available"}}"
+        data-label-none="{{.T "updates.none"}}"
+        data-label-later="{{.T "updates.later"}}"
+        data-label-close="{{.T "common.close"}}"
+        data-label-check-failed="{{.T "panel.check_failed"}}"
+        data-title-update="{{.T "updates.panel_title"}}"
+        data-title-check="{{.T "updates.check_title"}}"
+        data-label-beta="{{.T "updates.beta_build"}}"
+        data-label-pending="{{.T "updates.in_progress"}}"
+        data-label-success="{{.T "updates.success"}}"
+        data-label-failed="{{.T "updates.failed"}}"
+        data-label-timeout="{{.T "updates.timeout"}}"
+        data-label-error="{{.T "updates.failed"}}">{{.T "updates.start"}}</button>
+    </footer>
+  </div>
+</dialog>
+
+{{end}}

@@ -22,6 +22,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/backup"
@@ -91,6 +92,7 @@ const (
 	panelUpdateMaxAssetSize  = 64 << 20
 	panelUpdateMaxBinarySize = 96 << 20
 	panelUpdateAutoInterval  = 15 * time.Minute
+	mitaUpdateAutoInterval   = 15 * time.Minute
 )
 
 var panelTagRE = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
@@ -642,13 +644,15 @@ func (s *Server) installPanelUpdate(ctx context.Context, release *panelRelease, 
 	return version, nil
 }
 
-func (s *Server) checkMitaUpdates(ctx context.Context) {
+func (s *Server) checkMitaUpdates(ctx context.Context, force bool) {
 	if s.cfg.Demo || !s.mita.Available() {
 		return
 	}
-	if last, ok, _ := s.st.GetSetting("mita_update_checked_at"); ok && last != "" {
-		if t, err := time.Parse(time.RFC3339, last); err == nil && time.Since(t) < 7*24*time.Hour {
-			return
+	if !force {
+		if last, ok, _ := s.st.GetSetting("mita_update_checked_at"); ok && last != "" {
+			if t, err := time.Parse(time.RFC3339, last); err == nil && time.Since(t) < mitaUpdateAutoInterval {
+				return
+			}
 		}
 	}
 	latest, err := s.fetchLatestMitaVersion(ctx)
@@ -657,6 +661,25 @@ func (s *Server) checkMitaUpdates(ctx context.Context) {
 	}
 	_ = s.st.SetSetting("mita_latest_version", latest)
 	_ = s.st.SetSetting("mita_update_checked_at", time.Now().UTC().Format(time.RFC3339))
+}
+
+func (s *Server) mitaUpdateAvailable(installed string) bool {
+	latest, _, _ := s.st.GetSetting("mita_latest_version")
+	return latest != "" && installed != "" && versionNewer(latest, installed)
+}
+
+func (s *Server) checkAllUpdates(ctx context.Context, force bool) {
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		_ = s.checkPanelUpdates(ctx, force)
+	}()
+	go func() {
+		defer wg.Done()
+		s.checkMitaUpdates(ctx, force)
+	}()
+	wg.Wait()
 }
 
 func (s *Server) handlePanelCheck(w http.ResponseWriter, r *http.Request) {
@@ -799,19 +822,4 @@ func whatsNewTitle(name, version, channel string) string {
 		return name
 	}
 	return name + " " + label
-}
-
-func (s *Server) mitaUpdateInfo() (latest string, available bool, checked string) {
-	latest, _, _ = s.st.GetSetting("mita_latest_version")
-	checked, _, _ = s.st.GetSetting("mita_update_checked_at")
-	if latest == "" {
-		return "", false, checked
-	}
-	installed := ""
-	if s.mita.Available() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		installed, _ = s.mita.Version(ctx)
-		cancel()
-	}
-	return latest, installed != "" && versionNewer(latest, installed), checked
 }

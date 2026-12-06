@@ -947,7 +947,10 @@
           badge.textContent = data.status;
         }
         if (data.status === "running") timer = setTimeout(tick, 1500);
-        else if (data.status === "done") toast("Installation finished");
+        else if (data.status === "done") {
+          toast("Installation finished");
+          if (job.dataset.jobReload) setTimeout(() => window.location.reload(), 900);
+        }
       } catch (e) {
         timer = setTimeout(tick, 4000);
       }

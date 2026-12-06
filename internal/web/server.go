@@ -77,7 +77,7 @@ func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *S
 		"shortVersion": shortPanelVersion,
 	}
 	s.pages = buildTemplates(funcs, []string{
-		"login", "dashboard", "users", "user", "connections", "server", "outbounds", "terminal", "diagnostics", "settings", "backups", "config_history", "config_version", "whatsnew", "sub",
+		"login", "dashboard", "users", "user", "connections", "server", "outbounds", "terminal", "diagnostics", "settings", "backups", "config_history", "config_version", "whatsnew", "updates", "sub",
 	})
 	s.startBackground()
 	return s
@@ -217,6 +217,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /updates/check", s.auth(http.HandlerFunc(s.handlePanelCheck)))
 	mux.Handle("POST /updates/install", s.auth(http.HandlerFunc(s.handlePanelInstall)))
 	mux.Handle("GET /updates/status", s.auth(http.HandlerFunc(s.handlePanelUpdateStatus)))
+	mux.Handle("GET /updates", s.auth(http.HandlerFunc(s.handleUpdatesPage)))
+	mux.Handle("POST /updates/mieru", s.auth(http.HandlerFunc(s.handleInstall)))
 	mux.Handle("GET /updates/whats-new", s.auth(http.HandlerFunc(s.handleWhatsNew)))
 	mux.Handle("GET /settings", s.auth(http.HandlerFunc(s.handleSettings)))
 	mux.Handle("POST /settings", s.auth(http.HandlerFunc(s.handleSettingsSave)))

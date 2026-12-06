@@ -65,10 +65,12 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 | POST | `/server/history/{id}/rollback` | админ |
 | GET/POST | `/outbounds` | админ |
 | GET | `/terminal`, `/terminal/ws` | админ + Origin/WebSocket |
-| GET/POST | `/diagnostics`, `/diagnostics/action`, `/diagnostics/install` | админ |
+| GET/POST | `/diagnostics`, `/diagnostics/action` | админ |
+| GET | `/updates` | админ |
+| POST | `/updates/check`, `/updates/install`, `/updates/mieru` | админ |
+| GET | `/updates/status`, `/updates/whats-new` | админ |
 | GET/POST | `/settings`, `/settings/password` | админ |
 | POST | `/settings/monitoring`, `/settings/monitoring/token`, `/settings/updates` | админ |
-| GET | `/updates/whats-new` | админ |
 | GET | `/metrics`, `/api/monitoring` | токен мониторинга |
 | GET/POST | `/backups`, `/backups/create`, `/backups/delete`, `/backups/settings`, `/backups/password`, `/backups/restore` | админ |
 | GET | `/backups/download/{kind}/{name}` | админ |

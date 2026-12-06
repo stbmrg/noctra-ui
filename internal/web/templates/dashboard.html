@@ -23,33 +23,12 @@
     <div class="stat-value">{{human $o.Traffic30d}}</div>
     <span class="stat-sub">{{.T "common.month"}}</span>
   </div>
-  <div class="card stat panel-version{{if .Data.PanelUpdateAvailable}} has-update{{end}}">
-    <span class="stat-label">{{.T "dash.panel_version"}}</span>
-    <div class="panel-version-row">
-      <div class="stat-value small">v{{shortVersion .Data.PanelVersion}}</div>
-      {{if and .Data.PanelCanUpdate (not .Demo)}}
-      <form method="post" action="/updates/check" class="inline" data-check-form>
-        <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <button class="link link-btn panel-check-link" type="submit">{{template "i-refresh"}} {{.T "dash.panel_check"}}</button>
-      </form>
-        {{if .Data.PanelUpdateAvailable}}
-        <form method="post" action="/updates/install" class="inline" data-update-form>
-          <input type="hidden" name="csrf" value="{{.CSRF}}">
-          <button class="link link-btn panel-update-link" type="submit">{{template "i-refresh"}} {{if eq .Data.PanelChannel "beta"}}{{.T "dash.panel_update_beta"}}{{else}}{{.T "dash.panel_update"}} v{{.Data.PanelLatest}}{{end}}</button>
-        </form>
-        {{end}}
-      {{end}}
-      {{if .Data.PanelHasNotes}}<a class="link" href="/updates/whats-new">{{.T "updates.whats_new"}}</a>{{end}}
-    </div>
-    {{if .Demo}}
-    <span class="stat-sub">{{.T "dash.panel_demo"}}</span>
+  <div class="card stat panel-version{{if or .Data.PanelUpdateAvailable .Data.MitaUpdateAvailable}} has-update{{end}}">
+    <div class="panel-version-title">Версия панели <b>{{shortVersion .Data.PanelVersion}}</b></div>
+    {{if or .Data.PanelUpdateAvailable .Data.MitaUpdateAvailable}}
+    <a class="panel-update-notice" href="/updates">Доступно обновление</a>
     {{else}}
-    <span class="stat-sub">
-      {{if .Data.PanelUpdateAvailable}}{{.T "dash.panel_available"}}
-      {{else if .Data.PanelChecked}}{{.T "dash.panel_actual"}}
-      {{else}}{{.T "dash.panel_unchecked"}}{{end}}
-      · {{.T "updates.channel"}}: {{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta"}}{{else}}{{.T "updates.stable"}}{{end}}
-    </span>
+    <a class="btn btn-ghost btn-sm panel-check-cta" href="/updates?check=1">Проверить обновления</a>
     {{end}}
   </div>
 </div>
@@ -127,56 +106,4 @@
     {{else}}<div class="muted">{{.T "dash.no_events"}}</div>{{end}}
   </div>
 </section>
-
-<dialog class="modal update-modal" id="panel-update-dialog">
-  <div class="modal-card">
-    <header class="modal-head">
-      <h2 data-update-title>{{.T "updates.panel_title"}}</h2>
-      <button class="icon-btn" type="button" data-close-dialog aria-label="{{.T "common.close"}}">✕</button>
-    </header>
-    <div class="modal-body stack">
-      <div class="update-version-grid">
-        <div><span>{{.T "updates.current_version"}}</span><b class="mono">v{{shortVersion .Data.PanelVersion}}</b></div>
-        <div><span>{{.T "updates.available_version"}}</span><b data-update-available-version>
-          {{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta_build"}}{{if .Data.PanelLatestCommit}} <span class="mono">· {{.Data.PanelLatestCommit}}</span>{{end}}{{else}}v{{.Data.PanelLatest}}{{end}}
-        </b></div>
-        <div><span>{{.T "updates.channel"}}</span><b>{{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta"}}{{else}}{{.T "updates.stable"}}{{end}}</b></div>
-      </div>
-      <div class="flash flash-ok" data-update-check-result hidden></div>
-      <div class="actions">
-        {{if .Data.PanelHasNotes}}<a class="link" href="/updates/whats-new">{{.T "updates.whats_new"}}</a>{{end}}
-      </div>
-      <div class="update-progress" data-update-progress hidden>
-        <div class="update-progress-state"><span class="spinner"></span><span data-update-state-text>{{.T "updates.in_progress"}}</span></div>
-        <div class="progress"><span data-update-progress-bar style="width:12%"></span></div>
-      </div>
-      <div class="flash flash-err" data-update-error hidden></div>
-      <p class="hint">{{.T "updates.keep_open_hint"}}</p>
-    </div>
-    <footer class="modal-foot">
-      <button class="btn btn-ghost" type="button" data-close-dialog data-update-close>{{.T "common.close"}}</button>
-      <button class="btn btn-primary" type="button" data-update-start
-        data-csrf="{{.CSRF}}"
-        data-start-url="/updates/install"
-        data-check-url="/updates/check"
-        data-status-url="/updates/status"
-        data-current="{{.Data.PanelVersion}}"
-        data-channel="{{.Data.PanelChannel}}"
-        data-label-checking="{{.T "updates.checking"}}"
-        data-label-available="{{.T "updates.available"}}"
-        data-label-none="{{.T "updates.none"}}"
-        data-label-later="{{.T "updates.later"}}"
-        data-label-close="{{.T "common.close"}}"
-        data-label-check-failed="{{.T "panel.check_failed"}}"
-        data-title-update="{{.T "updates.panel_title"}}"
-        data-title-check="{{.T "updates.check_title"}}"
-        data-label-beta="{{.T "updates.beta_build"}}"
-        data-label-pending="{{.T "updates.in_progress"}}"
-        data-label-success="{{.T "updates.success"}}"
-        data-label-failed="{{.T "updates.failed"}}"
-        data-label-timeout="{{.T "updates.timeout"}}"
-        data-label-error="{{.T "updates.failed"}}">{{.T "updates.start"}}</button>
-    </footer>
-  </div>
-</dialog>
 {{end}}

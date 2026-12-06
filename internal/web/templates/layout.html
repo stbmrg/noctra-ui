@@ -29,6 +29,7 @@
       <a class="nav-item {{if eq .Active "terminal"}}active{{end}}" href="/terminal">{{template "i-terminal"}}<span>{{.T "nav.terminal"}}</span></a>
       <a class="nav-item {{if eq .Active "diagnostics"}}active{{end}}" href="/diagnostics">{{template "i-pulse"}}<span>{{.T "nav.diagnostics"}}</span></a>
       <a class="nav-item {{if eq .Active "backups"}}active{{end}}" href="/backups">{{template "i-backup"}}<span>{{.T "nav.backups"}}</span></a>
+      <a class="nav-item {{if eq .Active "updates"}}active{{end}}" href="/updates">{{template "i-refresh"}}<span>{{.T "nav.updates"}}</span></a>
       <a class="nav-item {{if eq .Active "settings"}}active{{end}}" href="/settings">{{template "i-gear"}}<span>{{.T "nav.settings"}}</span></a>
     </nav>
     <div class="sidebar-foot">

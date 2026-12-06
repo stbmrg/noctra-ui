@@ -4,7 +4,7 @@ The panel can check for updates, display release notes and install updates on a 
 
 ## Channels
 
-In **Settings → Updates** choose:
+Open the separate **Updates** section and choose:
 
 - **Stable** — GitHub Releases from the public `main` repository;
 - **Beta** — a rolling prerelease built from the `dev` branch.
@@ -13,8 +13,9 @@ The beta build is rebuilt on every push to `dev` and published as a prerelease. 
 the stable channel for production. The `stbmrg/noctra-ui-dev` repository must be public for the beta
 channel to work (otherwise the GitHub API returns `404`).
 
-After changing the channel, click **Check** on the dashboard. The panel also refreshes update
-information automatically when the dashboard is opened (at most once every 15 minutes). **What's new**
+The panel refreshes update information automatically when the dashboard is opened (at most once
+every 15 minutes). If something is available, the dashboard version card shows a glowing link to
+**Updates**. **What's new**
 shows the latest release or beta build notes.
 
 **Check** opens a dialog: if an update is available, it offers to install it or close the dialog; if
@@ -22,6 +23,8 @@ the panel is current, it simply reports that no update is available. The panel v
 while an update is available. Green success notices disappear after 10 seconds.
 
 ## Automatic updates
+
+Settings and schedules are available in the **Updates** section.
 
 - Separate schedules for the panel and mita: off, daily, weekly.
 - The run time is server local time.
@@ -33,10 +36,10 @@ while an update is available. Green success notices disappear after 10 seconds.
 
 ## Manual update
 
-On the dashboard **Panel version** tile:
+Open **Updates** from the dashboard or the sidebar:
 
-1. **Check** — refresh the latest release information.
-2. **Update** — open the update dialog. It shows the current version, the available version (for beta, also the build commit), the channel and a link to **What's new**.
+1. **Check** — refresh the panel and mieru release information.
+2. **Update** — open the panel update dialog or update mieru from its card. It shows the current version, the available version (for beta, also the build commit), the channel and a link to **What's new**.
 3. Confirm the update: the panel downloads the archive, verifies SHA256, installs it and shows live progress while the service restarts.
 4. After `/healthz` passes, the dialog reports success and reloads the page. A failure or timeout is shown without hiding the panel.
 

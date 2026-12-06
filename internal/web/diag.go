@@ -93,24 +93,21 @@ func (s *Server) serviceStatus(_ context.Context, lang string) string {
 }
 
 type diagnosticsData struct {
-	Overview        *overviewData
-	NTP             string
-	BBR             string
-	Ports           string
-	Metrics         string
-	Logs            string
-	Audit           []store.AuditEntry
-	JobID           string
-	LatestMita      string
-	UpdateAvailable bool
-	UpdateChecked   string
-	ServiceStatus   string
-	CheckKind       string
-	CheckTarget     string
-	CheckPort       string
-	CheckOutput     string
-	CheckError      string
-	CheckCommand    string
+	Overview      *overviewData
+	NTP           string
+	BBR           string
+	Ports         string
+	Metrics       string
+	Logs          string
+	Audit         []store.AuditEntry
+	JobID         string
+	ServiceStatus string
+	CheckKind     string
+	CheckTarget   string
+	CheckPort     string
+	CheckOutput   string
+	CheckError    string
+	CheckCommand  string
 }
 
 func validCheckTarget(target string) bool {
@@ -245,7 +242,6 @@ func (s *Server) diagnosticsData(ctx context.Context, lang, jobID string) *diagn
 		JobID:         jobID,
 		ServiceStatus: s.serviceStatus(ctx, lang),
 	}
-	d.LatestMita, d.UpdateAvailable, d.UpdateChecked = s.mitaUpdateInfo()
 	if d.NTP == "" {
 		d.NTP = "unknown"
 	}
@@ -400,5 +396,9 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 		logf("mita started with the panel configuration")
 		return nil
 	})
-	http.Redirect(w, r, "/diagnostics?job="+job.ID, http.StatusSeeOther)
+	target := "/diagnostics?job=" + job.ID
+	if strings.HasPrefix(r.URL.Path, "/updates/") {
+		target = "/updates?job=" + job.ID
+	}
+	http.Redirect(w, r, target, http.StatusSeeOther)
 }
