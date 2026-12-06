@@ -730,6 +730,34 @@ func (s *Server) mitaUpdateAvailable(installed string) bool {
 	return latest != "" && installed != "" && versionNewer(latest, installed)
 }
 
+const mitaInstalledVersionKey = "mita_installed_version"
+
+func (s *Server) rememberMitaVersion(version string) {
+	if s.st == nil {
+		return
+	}
+	version = strings.TrimSpace(version)
+	current, _, _ := s.st.GetSetting(mitaInstalledVersionKey)
+	if current != version {
+		_ = s.st.SetSetting(mitaInstalledVersionKey, version)
+	}
+}
+
+// updateAvailable is used by the shared top bar on every page. Panel state is
+// kept in settings; the installed mita version is cached by loadOverview.
+func (s *Server) updateAvailable() bool {
+	if s.st == nil {
+		return false
+	}
+	_, panel, _, _, _, _ := s.panelUpdateDetails()
+	if panel {
+		return true
+	}
+	latest, _, _ := s.st.GetSetting("mita_latest_version")
+	installed, _, _ := s.st.GetSetting(mitaInstalledVersionKey)
+	return latest != "" && installed != "" && versionNewer(latest, installed)
+}
+
 func (s *Server) checkAllUpdates(ctx context.Context, force bool) {
 	var wg sync.WaitGroup
 	wg.Add(2)

@@ -47,6 +47,32 @@ func TestVerifyPanelSHA(t *testing.T) {
 	}
 }
 
+func TestUpdateAvailableUsesPanelAndMitaState(t *testing.T) {
+	st, err := store.Open(t.TempDir() + "/state.db")
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		t.Fatalf("migrate store: %v", err)
+	}
+	s := New(&config.Config{Version: "0.6.5"}, st, mita.NewMock(), make([]byte, 32))
+	if s.updateAvailable() {
+		t.Fatal("clean state must not advertise an update")
+	}
+	_ = st.SetSetting("panel_latest_version", "0.6.6")
+	_ = st.SetSetting("panel_latest_channel", "stable")
+	if !s.updateAvailable() {
+		t.Fatal("panel update must be visible")
+	}
+	_ = st.SetSetting("panel_latest_version", "")
+	_ = st.SetSetting("mita_latest_version", "3.41.0")
+	s.rememberMitaVersion("3.40.0")
+	if !s.updateAvailable() {
+		t.Fatal("mita update must be visible")
+	}
+}
+
 func TestHandleMitaCheckReturnsJSON(t *testing.T) {
 	st, err := store.Open(t.TempDir() + "/state.db")
 	if err != nil {

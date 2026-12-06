@@ -39,12 +39,15 @@ func (s *Server) loadOverview(ctx context.Context, lang string) *overviewData {
 	if o.Installed {
 		if v, err := s.mita.Version(ctx); err == nil {
 			o.Version = v
+			s.rememberMitaVersion(v)
 		}
 		if st, err := s.mita.Status(ctx); err == nil {
 			o.Status = st
 		}
 		o.Systemd, _ = s.mita.SystemdActive(ctx)
 		o.Running = o.Status == "RUNNING"
+	} else {
+		s.rememberMitaVersion("")
 	}
 	if views, err := s.userViews(ctx); err == nil {
 		o.Users = len(views)

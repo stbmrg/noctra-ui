@@ -50,7 +50,6 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	mitaUpdate := s.mitaUpdateAvailable(overview.Version)
 	s.render(w, r, "dashboard", pageData{
 		Title: T(lang, "dash.title"), Active: "dashboard",
-		UpdateAvailable: panelUpdate || mitaUpdate,
 		Data: &dashboardData{
 			Overview:             overview,
 			System:               &system,

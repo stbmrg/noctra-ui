@@ -68,6 +68,7 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, dat
 	data.Demo = s.cfg.Demo
 	data.Version = s.cfg.Version
 	data.PanelTitle = s.setting("panel_title", "Noctra UI")
+	data.UpdateAvailable = s.updateAvailable()
 	if data.Title == "" {
 		data.Title = data.T("app.title")
 	}

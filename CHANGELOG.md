@@ -1,5 +1,17 @@
 # История изменений / Changelog
 
+## 0.6.6 — 2026-12-06
+
+### Русский
+
+- Кнопка «Обновления» теперь отображается в шапке **каждой страницы**, а не только на главной.
+  Подсветка при доступном обновлении панели или mieru сохраняется.
+
+### English
+
+- The Updates button is now shown in the header on **every page**, not only the dashboard. It still
+  glows when a panel or mieru update is available.
+
 ## 0.6.5 — 2026-12-06
 
 ### Русский

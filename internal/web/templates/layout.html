@@ -53,9 +53,7 @@
       </div>
       <div class="top-actions">
         <button class="icon-btn" type="button" data-pwa-install title="{{.T "pwa.install"}}" aria-label="{{.T "pwa.install"}}">{{template "i-install"}}</button>
-        {{if eq .Active "dashboard"}}
         <a class="icon-btn icon-btn-sm update-jump {{if .UpdateAvailable}}has-update{{end}}" href="/updates" title="{{.T "updates.title"}}" aria-label="{{.T "updates.title"}}" data-update-jump>{{template "i-refresh"}}</a>
-        {{end}}
         <a class="chip" href="/lang/{{if eq .Lang "ru"}}en{{else}}ru{{end}}?next={{urlquery .Path}}" title="{{.T "ui.lang_switch"}}">{{if eq .Lang "ru"}}RU{{else}}EN{{end}}</a>
         <a class="icon-btn" href="/theme/{{if eq .Theme "dark"}}light{{else}}dark{{end}}?next={{urlquery .Path}}" aria-label="theme">{{if eq .Theme "dark"}}{{template "i-sun"}}{{else}}{{template "i-moon"}}{{end}}</a>
       </div>
