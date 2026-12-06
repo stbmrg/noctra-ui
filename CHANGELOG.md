@@ -1,5 +1,41 @@
 # История изменений / Changelog
 
+## 0.7.0 — 2026-12-06
+
+### Русский
+
+Релиз объединяет изменения 0.6.1–0.6.7.
+
+- Главная страница стала серверным дашбордом: CPU и per-core, память и swap, диск и I/O, сеть,
+  TCP/UDP-соединения, uptime, нагрузка, процессы, история метрик за час и live-обновление.
+- В диагностике появились последние события, сворачиваемые порты и журналы, просмотр
+  `netstat -tulpn` (с fallback на `ss`) и карточка **TLS-сертификата панели** с проверкой цепочки.
+- Улучшен раздел «Пользователи»: поиск стал шире и выровнен по левому краю, кнопка поиска
+  иконная, дублирующиеся заголовки страниц убраны.
+- Кнопка «Обновления» показывается в шапке каждой страницы и подсвечивается при доступном обновлении.
+- IP-сертификат Let’s Encrypt запрашивается с ключом **RSA 2048** и более короткой цепочкой
+  `YR1 → Root YR → ISRG Root X1`; это совместимее со старыми браузерами.
+- Проверка обновлений аккуратно обрабатывает лимит GitHub API, не показывает устаревшую beta-сборку
+  и поддерживает необязательный `NOCTRA_GITHUB_TOKEN`.
+- Обновлены руководства по установке, диагностике, обновлениям и клиентам.
+
+### English
+
+This release includes the changes from 0.6.1–0.6.7.
+
+- The dashboard is now server-focused: CPU and per-core, memory and swap, disk and I/O, network,
+  TCP/UDP sockets, uptime, load, processes, one-hour metric history and live updates.
+- Diagnostics now includes recent events, collapsible ports and logs, a `netstat -tulpn` viewer
+  (with an `ss` fallback) and a **panel TLS certificate** card with chain verification.
+- The Users section has a wider left-aligned search, an icon-only submit button and no duplicate
+  page headings.
+- The Updates button is shown in the header on every page and glows when an update is available.
+- Let’s Encrypt IP certificates now use an **RSA 2048** key and the shorter
+  `YR1 → Root YR → ISRG Root X1` chain, which is more compatible with older browsers.
+- Update checks handle GitHub API rate limits cleanly, do not show a stale beta build and support an
+  optional `NOCTRA_GITHUB_TOKEN`.
+- Updated the installation, diagnostics, updates and client guides.
+
 ## 0.6.7 — 2026-12-06
 
 ### Русский

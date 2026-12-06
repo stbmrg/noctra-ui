@@ -77,7 +77,7 @@ func TestBetaReleaseOlderThanInstalledBinaryHidden(t *testing.T) {
 	_ = st.SetSetting("panel_latest_channel", "beta")
 	_ = st.SetSetting("panel_latest_body", "- Commit: `f65eb24ac5be62ae74d1eb5353f3b7c03efc22b8`\n- Built: `2026-12-06T23:51:00+03:00`\n")
 	_ = st.SetSetting("panel_latest_fingerprint", "old")
-	s := &Server{cfg: &config.Config{Version: "0.6.7-beta.360c88e"}, st: st}
+	s := &Server{cfg: &config.Config{Version: "0.7.0-beta.360c88e"}, st: st}
 	if _, available, _, _, _, _ := s.panelUpdateDetails(); available {
 		t.Fatal("beta release built before the installed binary must not be advertised")
 	}
@@ -107,11 +107,11 @@ func TestUpdateAvailableUsesPanelAndMitaState(t *testing.T) {
 	if err := st.Migrate(); err != nil {
 		t.Fatalf("migrate store: %v", err)
 	}
-	s := New(&config.Config{Version: "0.6.5"}, st, mita.NewMock(), make([]byte, 32))
+	s := New(&config.Config{Version: "0.6.6"}, st, mita.NewMock(), make([]byte, 32))
 	if s.updateAvailable() {
 		t.Fatal("clean state must not advertise an update")
 	}
-	_ = st.SetSetting("panel_latest_version", "0.6.6")
+	_ = st.SetSetting("panel_latest_version", "0.7.0")
 	_ = st.SetSetting("panel_latest_channel", "stable")
 	if !s.updateAvailable() {
 		t.Fatal("panel update must be visible")

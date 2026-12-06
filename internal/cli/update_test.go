@@ -47,7 +47,7 @@ func TestCLIReleaseCommit(t *testing.T) {
 	if got := cliReleaseCommit("Rolling beta\n\n- Commit: `abcdef0123456789`\n"); got != "abcdef0123456789" {
 		t.Fatalf("commit = %q", got)
 	}
-	if got := cliBetaCommit("0.6.6-beta.abcdef0"); got != "abcdef0" {
+	if got := cliBetaCommit("0.7.0-beta.abcdef0"); got != "abcdef0" {
 		t.Fatalf("beta commit = %q", got)
 	}
 	if !cliSameCommit("abcdef0", "abcdef0123456789") {
