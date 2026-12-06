@@ -37,6 +37,13 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		views = views[:5]
 	}
 	audit, _ := s.st.RecentAudit(8)
+	if !s.cfg.Demo {
+		// Refresh the cached update information when entering the panel. The
+		// non-forced check is rate-limited by panelUpdateAutoInterval.
+		checkCtx, checkCancel := context.WithTimeout(ctx, 10*time.Second)
+		_ = s.checkPanelUpdates(checkCtx, false)
+		checkCancel()
+	}
 	latestPanel, panelUpdate, panelChecked, panelChannel, panelBody, panelName := s.panelUpdateDetails()
 	latestCommit := panelReleaseCommit(&panelRelease{Body: panelBody})
 	s.render(w, r, "dashboard", pageData{

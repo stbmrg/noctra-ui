@@ -68,6 +68,27 @@ func TestDashboardPanelBetaUpdateTile(t *testing.T) {
 	}
 }
 
+func TestDashboardShowsCheckFormWhenCurrent(t *testing.T) {
+	got := renderDashboardData(t, &dashboardData{
+		Overview:             &overviewData{Installed: true, Status: "RUNNING", Running: true},
+		PanelVersion:         "0.4.2",
+		PanelLatest:          "0.4.2",
+		PanelUpdateAvailable: false,
+		PanelChecked:         true,
+		PanelCanUpdate:       true,
+		PanelChannel:         "stable",
+	})
+	if !strings.Contains(got, `data-check-form`) {
+		t.Fatal("dashboard is missing the check form")
+	}
+	if strings.Contains(got, `data-update-form`) {
+		t.Fatal("dashboard must not offer an update form when current")
+	}
+	if strings.Contains(got, `has-update`) {
+		t.Fatal("current panel must not have the update glow")
+	}
+}
+
 func TestDashboardPanelUpdateDialog(t *testing.T) {
 	got := renderDashboardData(t, &dashboardData{
 		Overview:             &overviewData{Installed: true, Status: "RUNNING", Running: true},
@@ -79,7 +100,7 @@ func TestDashboardPanelUpdateDialog(t *testing.T) {
 		PanelChannel:         "stable",
 		PanelHasNotes:        true,
 	})
-	for _, want := range []string{`id="panel-update-dialog"`, `data-update-start`, `data-update-form`, `data-status-url="/updates/status"`} {
+	for _, want := range []string{`id="panel-update-dialog"`, `data-update-start`, `data-update-form`, `data-check-form`, `has-update`, `data-status-url="/updates/status"`} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("dashboard update dialog is missing %q", want)
 		}

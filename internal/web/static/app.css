@@ -370,7 +370,9 @@ textarea.input { resize: vertical; min-height: 90px; }
   margin: 0 26px 4px; padding: 12px 14px;
   border-radius: var(--radius-sm); border: 1px solid var(--line);
   font-size: 13.5px;
+  transition: opacity .25s ease, transform .25s ease;
 }
+.flash.flash-hide { opacity: 0; transform: translateY(-4px); }
 .flash svg { flex: none; margin-top: 1px; }
 .flash-ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); background: color-mix(in srgb, var(--ok) 10%, transparent); }
 .flash-err { color: var(--err); border-color: color-mix(in srgb, var(--err) 35%, var(--line)); background: color-mix(in srgb, var(--err) 10%, transparent); }
@@ -416,6 +418,17 @@ textarea.input { resize: vertical; min-height: 90px; }
 .panel-update-link { color: var(--warn); }
 .panel-check-link { color: var(--brand); }
 .panel-update-link svg, .panel-check-link svg { flex: none; }
+.panel-version.has-update .stat-value,
+.panel-version.has-update .panel-update-link { animation: panel-update-glow 2.2s ease-in-out infinite; }
+.panel-version.has-update .panel-update-link { color: var(--brand); }
+@keyframes panel-update-glow {
+  0%, 100% { text-shadow: 0 0 0 transparent; }
+  50% { text-shadow: 0 0 7px color-mix(in srgb, var(--brand) 75%, transparent), 0 0 16px color-mix(in srgb, var(--brand-2) 35%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-version.has-update .stat-value,
+  .panel-version.has-update .panel-update-link { animation: none; }
+}
 .link-btn { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; }
 .subhead { margin-top: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 30px 10px; color: var(--muted); text-align: center; }
@@ -625,6 +638,7 @@ textarea.input { resize: vertical; min-height: 90px; }
 
 /* panel update dialog */
 .update-version-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.update-modal .flash { margin: 0; }
 .update-version-grid > div {
   min-width: 0; padding: 10px 12px; border: 1px solid var(--line);
   border-radius: var(--radius-sm); background: color-mix(in srgb, var(--panel-2) 70%, transparent);

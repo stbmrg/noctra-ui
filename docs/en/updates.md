@@ -13,8 +13,13 @@ The beta build is rebuilt on every push to `dev` and published as a prerelease. 
 the stable channel for production. The `stbmrg/noctra-ui-dev` repository must be public for the beta
 channel to work (otherwise the GitHub API returns `404`).
 
-After changing the channel, click **Check** on the dashboard. **What's new** shows the latest release
-or beta build notes.
+After changing the channel, click **Check** on the dashboard. The panel also refreshes update
+information automatically when the dashboard is opened (at most once every 15 minutes). **What's new**
+shows the latest release or beta build notes.
+
+**Check** opens a dialog: if an update is available, it offers to install it or close the dialog; if
+the panel is current, it simply reports that no update is available. The panel version tile glows
+while an update is available. Green success notices disappear after 10 seconds.
 
 ## Automatic updates
 

@@ -90,6 +90,7 @@ const (
 	panelBetaReleaseURL      = "https://api.github.com/repos/" + panelBetaRepo + "/releases/tags/beta"
 	panelUpdateMaxAssetSize  = 64 << 20
 	panelUpdateMaxBinarySize = 96 << 20
+	panelUpdateAutoInterval  = 15 * time.Minute
 )
 
 var panelTagRE = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
@@ -220,7 +221,7 @@ func (s *Server) checkPanelUpdates(ctx context.Context, force bool) error {
 	}
 	if !force {
 		if last, ok, _ := s.st.GetSetting("panel_update_checked_at"); ok && last != "" {
-			if t, err := time.Parse(time.RFC3339, last); err == nil && time.Since(t) < 6*time.Hour {
+			if t, err := time.Parse(time.RFC3339, last); err == nil && time.Since(t) < panelUpdateAutoInterval {
 				return nil
 			}
 		}
@@ -655,10 +656,29 @@ func (s *Server) handlePanelCheck(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	if err := s.checkPanelUpdates(ctx, true); err != nil {
 		_ = s.st.Audit(actor, "panel_check_update", err.Error(), s.clientIP(r))
+		if wantsJSON(r) {
+			writeJSON(w, http.StatusBadGateway, map[string]any{"ok": false, "error": T(s.lang(r), "panel.check_failed")})
+			return
+		}
 		http.Redirect(w, r, "/?e=panel.check_failed", http.StatusSeeOther)
 		return
 	}
 	_ = s.st.Audit(actor, "panel_check_update", "", s.clientIP(r))
+	if wantsJSON(r) {
+		latest, available, checked, channel, body, name := s.panelUpdateDetails()
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":        true,
+			"current":   normalizePanelVersion(s.cfg.Version),
+			"latest":    latest,
+			"available": available,
+			"checked":   checked,
+			"channel":   channel,
+			"commit":    panelReleaseCommit(&panelRelease{Body: body}),
+			"name":      name,
+			"hasNotes":  strings.TrimSpace(body) != "",
+		})
+		return
+	}
 	http.Redirect(w, r, "/?m=panel.check_done", http.StatusSeeOther)
 }
 

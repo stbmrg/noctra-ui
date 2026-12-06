@@ -13,6 +13,14 @@
   }
   window.mpToast = toast;
 
+  // success notices are transient: remove them after 10 seconds
+  $$(".notices .flash-ok").forEach((el) => {
+    setTimeout(() => {
+      el.classList.add("flash-hide");
+      setTimeout(() => el.remove(), 300);
+    }, 10000);
+  });
+
   // mobile menu
   const sidebar = $("#sidebar");
   function setDrawer(open) {
@@ -955,8 +963,15 @@
     const progressBar = $("[data-update-progress-bar]", updateDialog);
     const stateText = $("[data-update-state-text]", updateDialog);
     const errorBox = $("[data-update-error]", updateDialog);
+    const checkResult = $("[data-update-check-result]", updateDialog);
+    const availableVersion = $("[data-update-available-version]", updateDialog);
+    const closeButton = $("[data-update-close]", updateDialog);
+    const title = $("[data-update-title]", updateDialog);
     const startLabel = startButton ? startButton.dataset.startLabel || startButton.textContent : "";
     let polling = false;
+    let checking = false;
+    let checkDirty = false;
+    let updateStarted = false;
 
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const setError = (message) => {
@@ -968,28 +983,111 @@
       if (progress) progress.hidden = true;
       if (progressBar) progressBar.style.width = "12%";
       if (stateText) stateText.textContent = startButton ? startButton.dataset.labelPending || "" : "";
+      if (checkResult) checkResult.hidden = true;
       if (startButton) {
+        startButton.hidden = false;
         startButton.disabled = false;
         startButton.textContent = startLabel;
       }
+      if (closeButton) closeButton.textContent = startButton ? startButton.dataset.labelClose || "" : "";
+      if (title) title.textContent = startButton ? startButton.dataset.titleUpdate || "" : "";
       setError("");
       polling = false;
+      checking = false;
+      checkDirty = false;
+      updateStarted = false;
     };
-    const openDialog = () => {
+    const showAvailable = (data) => {
+      if (availableVersion) {
+        availableVersion.textContent = data.channel === "beta"
+          ? (startButton.dataset.labelBeta || "Beta") + (data.commit ? " · " + data.commit : "")
+          : "v" + (data.latest || "");
+      }
+      if (checkResult) {
+        checkResult.textContent = (startButton.dataset.labelAvailable || "") + " · " + (availableVersion ? availableVersion.textContent : "");
+        checkResult.hidden = false;
+      }
+      if (progress) progress.hidden = true;
+      if (startButton) {
+        startButton.hidden = false;
+        startButton.disabled = false;
+        startButton.textContent = startLabel;
+      }
+      if (closeButton) closeButton.textContent = startButton ? startButton.dataset.labelLater || "" : "";
+    };
+    const showNoUpdate = () => {
+      if (availableVersion) availableVersion.textContent = startButton.dataset.labelNone || "";
+      if (progress) progress.hidden = true;
+      if (checkResult) {
+        checkResult.textContent = startButton.dataset.labelNone || "";
+        checkResult.hidden = false;
+      }
+      if (startButton) startButton.hidden = true;
+      if (closeButton) closeButton.textContent = startButton ? startButton.dataset.labelClose || "" : "";
+    };
+    const runCheck = async () => {
+      if (!startButton || checking) return;
+      checking = true;
+      try {
+        const body = new URLSearchParams({ csrf: startButton.dataset.csrf || "" });
+        const response = await fetch(startButton.dataset.checkUrl || "/updates/check", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            Accept: "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body,
+        });
+        let data = {};
+        try { data = await response.json(); } catch (err) { /* handled below */ }
+        if (!response.ok || !data.ok) throw new Error(data.error || startButton.dataset.labelCheckFailed || "");
+        if (data.available) showAvailable(data);
+        else showNoUpdate();
+      } catch (err) {
+        if (progress) progress.hidden = true;
+        if (startButton) startButton.hidden = true;
+        setError(err.message || startButton.dataset.labelCheckFailed || "");
+      } finally {
+        checking = false;
+      }
+    };
+    const openDialog = (mode) => {
       resetDialog();
+      if (mode === "check") {
+        checkDirty = true;
+        if (title) title.textContent = startButton ? startButton.dataset.titleCheck || "" : "";
+        if (startButton) startButton.hidden = true;
+        if (progress) progress.hidden = false;
+        if (progressBar) progressBar.style.width = "20%";
+        if (stateText) stateText.textContent = startButton ? startButton.dataset.labelChecking || "" : "";
+      }
       if (typeof updateDialog.showModal === "function") updateDialog.showModal();
       else updateDialog.setAttribute("open", "");
+      if (mode === "check") void runCheck();
     };
     $$("[data-update-form]").forEach((form) => {
       form.addEventListener("submit", (event) => {
         event.preventDefault();
-        openDialog();
+        openDialog("update");
       });
+    });
+    $$("[data-check-form]").forEach((form) => {
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        openDialog("check");
+      });
+    });
+    updateDialog.addEventListener("close", () => {
+      if (checkDirty && !updateStarted) window.location.reload();
     });
     if (startButton) {
       startButton.addEventListener("click", async () => {
         if (polling) return;
         polling = true;
+        checkDirty = false;
+        updateStarted = true;
         setError("");
         if (progress) progress.hidden = false;
         if (progressBar) progressBar.style.width = "25%";
@@ -1038,6 +1136,8 @@
                     startButton.disabled = false;
                     startButton.textContent = startLabel;
                     polling = false;
+                    updateStarted = false;
+                    checkDirty = true;
                     return;
                   }
                 }
@@ -1055,12 +1155,16 @@
           startButton.disabled = false;
           startButton.textContent = startLabel;
           polling = false;
+          updateStarted = false;
+          checkDirty = true;
         } catch (err) {
           if (progress) progress.hidden = true;
           setError(err.message || startButton.dataset.labelError || "");
           startButton.disabled = false;
           startButton.textContent = startLabel;
           polling = false;
+          updateStarted = false;
+          checkDirty = true;
         }
       });
     }
