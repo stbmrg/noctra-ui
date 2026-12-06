@@ -648,8 +648,12 @@ textarea.input { resize: vertical; min-height: 90px; }
 .component-title { min-width: 0; }
 .component-title h2 { font-size: 15px; }
 .component-title small { display: block; color: var(--muted); font-size: 12px; }
-.updates-page .update-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 2px; }
-.updates-page .update-actions .btn { flex: 1 1 130px; }
+.updates-page .update-actions { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; padding-top: 2px; }
+.updates-page .update-actions > .btn,
+.updates-page .update-actions > form { flex: 1 1 120px; min-width: 0; }
+.updates-page .update-actions > form { display: flex; }
+.updates-page .update-actions > form .btn { width: 100%; }
+.updates-page .update-actions .btn { white-space: normal; line-height: 1.2; }
 .updates-page .update-actions .link { margin-left: auto; }
 @media (max-width: 640px) { .updates-page .update-meta { grid-template-columns: 1fr; } }
 

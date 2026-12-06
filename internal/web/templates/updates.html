@@ -10,10 +10,10 @@
         <div><span>{{.T "updates.installed_version"}}</span><b>v{{shortVersion .Data.PanelVersion}}</b></div>
         <div><span>{{if .Data.PanelUpdateAvailable}}{{.T "updates.available_version"}}{{else}}{{.T "common.status"}}{{end}}</span><b>{{if .Data.PanelUpdateAvailable}}{{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta_build"}}{{if .Data.PanelLatestCommit}} <small class="muted">· {{.Data.PanelLatestCommit}}</small>{{end}}{{else}}{{if .Data.PanelLatest}}v{{.Data.PanelLatest}}{{else}}—{{end}}{{end}}{{else}}{{.T "updates.none"}}{{end}}</b></div>
       </div>
-      {{if .Data.PanelHasNotes}}<div class="actions"><a class="btn btn-ghost" href="/updates/whats-new">{{.T "updates.whats_new"}}</a></div>{{end}}
       {{if .Data.PanelCanUpdate}}
       <div class="update-actions">
         <form method="post" action="/updates/check" class="inline" data-check-form><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-ghost" type="submit">{{.T "updates.check_now"}}</button></form>
+        {{if .Data.PanelHasNotes}}<a class="btn btn-ghost" href="/updates/whats-new">{{.T "updates.whats_new"}}</a>{{end}}
         {{if .Data.PanelUpdateAvailable}}<form method="post" action="/updates/install" class="inline" data-update-form><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-primary" type="submit">{{if eq .Data.PanelChannel "beta"}}{{.T "dash.panel_update_beta"}}{{else}}{{.T "dash.panel_update"}}{{end}}</button></form>{{end}}
       </div>
       {{end}}
@@ -30,7 +30,6 @@
         <div><span data-mita-status-label>{{if .Data.MitaUpdateAvailable}}{{.T "updates.available_version"}}{{else}}{{.T "common.status"}}{{end}}</span><b data-mita-status-value>{{if .Data.MitaUpdateAvailable}}{{default "—" .Data.MitaLatest}}{{else}}{{.T "updates.none"}}{{end}}</b></div>
       </div>
       {{if .Data.Overview.Installed}}
-      {{if .Data.MitaHasNotes}}<div class="actions"><a class="btn btn-ghost" href="/updates/mieru/whats-new">{{.T "updates.whats_new"}}</a></div>{{end}}
       <div class="update-actions">
         <button class="btn btn-ghost" type="button" data-mita-check
           data-check-url="/updates/check/mieru"
@@ -45,6 +44,7 @@
           data-label-actual="{{.T "dash.panel_actual"}}"
           data-label-failed="{{.T "panel.check_failed"}}"
           data-label-done="{{.T "panel.check_done"}}">{{.T "updates.check_now"}}</button>
+        <a class="btn btn-ghost" href="https://github.com/enfein/mieru/releases" target="_blank" rel="noopener">{{.T "updates.whats_new"}}</a>
         <button class="btn btn-primary" type="button" data-mita-open-update {{if not .Data.MitaUpdateAvailable}}hidden{{end}}>{{.T "updates.update"}}</button>
       </div>
       {{else}}

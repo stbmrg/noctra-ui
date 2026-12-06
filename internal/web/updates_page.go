@@ -30,7 +30,6 @@ type updatesPageData struct {
 	MitaUpdateChecked    string
 	MitaVersions         []mitaVersionOption
 	MitaCanInstall       bool
-	MitaHasNotes         bool
 	AutoPanel            string
 	AutoMita             string
 	AutoTime             string
@@ -98,7 +97,6 @@ func (s *Server) handleUpdatesPage(w http.ResponseWriter, r *http.Request) {
 	latestCommit := panelReleaseCommit(&panelRelease{Body: panelBody})
 	mitaLatest, _, _ := s.st.GetSetting("mita_latest_version")
 	mitaChecked, _, _ := s.st.GetSetting("mita_update_checked_at")
-	mitaBody, _, _ := s.st.GetSetting("mita_latest_body")
 	mitaUpdate := s.mitaUpdateAvailable(overview.Version)
 	s.render(w, r, "updates", pageData{
 		Title: T(lang, "updates.title"), Subtitle: T(lang, "updates.subtitle"), Active: "updates",
@@ -118,7 +116,6 @@ func (s *Server) handleUpdatesPage(w http.ResponseWriter, r *http.Request) {
 			MitaUpdateChecked:    mitaChecked,
 			MitaVersions:         s.mitaVersionOptions(lang, overview.Version, mitaLatest, mitaUpdate),
 			MitaCanInstall:       mitaUpdate,
-			MitaHasNotes:         strings.TrimSpace(mitaBody) != "",
 			AutoPanel:            s.setting("auto_panel_update", "off"),
 			AutoMita:             s.setting("auto_mita_update", "off"),
 			AutoTime:             s.setting("auto_update_time", "04:00"),

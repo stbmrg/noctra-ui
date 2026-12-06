@@ -38,9 +38,6 @@ var mitaTagRE = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 
 type mitaRelease struct {
 	TagName    string `json:"tag_name"`
-	Name       string `json:"name"`
-	Body       string `json:"body"`
-	HTMLURL    string `json:"html_url"`
 	Prerelease bool   `json:"prerelease"`
 	Draft      bool   `json:"draft"`
 }
@@ -701,9 +698,7 @@ func (s *Server) checkMitaUpdates(ctx context.Context, force bool) error {
 		if last, ok, _ := s.st.GetSetting("mita_update_checked_at"); ok && last != "" {
 			if t, err := time.Parse(time.RFC3339, last); err == nil && time.Since(t) < mitaUpdateAutoInterval {
 				if versions, versionsOK, _ := s.st.GetSetting("mita_versions"); versionsOK && strings.TrimSpace(versions) != "" {
-					if _, bodyOK, _ := s.st.GetSetting("mita_latest_body"); bodyOK {
-						return nil
-					}
+					return nil
 				}
 			}
 		}
@@ -719,9 +714,6 @@ func (s *Server) checkMitaUpdates(ctx context.Context, force bool) error {
 		if encoded, marshalErr := json.Marshal(versions); marshalErr == nil {
 			_ = s.st.SetSetting("mita_versions", string(encoded))
 		}
-		_ = s.st.SetSetting("mita_latest_body", releases[0].Body)
-		_ = s.st.SetSetting("mita_latest_url", releases[0].HTMLURL)
-		_ = s.st.SetSetting("mita_latest_name", releases[0].Name)
 	} else {
 		latest, err = s.fetchLatestMitaVersion(ctx)
 		if err != nil {
@@ -892,24 +884,8 @@ func (s *Server) handleWhatsNew(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (s *Server) handleMitaWhatsNew(w http.ResponseWriter, r *http.Request) {
-	latest, _, _ := s.st.GetSetting("mita_latest_version")
-	body, _, _ := s.st.GetSetting("mita_latest_body")
-	name, _, _ := s.st.GetSetting("mita_latest_name")
-	url, _, _ := s.st.GetSetting("mita_latest_url")
-	title := strings.TrimSpace(name)
-	if title == "" {
-		title = strings.TrimSpace("mieru " + latest)
-	}
-	s.render(w, r, "whatsnew", pageData{
-		Title: T(s.lang(r), "updates.whats_new"), Active: "updates",
-		Data: &whatsNewData{Title: title, Version: latest, Channel: "stable", Body: body, Name: name, URL: url, BackURL: "/updates"},
-	})
-}
-
 type whatsNewData struct {
 	Title     string
-	BackURL   string
 	Version   string
 	Available bool
 	Checked   string

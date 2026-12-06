@@ -140,7 +140,6 @@ func TestUpdatesPageRendersPanelAndMita(t *testing.T) {
 		MitaLatest:           "3.41.0",
 		MitaUpdateAvailable:  true,
 		MitaCanInstall:       true,
-		MitaHasNotes:         true,
 		MitaVersions: []mitaVersionOption{
 			{Value: "latest", Label: "Последняя версия · 3.41.0", Selected: true},
 			{Value: "3.40.0", Label: "3.40.0 (установлена)"},
@@ -160,7 +159,7 @@ func TestUpdatesPageRendersPanelAndMita(t *testing.T) {
 		"data-mita-install",
 		`option value="3.39.0"`,
 		`href="/updates/whats-new"`,
-		`href="/updates/mieru/whats-new"`,
+		`href="https://github.com/enfein/mieru/releases"`,
 		">Обновить</button>",
 		"data-update-form",
 		`action="/updates/mieru"`,
@@ -177,6 +176,12 @@ func TestUpdatesPageRendersPanelAndMita(t *testing.T) {
 	}
 	if strings.Contains(got, "updates?check=1#mieru") {
 		t.Fatal("mieru check must not navigate to an anchor")
+	}
+	if strings.Index(got, "data-check-form") > strings.Index(got, `href="/updates/whats-new"`) {
+		t.Fatal("panel What's new button must be to the right of the check button")
+	}
+	if strings.Index(got, "data-mita-check") > strings.Index(got, `href="https://github.com/enfein/mieru/releases"`) {
+		t.Fatal("mieru What's new button must be to the right of the check button")
 	}
 	if strings.Contains(got, "Канал: Бета") || strings.Contains(got, "Канал: Стабильная") {
 		t.Fatal("update cards must not repeat channel labels")

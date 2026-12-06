@@ -1,7 +1,7 @@
 {{define "content"}}
 <div class="page-head">
   <div class="page-title"><h2>{{.T "updates.whats_new"}}</h2></div>
-  <a class="btn btn-ghost" href="{{default "/" .Data.BackURL}}">{{.T "history.back_server"}}</a>
+  <a class="btn btn-ghost" href="/">{{.T "history.back_server"}}</a>
 </div>
 <section class="card">
   <div class="card-head"><h2>{{default "—" .Data.Title}}</h2><span class="badge badge-muted">{{.T "updates.channel"}}: {{if eq .Data.Channel "beta"}}{{.T "updates.beta"}}{{else}}{{.T "updates.stable"}}{{end}}</span></div>
