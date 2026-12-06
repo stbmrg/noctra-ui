@@ -143,7 +143,7 @@ See [Updates](updates.md) for details. If an update cannot be installed, re-run 
 replaces the binary and unit, keeps `/etc/noctra-ui` and restarts the service:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
 ```
 
 To roll back the panel, keep the previous binary (`/usr/local/bin/noctra-ui.bak`) and restore it, or

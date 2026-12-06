@@ -8,7 +8,7 @@ Noctra UI is removed with one command. By default the service and binary are del
 ## One command
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash
 ```
 
 ## Full cleanup
@@ -16,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/un
 Removes the panel, its data and mita:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash -s -- --all
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash -s -- --all
 ```
 
 ## Options
@@ -85,7 +85,7 @@ delete `/etc/mita`, `/var/lib/mita`, `/var/run/mita`.
 After removal, install again with the one-command installer:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash -s --
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash -s --
 ```
 
 See [Installation](installation.md) for details.

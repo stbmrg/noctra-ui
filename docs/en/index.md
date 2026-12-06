@@ -38,7 +38,7 @@ The panel is a single Go binary with embedded templates and static files; the so
 1. Install the panel (and optionally mita) as root:
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
+   curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
      | sudo bash -s --
    ```
 

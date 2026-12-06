@@ -18,26 +18,26 @@ data in `/etc/noctra-ui`.
 Recommended, works from any user with sudo:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
 ```
 
 Non-interactive with options:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
   | sudo bash -s -- --port 2096
 ```
 
 Already root:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh)
 ```
 
 The script is also published as a file, so you can inspect it first:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh -o /tmp/noctra-install.sh
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh -o /tmp/noctra-install.sh
 less /tmp/noctra-install.sh
 sudo bash /tmp/noctra-install.sh
 ```
@@ -201,7 +201,7 @@ ss -ulpn | grep 20200
 Direct TLS:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
   | sudo bash -s -- --tls-cert /etc/ssl/panel.crt --tls-key /etc/ssl/panel.key \
       --panel-url https://panel.example.com
 ```
@@ -209,7 +209,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/in
 Reverse proxy (recommended): listen on loopback and terminate TLS in Caddy/nginx.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
   | sudo bash -s -- --listen 127.0.0.1 --panel-url https://panel.example.com
 ```
 
@@ -240,7 +240,7 @@ downloads the Release Asset, verifies SHA256, replaces the binary and restarts t
 Fallback: re-run the installer:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
 ```
 
 Update mieru from the **Updates** section. Choose the version in the check dialog; the install button
@@ -252,13 +252,13 @@ version can be selected for rollback.
 One command — removes the service and binary, keeps data and mita:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash
 ```
 
 Full cleanup — panel data and mita as well:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash -s -- --all
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash -s -- --all
 ```
 
 | Option | Effect |

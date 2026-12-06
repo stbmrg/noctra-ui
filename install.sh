@@ -247,10 +247,11 @@ else
   ASSET_BASE="https://github.com/${REPO}/releases/download/v${PANEL_VERSION}"
   LEGACY_BASE="https://raw.githubusercontent.com/${REPO}/${REF}/dist/v${PANEL_VERSION}"
   logt "Downloading release asset ${ASSET_BASE}/${PKG}" "Скачиваю релизный архив ${ASSET_BASE}/${PKG}"
-  if ! curl -fsSL --retry 3 --connect-timeout 15 "$ASSET_BASE/$PKG" -o "$TMP_DIR/$PKG"; then
+  # ?download=1 avoids a stale GitHub CDN 404 immediately after publishing a release.
+  if ! curl -fsSL --retry 3 --connect-timeout 15 "${ASSET_BASE}/${PKG}?download=1" -o "${TMP_DIR}/${PKG}"; then
     # Keep old installations working for forks that still keep dist/ in git.
     warnt "release asset not found; trying the legacy dist path" "релизный архив не найден; пробую legacy dist"
-    if ! curl -fsSL --retry 2 --connect-timeout 15 "$LEGACY_BASE/$PKG" -o "$TMP_DIR/$PKG"; then
+    if ! curl -fsSL --retry 2 --connect-timeout 15 "${LEGACY_BASE}/${PKG}" -o "${TMP_DIR}/${PKG}"; then
       die "cannot download ${ASSET_BASE}/${PKG}
 Check that release v${PANEL_VERSION} has linux-${ARCH} assets; use --version/--ref, or install a local binary with --binary."
     fi
@@ -258,7 +259,7 @@ Check that release v${PANEL_VERSION} has linux-${ARCH} assets; use --version/--r
   else
     BASE="$ASSET_BASE"
   fi
-  if curl -fsSL --retry 2 "$BASE/$PKG.sha256" -o "$TMP_DIR/$PKG.sha256" 2>/dev/null; then
+  if curl -fsSL --retry 2 "${BASE}/${PKG}.sha256?download=1" -o "${TMP_DIR}/${PKG}.sha256" 2>/dev/null; then
     if command -v sha256sum >/dev/null 2>&1; then
       (cd "$TMP_DIR" && sha256sum -c "$PKG.sha256") || die "SHA256 checksum mismatch"
     else

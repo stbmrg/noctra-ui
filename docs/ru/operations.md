@@ -143,7 +143,7 @@ systemctl start noctra-ui
 он заменит бинарник и unit, сохранит `/etc/noctra-ui` и перезапустит службу:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
 ```
 
 Для отката панели сохраните предыдущий бинарник (`/usr/local/bin/noctra-ui.bak`) и верните его либо

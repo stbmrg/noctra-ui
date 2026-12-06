@@ -83,20 +83,20 @@ Release workflow: [`.github/workflows/release.yml`](.github/workflows/release.ym
 ## Install in one command
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
 ```
 
 With options (non-interactive):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
   | sudo bash -s -- --port 2096
 ```
 
 Already root:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh)
 ```
 
 The installer downloads a release archive from this repository's Release Assets, verifies its SHA256,
@@ -140,13 +140,13 @@ Full instructions: [Installation](docs/en/installation.md) ·
 ## Uninstall
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash
 ```
 
 Full cleanup, including panel data and mita:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash -s -- --all
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash -s -- --all
 ```
 
 Without options the service and binary are removed; `/etc/noctra-ui` and mita stay.

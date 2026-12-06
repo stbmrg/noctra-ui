@@ -18,26 +18,26 @@ RHEL-совместимые 9+ на amd64/arm64. Скрипт ставит ст�
 Рекомендуемый способ, работает из-под пользователя с sudo:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
 ```
 
 Без интерактивных вопросов, с параметрами:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
   | sudo bash -s -- --port 2096
 ```
 
 Если вы уже root:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh)
 ```
 
 Скрипт можно сначала скачать и прочитать:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh -o /tmp/noctra-install.sh
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh -o /tmp/noctra-install.sh
 less /tmp/noctra-install.sh
 sudo bash /tmp/noctra-install.sh
 ```
@@ -202,7 +202,7 @@ ss -ulpn | grep 20200
 Прямой TLS:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
   | sudo bash -s -- --tls-cert /etc/ssl/panel.crt --tls-key /etc/ssl/panel.key \
       --panel-url https://panel.example.com
 ```
@@ -210,7 +210,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/in
 Reverse proxy (рекомендуется): слушайте loopback и завершайте TLS в Caddy/nginx.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
   | sudo bash -s -- --listen 127.0.0.1 --panel-url https://panel.example.com
 ```
 
@@ -241,7 +241,7 @@ Caddy/nginx должны передавать `X-Forwarded-Proto: https` — п�
 Резервный способ — повторно запустить установщик:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
 ```
 
 mieru обновляется в разделе **«Обновления»**; версия выбирается в окне проверки, кнопка установки
@@ -253,13 +253,13 @@ mieru обновляется в разделе **«Обновления»**; в�
 Одна команда — удаляет службу и бинарник, данные и mita сохраняются:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash
 ```
 
 Полная очистка — вместе с данными панели и mita:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash -s -- --all
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash -s -- --all
 ```
 
 | Параметр | Действие |

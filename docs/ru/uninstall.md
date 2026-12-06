@@ -8,7 +8,7 @@ Noctra UI удаляется одной командой. По умолчани�
 ## Одна команда
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash
 ```
 
 ## Полная очистка
@@ -16,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/un
 Удаляет панель, её данные и mita:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash -s -- --all
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash -s -- --all
 ```
 
 ## Параметры
@@ -85,7 +85,7 @@ sudo rm -rf /etc/noctra-ui            # только если данные бо�
 После удаления панель можно поставить заново одной командой:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash -s --
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash -s --
 ```
 
 Подробности — в [Установке](installation.md).

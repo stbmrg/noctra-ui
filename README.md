@@ -82,20 +82,20 @@ go build -trimpath -ldflags "-s -w -X github.com/stbmrg/noctra-ui/internal/confi
 ## Установка одной командой
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
 ```
 
 С параметрами (без интерактивных вопросов):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh \
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
   | sudo bash -s -- --port 2096
 ```
 
 Если вы уже root:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh)
 ```
 
 Установщик скачивает архив релиза из Release Assets этого репозитория, проверяет SHA256, ставит
@@ -140,13 +140,13 @@ bash <(curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/
 ## Удаление
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash
 ```
 
 Полная очистка, включая данные панели и mita:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/refs/heads/main/uninstall.sh | sudo bash -s -- --all
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh | sudo bash -s -- --all
 ```
 
 Без параметров удаляются служба и бинарник; `/etc/noctra-ui` и mita сохраняются.
