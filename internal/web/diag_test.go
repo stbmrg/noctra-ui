@@ -23,6 +23,17 @@ func TestValidCheckTarget(t *testing.T) {
 	}
 }
 
+func TestLimitNetstatOutput(t *testing.T) {
+	long := strings.Repeat("x", 70<<10)
+	got := limitNetstatOutput(long)
+	if len(got) > 64<<10+4 || !strings.HasSuffix(got, "…") {
+		t.Fatalf("limitNetstatOutput length = %d, suffix = %q", len(got), got[len(got)-1:])
+	}
+	if short := limitNetstatOutput("tcp 0 0.0.0.0:22"); short != "tcp 0 0.0.0.0:22" {
+		t.Fatalf("short output changed: %q", short)
+	}
+}
+
 func TestDiagCheckRejectsInvalidTarget(t *testing.T) {
 	out, command, errText := diagCheck(context.Background(), "ru", "ping", "example.com;id", "")
 	if out != "" || command != "ping" || errText == "" {

@@ -47,6 +47,54 @@
     });
   });
 
+  // diagnostics: netstat port viewer
+  const netstatDialog = $("#netstat-dialog");
+  if (netstatDialog) {
+    const netstatRun = $("[data-netstat-run]", netstatDialog);
+    const netstatOutput = $("[data-netstat-output]", netstatDialog);
+    const netstatStatus = $("[data-netstat-status]", netstatDialog);
+    const netstatCommand = $("[data-netstat-command]", netstatDialog);
+    let netstatBusy = false;
+    const runNetstat = async () => {
+      if (netstatBusy) return;
+      netstatBusy = true;
+      if (netstatRun) netstatRun.disabled = true;
+      if (netstatStatus) {
+        netstatStatus.className = "badge badge-muted";
+        netstatStatus.textContent = netstatDialog.dataset.labelRunning || "Running…";
+      }
+      if (netstatCommand) netstatCommand.textContent = "";
+      if (netstatOutput) netstatOutput.textContent = "…";
+      try {
+        const res = await fetch("/diagnostics/netstat", { headers: { Accept: "application/json" }, cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (netstatCommand) netstatCommand.textContent = data.command || "";
+        if (netstatStatus) {
+          netstatStatus.className = "badge " + (data.error ? "badge-err" : "badge-ok");
+          netstatStatus.textContent = data.error ? (netstatDialog.dataset.labelError || "Error") : (netstatDialog.dataset.labelReady || "Ready");
+        }
+        if (netstatOutput) netstatOutput.textContent = data.error || data.output || "—";
+      } catch (e) {
+        if (netstatStatus) {
+          netstatStatus.className = "badge badge-err";
+          netstatStatus.textContent = netstatDialog.dataset.labelError || "Error";
+        }
+        if (netstatOutput) netstatOutput.textContent = String(e);
+      } finally {
+        netstatBusy = false;
+        if (netstatRun) netstatRun.disabled = false;
+      }
+    };
+    $$("[data-netstat-open]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (netstatDialog.showModal) netstatDialog.showModal();
+        runNetstat();
+      });
+    });
+    if (netstatRun) netstatRun.addEventListener("click", runNetstat);
+  }
+
   // confirmations
   $$("form[data-confirm]").forEach((form) => {
     form.addEventListener("submit", (e) => {

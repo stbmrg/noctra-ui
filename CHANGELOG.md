@@ -1,5 +1,21 @@
 # История изменений / Changelog
 
+## 0.6.4 — 2026-12-06
+
+### Русский
+
+- В диагностике «Прослушиваемые порты» и «Последние события» теперь сворачиваются, как «Метрики
+  mieru» и «Журнал mieru».
+- Добавлено окно просмотра портов: кнопка запускает `netstat -tulpn` и показывает вывод. Если
+  `netstat` не установлен, используется `ss -tulpn`, а команда и результат явно подписаны.
+
+### English
+
+- Diagnostics now collapses Listening ports and Recent events, matching the mieru metrics and journal
+  sections.
+- Added a port viewer dialog: the button runs `netstat -tulpn` and shows the output. When netstat is
+  not installed it falls back to `ss -tulpn`, with the command and result clearly labelled.
+
 ## 0.6.3 — 2026-12-06
 
 ### Русский

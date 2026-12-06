@@ -268,6 +268,55 @@ func (s *Server) handleDiagnostics(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "diagnostics", pageData{Title: T(lang, "diag.title"), Active: "diagnostics", Data: d})
 }
 
+func (s *Server) handleDiagNetstat(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
+	defer cancel()
+	output, command, errText := diagNetstat(ctx)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"command": command,
+		"output":  output,
+		"error":   errText,
+	})
+}
+
+func diagNetstat(ctx context.Context) (output, command, errText string) {
+	command = "netstat -tulpn"
+	out, err := runFixedCommand(ctx, command)
+	if err == nil {
+		return limitNetstatOutput(out), command, ""
+	}
+	// Minimal images often ship ss but not net-tools. Keep the requested
+	// netstat command first, then show a useful fallback instead of an empty box.
+	if errors.Is(err, exec.ErrNotFound) || strings.Contains(strings.ToLower(out), "not found") || strings.Contains(strings.ToLower(err.Error()), "executable file not found") {
+		if ssOut, ssErr := runFixedCommand(ctx, "ss -H -tulpn"); ssErr == nil {
+			return limitNetstatOutput(ssOut), "ss -H -tulpn", ""
+		}
+	}
+	if out != "" {
+		return limitNetstatOutput(out), command, err.Error()
+	}
+	return "", command, err.Error()
+}
+
+func runFixedCommand(ctx context.Context, command string) (string, error) {
+	fields := strings.Fields(command)
+	if len(fields) == 0 {
+		return "", fmt.Errorf("empty command")
+	}
+	cctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(cctx, fields[0], fields[1:]...).CombinedOutput()
+	return strings.TrimSpace(string(out)), err
+}
+
+func limitNetstatOutput(s string) string {
+	const max = 64 << 10
+	if len(s) > max {
+		return s[:max] + "\n…"
+	}
+	return s
+}
+
 func (s *Server) handleDiagAction(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
 	action := r.FormValue("action")
