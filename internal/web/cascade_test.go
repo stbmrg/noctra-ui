@@ -26,6 +26,9 @@ func TestOutboundsRendersCascadeCard(t *testing.T) {
 	if err := st.SaveCascade(&store.Cascade{Name: "exit-b", Enabled: true, LinkEnc: "enc", LocalSocksPort: 1181, RPCPort: 8964, RouteMode: "all"}); err != nil {
 		t.Fatal(err)
 	}
+	if err := st.SetServerConfig(`{"egress":{"rules":[{"name":"YouTube","domainNames":["youtube.com"],"action":"DIRECT"}]}}`); err != nil {
+		t.Fatal(err)
+	}
 	s := New(&config.Config{Version: "0.7.1", DataDir: t.TempDir()}, st, mita.NewCLI("/bin/true"), []byte("01234567890123456789012345678901"))
 	s.cascades.CommandRunner = func(ctx context.Context, name string, args ...string) ([]byte, error) {
 		return []byte("inactive\n"), nil
@@ -39,6 +42,9 @@ func TestOutboundsRendersCascadeCard(t *testing.T) {
 	body := rec.Body.String()
 	if !strings.Contains(body, "Каскад серверов") || !strings.Contains(body, "exit-b") {
 		t.Fatalf("cascade card missing: %s", body[:min(len(body), 1000)])
+	}
+	if !strings.Contains(body, "YouTube") || !strings.Contains(body, `name="rule_name"`) {
+		t.Fatal("named rule is missing from the outbounds form")
 	}
 
 	cfg := &mita.ServerConfig{}

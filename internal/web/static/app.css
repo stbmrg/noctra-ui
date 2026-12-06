@@ -647,8 +647,6 @@ details.card > summary.card-head::-webkit-details-marker { display: none; }
   box-shadow: 0 10px 28px rgba(0,0,0,.16);
 }
 .form-dock-state { margin-right: auto; color: var(--muted); font-size: 12px; }
-.form-dock-title { font-size: 12px; font-weight: 650; color: var(--text); }
-.form-dock-title + .form-dock-state { margin-left: 2px; }
 .form-dock .btn { min-width: 170px; }
 @media (max-width: 900px) {
   .form-dock { top: 64px; }
@@ -903,5 +901,34 @@ body.drawer-open .drawer-backdrop { opacity: 1; pointer-events: auto; }
   color: var(--err);
   width: 100%;
   overflow-wrap: anywhere;
+}
+
+.route-priority {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+.route-priority small { flex-basis: 100%; }
+.route-step {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-weight: 600;
+}
+.route-arrow { color: var(--muted); }
+details.card > summary.card-head::before {
+  content: "▸";
+  color: var(--muted);
+  margin-right: 2px;
+  transition: transform .18s ease;
+}
+details.card[open] > summary.card-head::before { transform: rotate(90deg); }
+.form-dock.form-dock-bottom { top: auto; bottom: 16px; margin-top: 4px; }
+@media (max-width: 900px) {
+  .form-dock.form-dock-bottom { bottom: 12px; }
 }
 

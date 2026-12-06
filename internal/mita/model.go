@@ -81,6 +81,9 @@ type EgressProxy struct {
 }
 
 type EgressRule struct {
+	// Name is panel-only metadata. It is stripped before mita receives the
+	// configuration; mita does not know this field.
+	Name        string   `json:"name,omitempty"`
 	IPRanges    []string `json:"ipRanges,omitempty"`
 	DomainNames []string `json:"domainNames,omitempty"`
 	Action      string   `json:"action,omitempty"`

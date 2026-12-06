@@ -16,6 +16,10 @@
 - Установщик вместе с mita ставит клиент `mieru`, необходимый для каскада.
 - При активном каскаде обновление требует явного подтверждения, а автообновление панели и mieru
   приостанавливается; в окне обновления показывается предупреждение о возможном разрыве каскада.
+- Правила подключений получили названия: можно создать группу `YouTube`, добавить в неё домены и
+  IP/CIDR и выбрать одно действие. Названия хранятся только в панели и не передаются mita.
+- Страница «Подключения» перестроена: приоритет «правила → каскад → напрямую», вводный блок
+  сворачивается, а сохранение ручных правил перенесено в нижнюю панель формы.
 - Добавлено руководство по каскадам.
 
 ### English
@@ -32,6 +36,10 @@
 - The installer now installs the `mieru` client together with mita.
 - With an active cascade, updates require explicit confirmation and panel/mieru auto-update is paused;
   the update dialog warns that cascade connections may drop.
+- Connection rules can be named: create a `YouTube` group with domains and IP/CIDR entries and one
+  action. Names are panel-only metadata and are not sent to mita.
+- The Connections page was restructured: priority “rules → cascade → direct”, a collapsible intro and
+  manual-form save moved to the bottom panel.
 - Added a cascade guide.
 
 ## 0.7.0 — 2026-12-06

@@ -117,7 +117,25 @@ func (s *Server) handleOutboundsSave(w http.ResponseWriter, r *http.Request) {
 	rIPs := r.Form["rule_ips"]
 	rActions := r.Form["rule_action"]
 	rProxies := r.Form["rule_proxies"]
+	rNames := r.Form["rule_name"]
+	ruleNames := make(map[string]bool)
 	for i := range rDomains {
+		ruleName := ""
+		if i < len(rNames) {
+			ruleName = strings.TrimSpace(rNames[i])
+		}
+		if len(ruleName) > 80 {
+			errs = append(errs, T(lang, "outbounds.err_rule_name_long"))
+			continue
+		}
+		if ruleName != "" {
+			key := strings.ToLower(ruleName)
+			if ruleNames[key] {
+				errs = append(errs, fmt.Sprintf(T(lang, "outbounds.err_duplicate_rule"), ruleName))
+				continue
+			}
+			ruleNames[key] = true
+		}
 		domains := splitValues(rDomains[i])
 		ips := splitValues("")
 		if i < len(rIPs) {
@@ -147,7 +165,7 @@ func (s *Server) handleOutboundsSave(w http.ResponseWriter, r *http.Request) {
 				errs = append(errs, fmt.Sprintf(T(lang, "outbounds.err_unknown_proxy"), pn))
 			}
 		}
-		rules = append(rules, mita.EgressRule{IPRanges: ips, DomainNames: domains, Action: action, ProxyNames: proxyNames})
+		rules = append(rules, mita.EgressRule{Name: ruleName, IPRanges: ips, DomainNames: domains, Action: action, ProxyNames: proxyNames})
 	}
 
 	var egress *mita.Egress

@@ -8,8 +8,18 @@
 <div class="flash flash-err"><div><b>{{.T "outbounds.validation"}}</b><ul class="err-list">{{range $d.Errors}}<li>{{.}}</li>{{end}}</ul></div></div>
 {{end}}
 
-<section class="card">
-  <div class="card-head"><h2>{{.T "outbounds.intro_title"}}</h2><span class="badge badge-muted">{{.T "outbounds.badge"}}</span></div>
+<div class="route-priority">
+  <b>{{.T "outbounds.priority"}}</b>
+  <span class="route-step">{{.T "outbounds.priority_rules"}}</span>
+  <span class="route-arrow">→</span>
+  <span class="route-step">{{.T "outbounds.priority_cascade"}}</span>
+  <span class="route-arrow">→</span>
+  <span class="route-step">{{.T "outbounds.priority_direct"}}</span>
+  <small class="muted">{{.T "outbounds.priority_help"}}</small>
+</div>
+
+<details class="card" id="how-it-works">
+  <summary class="card-head"><h2>{{.T "outbounds.intro_title"}}</h2><span class="badge badge-muted">{{.T "outbounds.badge"}}</span></summary>
   <div class="card-body stack">
     <p class="hint">{{.T "outbounds.intro"}}</p>
     <p class="hint">{{.T "outbounds.intro_cascade"}}</p>
@@ -23,7 +33,7 @@
       </div>
     </div>
   </div>
-</section>
+</details>
 
 {{if $d.Cascade}}
 {{$c := $d.Cascade}}
@@ -97,11 +107,6 @@
 
 <form id="outbounds-form" method="post" action="/outbounds" class="stack" data-dirty-form>
   <input type="hidden" name="csrf" value="{{.CSRF}}">
-  <div class="form-dock">
-    <span class="form-dock-title">{{.T "outbounds.manual_title"}}</span>
-    <span class="form-dock-state" data-dirty-state data-clean="{{.T "common.no_changes"}}" data-dirty="{{.T "common.unsaved"}}">{{.T "common.no_changes"}}</span>
-    <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "server.apply"}}</button>
-  </div>
 
   <section class="card">
     <div class="card-head"><h2>{{.T "outbounds.proxies"}}</h2><span class="badge badge-muted">SOCKS5</span></div>
@@ -133,17 +138,18 @@
   </section>
 
   <section class="card">
-    <div class="card-head"><h2>{{.T "outbounds.rules"}}</h2><span class="badge badge-muted">{{.T "outbounds.rules_badge"}}</span></div>
+    <div class="card-head"><h2>{{.T "outbounds.rules_title"}}</h2><span class="badge badge-muted">{{.T "outbounds.rules_badge"}}</span></div>
     <div class="card-body stack">
       <p class="hint">{{.T "outbounds.rules_help"}}</p>
       <div id="egress-rules" class="stack">
         {{range $d.Rules}}
         <div class="egress-row" data-egress-row data-kind="rule">
-          <div class="egress-row-head"><b>{{$.T "outbounds.rules"}}</b><div class="actions">
+          <div class="egress-row-head"><b>{{if .Name}}{{.Name}}{{else}}{{$.T "outbounds.rule_unnamed"}}{{end}}</b><div class="actions">
             <button class="icon-btn" type="button" data-egress-up title="{{$.T "outbounds.move_up"}}">↑</button>
             <button class="icon-btn" type="button" data-egress-down title="{{$.T "outbounds.move_down"}}">↓</button>
             <button class="icon-btn" type="button" data-egress-remove title="{{$.T "outbounds.remove"}}">✕</button>
           </div></div>
+          <label class="field"><span>{{$.T "outbounds.rule_name"}}</span><input class="input" name="rule_name" value="{{.Name}}" maxlength="80" placeholder="YouTube"><small class="hint">{{$.T "outbounds.rule_name_help"}}</small></label>
           <div class="grid grid-2 compact">
             <label class="field"><span>{{$.T "outbounds.domains"}}</span><textarea class="input mono" name="rule_domains" rows="3" placeholder="chatgpt.com, openai.com">{{join .DomainNames "\n"}}</textarea><small class="hint">{{$.T "outbounds.rules_help"}}</small></label>
             <label class="field"><span>{{$.T "outbounds.ips"}}</span><textarea class="input mono" name="rule_ips" rows="3" placeholder="8.8.8.8/32">{{join .IPRanges "\n"}}</textarea></label>
@@ -166,6 +172,11 @@
       <button class="btn btn-ghost btn-sm" type="button" data-add-rule>+ {{.T "outbounds.add_rule"}}</button>
     </div>
   </section>
+
+  <div class="form-dock form-dock-bottom">
+    <span class="form-dock-state" data-dirty-state data-clean="{{.T "common.no_changes"}}" data-dirty="{{.T "common.unsaved"}}">{{.T "common.no_changes"}}</span>
+    <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "server.apply"}}</button>
+  </div>
 </form>
 
 <template id="egress-proxy-template">
@@ -189,11 +200,12 @@
 
 <template id="egress-rule-template">
   <div class="egress-row" data-egress-row data-kind="rule">
-    <div class="egress-row-head"><b>{{.T "outbounds.rules"}}</b><div class="actions">
+    <div class="egress-row-head"><b>{{.T "outbounds.rule_unnamed"}}</b><div class="actions">
       <button class="icon-btn" type="button" data-egress-up title="{{.T "outbounds.move_up"}}">↑</button>
       <button class="icon-btn" type="button" data-egress-down title="{{.T "outbounds.move_down"}}">↓</button>
       <button class="icon-btn" type="button" data-egress-remove title="{{.T "outbounds.remove"}}">✕</button>
     </div></div>
+    <label class="field"><span>{{.T "outbounds.rule_name"}}</span><input class="input" name="rule_name" maxlength="80" placeholder="YouTube"><small class="hint">{{.T "outbounds.rule_name_help"}}</small></label>
     <div class="grid grid-2 compact">
       <label class="field"><span>{{.T "outbounds.domains"}}</span><textarea class="input mono" name="rule_domains" rows="3" placeholder="chatgpt.com, openai.com"></textarea><small class="hint">{{.T "outbounds.rules_help"}}</small></label>
       <label class="field"><span>{{.T "outbounds.ips"}}</span><textarea class="input mono" name="rule_ips" rows="3" placeholder="8.8.8.8/32"></textarea></label>

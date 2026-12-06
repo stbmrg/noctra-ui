@@ -115,6 +115,29 @@ a loop. Rule names must match configured proxy names. Unknown names and `PROXY` 
 are rejected before saving. Proxy and rule rows can be reordered with the arrow buttons; order is
 preserved.
 
+### Named rules
+
+A rule can have a name such as `YouTube`. One rule may contain several domains and several IP/CIDR
+entries; they share one action and one set of proxies:
+
+```text
+Name:     YouTube
+Domains:  youtube.com, youtu.be, googlevideo.com
+IP/CIDR:  142.250.0.0/15, 172.217.0.0/16
+Action:   Via SOCKS5 → germany
+```
+
+This is similar to a Hydra Route Neo rule group: the name is for readability and ordering, not for
+mita. The panel sends only domains, IP/CIDR, action and proxy names to mita; the name stays in the
+panel and is stripped from the mita configuration. Rule names must be unique.
+
+Rules are evaluated top to bottom. If `YouTube` is above a catch-all rule, its traffic goes through
+the selected proxy; if it is below, the first match wins. The cascade is appended after all rules, so
+a `DIRECT` or `REJECT` rule can override it.
+
+GeoIP/GeoSite tags and automatic category expansion are not supported yet; paste ready domain and
+CIDR lists. Bulk list import can be added separately.
+
 ## Users
 
 | Field | Meaning |
