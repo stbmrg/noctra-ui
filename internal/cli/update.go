@@ -18,6 +18,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"time"
@@ -28,6 +29,7 @@ import (
 
 const (
 	panelLatestReleaseURL = "https://api.github.com/repos/stbmrg/noctra-ui/releases/latest"
+	panelBetaReleaseURL   = "https://api.github.com/repos/stbmrg/noctra-ui-dev/releases/tags/beta"
 	panelUpdateAssetLimit = 64 << 20
 	panelUpdateBinLimit   = 96 << 20
 )
@@ -39,6 +41,7 @@ type cliPanelAsset struct {
 
 type cliPanelRelease struct {
 	TagName string          `json:"tag_name"`
+	Body    string          `json:"body"`
 	Assets  []cliPanelAsset `json:"assets"`
 }
 
@@ -51,8 +54,12 @@ func cliPanelAssetName() (string, error) {
 	}
 }
 
-func cliFetchPanelRelease(ctx context.Context) (*cliPanelRelease, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, panelLatestReleaseURL, nil)
+func cliFetchPanelRelease(ctx context.Context, channel string) (*cliPanelRelease, error) {
+	url := panelLatestReleaseURL
+	if channel == "beta" {
+		url = panelBetaReleaseURL
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -262,13 +269,63 @@ func cliFindAsset(release *cliPanelRelease, name string) (cliPanelAsset, bool) {
 	return cliPanelAsset{}, false
 }
 
-func updatePanelToLatest(ctx context.Context) error {
-	release, err := cliFetchPanelRelease(ctx)
+func cliReleaseCommit(body string) string {
+	re := regexp.MustCompile(`(?i)commit[:\s]+` + "`?" + `([0-9a-f]{7,40})`)
+	if m := re.FindStringSubmatch(body); len(m) == 2 {
+		return strings.ToLower(m[1])
+	}
+	return ""
+}
+
+func cliBetaCommit(version string) string {
+	if i := strings.Index(version, "-beta."); i >= 0 {
+		return strings.TrimSpace(version[i+len("-beta."):])
+	}
+	return ""
+}
+
+func cliSameCommit(a, b string) bool {
+	a, b = strings.ToLower(strings.TrimSpace(a)), strings.ToLower(strings.TrimSpace(b))
+	if a == "" || b == "" {
+		return false
+	}
+	if len(a) < len(b) {
+		a, b = b, a
+	}
+	return strings.HasPrefix(a, b)
+}
+
+func cliStableUpdateAvailable(latest, current string) bool {
+	if cliVersionNewer(latest, current) {
+		return true
+	}
+	if strings.Contains(current, "-beta") || strings.Contains(current, "-dev") {
+		return strings.HasPrefix(current, latest+"-")
+	}
+	return false
+}
+
+func updatePanelToLatest(ctx context.Context, channel string) error {
+	release, err := cliFetchPanelRelease(ctx, channel)
 	if err != nil {
 		return err
 	}
 	latest := release.TagName
-	if !cliVersionNewer(latest, config.Version) {
+	target := latest
+	if channel == "beta" {
+		commit := cliReleaseCommit(release.Body)
+		if commit == "" {
+			return fmt.Errorf("beta release does not contain a commit")
+		}
+		if currentCommit := cliBetaCommit(config.Version); currentCommit != "" && cliSameCommit(currentCommit, commit) {
+			fmt.Printf("Панель уже актуальна / panel is up to date: %s\n", config.Version)
+			return nil
+		}
+		if len(commit) > 7 {
+			commit = commit[:7]
+		}
+		target = "beta · " + commit
+	} else if !cliStableUpdateAvailable(latest, config.Version) {
 		fmt.Printf("Панель уже актуальна / panel is up to date: %s\n", config.Version)
 		return nil
 	}
@@ -320,7 +377,7 @@ func updatePanelToLatest(ctx context.Context) error {
 	if err := exec.Command("systemctl", "restart", serviceName).Run(); err != nil {
 		return fmt.Errorf("binary installed, restart failed: %w", err)
 	}
-	fmt.Printf("Панель обновлена / panel updated: %s → %s\n", config.Version, latest)
+	fmt.Printf("Панель обновлена / panel updated: %s → %s\n", config.Version, target)
 	return nil
 }
 
@@ -347,9 +404,9 @@ func updateMieruToLatest(ctx context.Context) error {
 	return nil
 }
 
-func updateAllToLatest(ctx context.Context) error {
+func updateAllToLatest(ctx context.Context, channel string) error {
 	var firstErr error
-	if err := updatePanelToLatest(ctx); err != nil {
+	if err := updatePanelToLatest(ctx, channel); err != nil {
 		firstErr = err
 		fmt.Printf("Ошибка обновления панели / panel update error: %v\n", err)
 	}
@@ -412,6 +469,30 @@ func runUpdateWithBackup(r *bufio.Reader, action func(context.Context) error) {
 	fmt.Printf("Резервная копия на сервере / backup on server: %s\n", file.Path)
 }
 
+func choosePanelChannel(r *bufio.Reader) (string, bool) {
+	fmt.Println()
+	fmt.Println("Канал обновления панели / Panel update channel:")
+	fmt.Println("  1) Стабильная / Stable")
+	fmt.Println("  2) Бета / Beta")
+	choice, err := readLine(r, "Выбор / choice [1]: ")
+	if err != nil {
+		return "", false
+	}
+	switch strings.ToLower(strings.TrimSpace(choice)) {
+	case "2", "beta", "b", "бета", "б":
+		return "beta", true
+	default:
+		return "stable", true
+	}
+}
+
+func channelLabel(channel string) string {
+	if channel == "beta" {
+		return "бета"
+	}
+	return "стабильная"
+}
+
 func updateMenu(r *bufio.Reader) {
 	for {
 		fmt.Println()
@@ -426,13 +507,22 @@ func updateMenu(r *bufio.Reader) {
 		}
 		switch choice {
 		case "1":
-			runUpdateWithBackup(r, updatePanelToLatest)
+			channel, ok := choosePanelChannel(r)
+			if !ok {
+				return
+			}
+			runUpdateWithBackup(r, func(ctx context.Context) error { return updatePanelToLatest(ctx, channel) })
 		case "2":
+			fmt.Println("mieru обновляется только по стабильному каналу / mieru uses the stable channel only.")
 			runUpdateWithBackup(r, updateMieruToLatest)
 		case "3":
-			fmt.Println("Будут обновлены панель Noctra UI и mieru-proxy.")
-			fmt.Println("Both the Noctra UI panel and mieru-proxy will be updated.")
-			runUpdateWithBackup(r, updateAllToLatest)
+			channel, ok := choosePanelChannel(r)
+			if !ok {
+				return
+			}
+			fmt.Printf("Будут обновлены панель Noctra UI (канал: %s) и mieru-proxy (стабильная версия).\n", channelLabel(channel))
+			fmt.Printf("Both the Noctra UI panel (%s channel) and mieru-proxy (stable) will be updated.\n", channel)
+			runUpdateWithBackup(r, func(ctx context.Context) error { return updateAllToLatest(ctx, channel) })
 		}
 	}
 }

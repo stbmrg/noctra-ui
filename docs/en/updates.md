@@ -28,7 +28,7 @@ button changes to **Install mieru**, which is the supported rollback path.
 
 ## Dashboard and automatic checks
 
-The dashboard version card shows a short panel version without the commit, for example `0.5.4`.
+The dashboard version card shows a short panel version without the commit, for example `0.5.5`.
 When signing in, the panel checks for panel and mieru updates automatically, at most once every
 15 minutes. If either component has an update, the card shows a glowing **Update available** link to
 the Updates section. Otherwise it shows a **Check for updates** link. The dashboard never installs an
@@ -92,7 +92,8 @@ service controls.
 ## Updating from the CLI
 
 `sudo noctra-ui` → **10) Update** can update the panel, mieru-proxy or both components to the latest
-version. A pre-update backup is created first: the CLI uses the password already configured in the
+version. The panel uses the selected **Stable** or **Beta** channel; mieru is always updated from
+Stable. A pre-update backup is created first: the CLI uses the password already configured in the
 panel, or asks for and saves a new one. After the operation it prints the server path to the archive.
 
 ## Limitations
