@@ -94,6 +94,28 @@ func TestUpdatesLayoutUsesPageSubtitle(t *testing.T) {
 	}
 }
 
+func TestUpdatesPageShowsNoneInsteadOfAvailableVersions(t *testing.T) {
+	got := renderUpdatesPage(t, &updatesPageData{
+		Overview:          &overviewData{Installed: true, Version: "3.40.0"},
+		PanelVersion:      "0.4.2-beta.7aca0fa",
+		PanelLatest:       "9.99.9",
+		PanelLatestCommit: "deadbeef",
+		PanelChannel:      "beta",
+		PanelCanUpdate:    true,
+		MitaInstalled:     "3.40.0",
+		MitaLatest:        "9.99.9",
+	})
+	if got := strings.Count(got, "<span>Статус</span><b>Обновлений нет</b>"); got != 2 {
+		t.Fatalf("both update cards must show the no-updates status, got %d", got)
+	}
+	if strings.Contains(got, "<span>Доступная версия</span><b>Бета-сборка") {
+		t.Fatal("panel card must not show the beta build when no update is available")
+	}
+	if strings.Contains(got, "<span>Доступная версия</span><b>9.99.9</b>") {
+		t.Fatal("mieru card must not show an available version when no update is available")
+	}
+}
+
 func TestUpdatesPageRendersPanelAndMita(t *testing.T) {
 	got := renderUpdatesPage(t, &updatesPageData{
 		Overview:             &overviewData{Installed: true, Version: "3.40.0"},

@@ -8,7 +8,7 @@
     <div class="card-body stack">
       <div class="update-meta">
         <div><span>{{.T "updates.installed_version"}}</span><b>v{{shortVersion .Data.PanelVersion}}</b></div>
-        <div><span>{{.T "updates.available_version"}}</span><b>{{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta_build"}}{{if .Data.PanelLatestCommit}} <small class="muted">· {{.Data.PanelLatestCommit}}</small>{{end}}{{else}}{{if .Data.PanelLatest}}v{{.Data.PanelLatest}}{{else}}—{{end}}{{end}}</b></div>
+        <div><span>{{if .Data.PanelUpdateAvailable}}{{.T "updates.available_version"}}{{else}}{{.T "common.status"}}{{end}}</span><b>{{if .Data.PanelUpdateAvailable}}{{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta_build"}}{{if .Data.PanelLatestCommit}} <small class="muted">· {{.Data.PanelLatestCommit}}</small>{{end}}{{else}}{{if .Data.PanelLatest}}v{{.Data.PanelLatest}}{{else}}—{{end}}{{end}}{{else}}{{.T "updates.none"}}{{end}}</b></div>
       </div>
       <div class="actions"><span class="badge badge-muted">{{.T "updates.channel"}}: {{if eq .Data.PanelChannel "beta"}}{{.T "updates.beta"}}{{else}}{{.T "updates.stable"}}{{end}}</span>{{if .Data.PanelHasNotes}}<a class="link" href="/updates/whats-new">{{.T "updates.whats_new"}}</a>{{end}}</div>
       {{if .Data.PanelCanUpdate}}
@@ -27,7 +27,7 @@
     <div class="card-body stack">
       <div class="update-meta">
         <div><span>{{.T "updates.installed_version"}}</span><b>{{default "—" .Data.MitaInstalled}}</b></div>
-        <div><span>{{.T "updates.available_version"}}</span><b>{{default "—" .Data.MitaLatest}}</b></div>
+        <div><span>{{if .Data.MitaUpdateAvailable}}{{.T "updates.available_version"}}{{else}}{{.T "common.status"}}{{end}}</span><b>{{if .Data.MitaUpdateAvailable}}{{default "—" .Data.MitaLatest}}{{else}}{{.T "updates.none"}}{{end}}</b></div>
       </div>
       {{if .Data.Overview.Installed}}
       <div class="update-actions">
