@@ -26,7 +26,8 @@ Noctra UI (Go, single binary)
 2. `buildConfig` renders a complete mita `ServerConfig`:
    - network settings from `server_config`;
    - active (enabled, non-expired) users with decrypted passwords and quotas;
-   - only ports of enabled transports.
+   - only ports of enabled transports;
+   - managed cascade egress (a local SOCKS5 on `127.0.0.1` and a rule at the end of the list).
 3. The panel writes a temporary JSON file (0600) and runs `mita replace config`.
 4. It compares the “network fingerprint” (ports, listen IP, MTU, DNS, advanced settings, traffic
    pattern, outbounds):
@@ -46,6 +47,7 @@ the problem.
 | `admins` | username, bcrypt hash, must-change flag |
 | `users` | username, AES-GCM password, tags, flags, quotas, expiry, subscription token |
 | `server_config` | mita JSON configuration (single row) |
+| `cascades` | A → B cascades: encrypted link, local ports, route, status |
 | `config_versions` | mita configuration history and diff |
 | `traffic` | 30-day traffic snapshots per user |
 | `sessions` | token hash, CSRF token, IP/UA, expiry |
@@ -65,6 +67,7 @@ the problem.
 | GET | `/server/history`, `/server/history/{id}` | admin |
 | POST | `/server/history/{id}/rollback` | admin |
 | GET/POST | `/outbounds` | admin |
+| POST | `/outbounds/cascade`, `/outbounds/cascade/{toggle,delete,test}` | admin |
 | GET | `/terminal`, `/terminal/ws` | admin + Origin/WebSocket |
 | GET/POST | `/diagnostics`, `/diagnostics/action` | admin |
 | GET | `/updates` | admin |
@@ -86,6 +89,9 @@ the problem.
 - **Connections** is a dedicated page; SOCKS5 proxies and rules are stored in `server_config` as the
   `egress` structure, but the UI edits them as fields instead of raw JSON. Saving validates proxy
   names and rule order before applying the mita configuration.
+- **Cascades** use the separate `cascades` table and a local mieru client. The panel creates
+  `noctra-cascade@<id>.service`, generates a config with SOCKS5 on `127.0.0.1`, and appends managed
+  egress after user rules. Only one cascade can be active at a time.
 - **Terminal** uses the `/terminal/ws` WebSocket; the panel opens the SSH connection and relays the PTY
   stream to xterm.js. Passwords/keys are not stored on the server; the browser vault is encrypted with
   a key issued by the panel. Host keys use TOFU.

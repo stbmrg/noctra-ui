@@ -26,7 +26,8 @@ Noctra UI (Go, один бинарник)
 2. `buildConfig` собирает полный `ServerConfig` для mita:
    - сетевые настройки из `server_config`;
    - активные (включённые, не истёкшие) пользователи с расшифрованными паролями и квотами;
-   - только порты включённых транспортов.
+   - только порты включённых транспортов;
+   - управляемый egress каскада (локальный SOCKS5 на `127.0.0.1` и правило в конце списка).
 3. Панель пишет временный JSON (0600) и выполняет `mita replace config`.
 4. Сравнивается «сетевой отпечаток» (порты, listen IP, MTU, DNS, advanced, traffic pattern, исходящие):
    - изменился → `mita stop && mita start`;
@@ -45,6 +46,7 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 | `admins` | логин, bcrypt-хеш, флаг смены пароля |
 | `users` | логин, AES-GCM пароль, теги, флаги, квоты, срок, токен подписки |
 | `server_config` | JSON конфигурации mita (одна строка) |
+| `cascades` | каскады A → B: зашифрованная ссылка, локальные порты, маршрут, статус |
 | `config_versions` | история конфигураций mita и diff |
 | `traffic` | снимки 30-дневного трафика по пользователям |
 | `sessions` | хеш токена, CSRF, IP/UA, срок |
@@ -64,6 +66,7 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 | GET | `/server/history`, `/server/history/{id}` | админ |
 | POST | `/server/history/{id}/rollback` | админ |
 | GET/POST | `/outbounds` | админ |
+| POST | `/outbounds/cascade`, `/outbounds/cascade/{toggle,delete,test}` | админ |
 | GET | `/terminal`, `/terminal/ws` | админ + Origin/WebSocket |
 | GET/POST | `/diagnostics`, `/diagnostics/action` | админ |
 | GET | `/updates` | админ |
@@ -85,6 +88,9 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 - **Подключения** — отдельная страница; SOCKS5-прокси и правила сохраняются в `server_config` как
   структура `egress`, но UI редактирует их полями, без raw-JSON. При сохранении панель валидирует
   имена прокси и порядок правил и применяет конфиг mita.
+- **Каскад** использует отдельную таблицу `cascades` и локальный клиент mieru. Панель создаёт
+  `noctra-cascade@<id>.service`, генерирует конфиг с SOCKS5 на `127.0.0.1` и добавляет управляемый
+  egress в конец пользовательских правил. Одновременно может быть активен один каскад.
 - **Терминал** — WebSocket `/terminal/ws`; панель сама открывает SSH-соединение и пересылает
   PTY-поток в xterm.js. Пароли/ключи не сохраняются на сервере; браузерный vault шифруется ключом,
   выданным панелью. Host key проверяется по TOFU.
