@@ -1,5 +1,18 @@
 # История изменений / Changelog
 
+## 0.6.5 — 2026-12-06
+
+### Русский
+
+- На главной в верхней панели добавлена небольшая кнопка «Обновления» между установкой PWA и
+  переключателем языка. Она ведёт в раздел «Обновления» и подсвечивается, если доступно обновление
+  панели или mieru.
+
+### English
+
+- Added a small Updates button to the dashboard top bar between the PWA install and language controls.
+  It opens the Updates section and glows when a panel or mieru update is available.
+
 ## 0.6.4 — 2026-12-06
 
 ### Русский

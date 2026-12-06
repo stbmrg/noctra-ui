@@ -47,8 +47,10 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	latestPanel, panelUpdate, panelChecked, panelChannel, panelBody, panelName := s.panelUpdateDetails()
 	latestCommit := panelReleaseCommit(&panelRelease{Body: panelBody})
 	mitaLatest, _, _ := s.st.GetSetting("mita_latest_version")
+	mitaUpdate := s.mitaUpdateAvailable(overview.Version)
 	s.render(w, r, "dashboard", pageData{
 		Title: T(lang, "dash.title"), Active: "dashboard",
+		UpdateAvailable: panelUpdate || mitaUpdate,
 		Data: &dashboardData{
 			Overview:             overview,
 			System:               &system,
@@ -63,7 +65,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 			PanelName:            panelName,
 			PanelHasNotes:        strings.TrimSpace(panelBody) != "",
 			MitaLatest:           mitaLatest,
-			MitaUpdateAvailable:  s.mitaUpdateAvailable(overview.Version),
+			MitaUpdateAvailable:  mitaUpdate,
 		},
 	})
 }

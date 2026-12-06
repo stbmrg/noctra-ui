@@ -344,6 +344,26 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
   cursor: pointer;
 }
 .icon-btn:hover { border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); }
+.icon-btn-sm { width: 32px; height: 32px; border-radius: 9px; }
+.update-jump { position: relative; color: var(--muted); }
+.update-jump:hover { color: var(--text); }
+.update-jump.has-update {
+  color: var(--brand);
+  border-color: color-mix(in srgb, var(--brand) 50%, var(--line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 13%, transparent), 0 0 18px color-mix(in srgb, var(--brand) 32%, transparent);
+  animation: update-jump-pulse 2.2s ease-in-out infinite;
+}
+.update-jump.has-update::after {
+  content: "";
+  position: absolute; top: 5px; right: 5px; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--warn);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--warn) 80%, transparent);
+}
+@keyframes update-jump-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 10%, transparent), 0 0 12px color-mix(in srgb, var(--brand) 22%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 18%, transparent), 0 0 22px color-mix(in srgb, var(--brand) 42%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .update-jump.has-update { animation: none; } }
 .menu-btn { display: none; }
 .chip {
   display: inline-flex; align-items: center; justify-content: center;

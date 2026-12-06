@@ -26,6 +26,8 @@ TCP/UDP sockets, uptime, load and processes. Charts refresh every 5 seconds, and
 history covers the last hour. The users table and recent events live in **Users** and **Diagnostics**.
 In Diagnostics the ports and recent events are collapsible, and **Open netstat** runs
 `netstat -tulpn` (falling back to `ss -tulpn` when netstat is unavailable).
+The dashboard header also has an **Updates** button that opens the updates section and glows when a
+panel or mieru update is available.
 
 ## Logs
 

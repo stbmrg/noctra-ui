@@ -8,22 +8,23 @@ import (
 )
 
 type pageData struct {
-	Title      string
-	Subtitle   string
-	PanelTitle string
-	Active     string
-	Path       string
-	Lang       string
-	Theme      string
-	Translate  func(string) string
-	Admin      *store.Admin
-	CSRF       string
-	Flash      string
-	Error      string
-	Warning    string
-	Demo       bool
-	Version    string
-	Data       any
+	Title           string
+	Subtitle        string
+	PanelTitle      string
+	Active          string
+	Path            string
+	Lang            string
+	Theme           string
+	Translate       func(string) string
+	Admin           *store.Admin
+	CSRF            string
+	Flash           string
+	Error           string
+	Warning         string
+	Demo            bool
+	Version         string
+	UpdateAvailable bool
+	Data            any
 }
 
 // T is a method so templates can call it with an argument.
