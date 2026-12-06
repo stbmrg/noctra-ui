@@ -620,7 +620,7 @@ var messages = map[string][2]string{
 	"settings.auto_mita_update":          {"Автообновление mieru", "Mieru auto-update"},
 	"settings.auto_update_note":          {"Автообновление выполняется после указанного времени по времени сервера. Перед обновлением панели создаётся бэкап; без пароля бэкапа автообновление пропускается.", "Auto-update runs after the configured server time. A pre-update backup is created; without a backup password auto-update is skipped."},
 	"settings.auto_last_panel":           {"Последнее автообновление панели", "Last panel auto-update"},
-	"settings.auto_last_mita":            {"Последнее автообновление mita", "Last mita auto-update"},
+	"settings.auto_last_mita":            {"Последнее автообновление mieru", "Last mieru auto-update"},
 	"updates.whats_new":                  {"Что нового", "What's new"},
 	"updates.title":                      {"Обновления", "Updates"},
 	"updates.subtitle":                   {"Версии, проверка и установка", "Versions, checks and installation"},
