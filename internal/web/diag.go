@@ -527,6 +527,14 @@ func (s *Server) handleDiagAction(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
+	if s.cascadeUpdateNeedsConfirmation(r) {
+		target := "/diagnostics?w=updates.cascade_confirm_required"
+		if strings.HasPrefix(r.URL.Path, "/updates/") {
+			target = "/updates?w=updates.cascade_confirm_required"
+		}
+		http.Redirect(w, r, target, http.StatusSeeOther)
+		return
+	}
 	version := strings.TrimSpace(r.FormValue("version"))
 	admin := adminFrom(r)
 	actor := ""

@@ -1,4 +1,14 @@
 {{define "content"}}
+{{if .Data.CascadeActive}}
+<div class="flash flash-warn cascade-update-warning">
+  <div class="stack">
+    <b>{{.T "updates.cascade_warning_title"}}</b>
+    <p>{{.T "updates.cascade_warning_text"}} <span class="mono">{{.Data.CascadeNames}}</span></p>
+    <p>{{.T "updates.cascade_warning_order"}}</p>
+    <p class="hint">{{.T "updates.cascade_warning_auto"}}</p>
+  </div>
+</div>
+{{end}}
 <div class="grid grid-2 updates-page">
   <section class="card">
     <div class="card-head">
@@ -50,6 +60,7 @@
       {{else}}
       <div class="banner banner-warn">{{template "i-alert"}} {{.T "diag.install_missing"}}</div>
       {{end}}
+      {{if .Data.MitaUpdateAvailable}}<p class="hint">{{.T "updates.cascade_exit_warning"}}</p>{{end}}
       {{if .Data.JobID}}<div class="job" data-job="{{.Data.JobID}}" data-job-reload="1"><div class="job-head"><b>{{.T "diag.job"}}</b><span class="badge badge-warn" data-job-status>{{.T "diag.job_running"}}</span></div><pre class="code" data-job-log></pre></div>{{end}}
     </div>
   </section>
@@ -85,6 +96,8 @@
       </label>
     </div>
     <p class="hint">{{.T "settings.auto_update_note"}}</p>
+    {{if .Data.CascadeActive}}<p class="hint">{{.T "updates.auto_cascade_blocked"}}</p>{{end}}
+    {{if .Data.AutoCascadeSkippedAt}}<p class="hint">{{.T "updates.auto_cascade_skipped_at"}}: {{shortTime .Data.AutoCascadeSkippedAt}}</p>{{end}}
     {{if .Data.AutoLastPanel}}<p class="hint">{{.T "settings.auto_last_panel"}}: {{shortTime .Data.AutoLastPanel}}</p>{{end}}
     {{if .Data.AutoLastMita}}<p class="hint">{{.T "settings.auto_last_mita"}}: {{shortTime .Data.AutoLastMita}}</p>{{end}}
     <div><button class="btn btn-primary" type="submit">{{.T "common.save"}}</button></div>
@@ -108,6 +121,15 @@
       <div class="actions">
         {{if .Data.PanelHasNotes}}<a class="link" href="/updates/whats-new">{{.T "updates.whats_new"}}</a>{{end}}
       </div>
+      {{if .Data.CascadeActive}}
+      <div class="flash flash-warn">
+        <div class="stack">
+          <b>{{.T "updates.cascade_confirm_title"}}</b>
+          <p>{{.T "updates.cascade_confirm_text"}} <span class="mono">{{.Data.CascadeNames}}</span></p>
+          <label class="check"><input type="checkbox" data-cascade-confirm> {{.T "updates.cascade_confirm_check"}}</label>
+        </div>
+      </div>
+      {{end}}
       <div class="update-progress" data-update-progress hidden>
         <div class="update-progress-state"><span class="spinner"></span><span data-update-state-text>{{.T "updates.in_progress"}}</span></div>
         <div class="progress"><span data-update-progress-bar style="width:12%"></span></div>
@@ -137,6 +159,7 @@
         data-label-success="{{.T "updates.success"}}"
         data-label-failed="{{.T "updates.failed"}}"
         data-label-timeout="{{.T "updates.timeout"}}"
+        data-label-cascade-confirm="{{.T "updates.cascade_confirm_required"}}"
         data-label-error="{{.T "updates.failed"}}">{{.T "updates.start"}}</button>
     </footer>
   </div>
@@ -145,7 +168,8 @@
   <form class="modal-card" method="post" action="/updates/mieru" data-mita-install-form
     data-installed="{{.Data.MitaInstalled}}" data-latest="{{.Data.MitaLatest}}"
     data-label-update="{{.T "updates.mita_update"}}" data-label-install="{{.T "updates.mita_install"}}"
-    data-label-latest="{{.T "updates.latest_version"}}">
+    data-label-latest="{{.T "updates.latest_version"}}"
+    data-label-cascade-confirm="{{.T "updates.cascade_confirm_required"}}">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <header class="modal-head">
       <h2 data-mita-dialog-title>{{.T "updates.check_title"}}</h2>
@@ -159,6 +183,16 @@
       </div>
       <div class="flash flash-ok" data-mita-dialog-result hidden></div>
       <div class="flash flash-err" data-mita-dialog-error hidden></div>
+      {{if .Data.MitaUpdateAvailable}}<p class="hint">{{.T "updates.cascade_exit_warning"}}</p>{{end}}
+      {{if .Data.CascadeActive}}
+      <div class="flash flash-warn">
+        <div class="stack">
+          <b>{{.T "updates.cascade_confirm_title"}}</b>
+          <p>{{.T "updates.cascade_confirm_text"}} <span class="mono">{{.Data.CascadeNames}}</span></p>
+          <label class="check"><input type="checkbox" data-cascade-confirm name="confirm_cascade"> {{.T "updates.cascade_confirm_check"}}</label>
+        </div>
+      </div>
+      {{end}}
       <label class="field"><span>{{.T "updates.target_version"}}</span>
         <select class="select" name="version" data-mita-version>
           {{range .Data.MitaVersions}}<option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>{{end}}

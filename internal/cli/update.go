@@ -25,6 +25,7 @@ import (
 
 	"github.com/stbmrg/noctra-ui/internal/config"
 	"github.com/stbmrg/noctra-ui/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
 const (
@@ -503,6 +504,43 @@ func channelLabel(channel string) string {
 	return "стабильная"
 }
 
+func activeCascadeNames() []string {
+	st, err := store.Open(filepath.Join(dataDir, "panel.db"))
+	if err != nil {
+		return nil
+	}
+	defer st.Close()
+	list, err := st.ListCascades()
+	if err != nil {
+		return nil
+	}
+	var names []string
+	for _, c := range list {
+		if c.Enabled {
+			names = append(names, c.Name)
+		}
+	}
+	return names
+}
+
+func confirmCascadeUpdate(r *bufio.Reader) bool {
+	names := activeCascadeNames()
+	if len(names) == 0 {
+		return true
+	}
+	fmt.Println()
+	fmt.Println("ВНИМАНИЕ: на сервере включён каскад: " + strings.Join(names, ", "))
+	fmt.Println("Обновление mieru разорвёт активные соединения. Если этот сервер используется как выход")
+	fmt.Println("другими панелями Noctra, их каскады тоже могут отвалиться.")
+	fmt.Println("Сначала обновите выходные серверы B, затем входной A.")
+	fmt.Println()
+	fmt.Println("WARNING: an active cascade exists on this server: " + strings.Join(names, ", "))
+	fmt.Println("A mieru update drops active connections. If other Noctra panels use this server as an")
+	fmt.Println("exit, their cascades may drop too. Update exit servers B first, then entry server A.")
+	fmt.Println()
+	return confirm(r, "Продолжить обновление? / Continue with the update? [y/N]: ")
+}
+
 func updateMenu(r *bufio.Reader) menuNav {
 	for {
 		fmt.Println()
@@ -532,9 +570,15 @@ func updateMenu(r *bufio.Reader) menuNav {
 			if nav == menuNavExit {
 				return menuNavExit
 			}
+			if !confirmCascadeUpdate(r) {
+				continue
+			}
 			runUpdateWithBackup(r, func(ctx context.Context) error { return updatePanelToLatest(ctx, channel) })
 		case "2":
 			fmt.Println("mieru обновляется только по стабильному каналу / mieru uses the stable channel only.")
+			if !confirmCascadeUpdate(r) {
+				continue
+			}
 			runUpdateWithBackup(r, updateMieruToLatest)
 		case "3":
 			channel, nav := choosePanelChannel(r)
@@ -546,6 +590,9 @@ func updateMenu(r *bufio.Reader) menuNav {
 			}
 			fmt.Printf("Будут обновлены панель Noctra UI (канал: %s) и mieru-proxy (стабильная версия).\n", channelLabel(channel))
 			fmt.Printf("Both the Noctra UI panel (%s channel) and mieru-proxy (stable) will be updated.\n", channel)
+			if !confirmCascadeUpdate(r) {
+				continue
+			}
 			runUpdateWithBackup(r, func(ctx context.Context) error { return updateAllToLatest(ctx, channel) })
 		default:
 			fmt.Println("Неверный выбор / Invalid choice")

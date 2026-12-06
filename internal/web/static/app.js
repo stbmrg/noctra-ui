@@ -1161,6 +1161,7 @@
     const availableVersion = $("[data-update-available-version]", updateDialog);
     const closeButton = $("[data-update-close]", updateDialog);
     const title = $("[data-update-title]", updateDialog);
+    const cascadeConfirm = $("[data-cascade-confirm]", updateDialog);
     const startLabel = startButton ? startButton.dataset.startLabel || startButton.textContent : "";
     let polling = false;
     let checking = false;
@@ -1190,6 +1191,7 @@
       checking = false;
       checkDirty = false;
       updateStarted = false;
+      if (cascadeConfirm) cascadeConfirm.checked = false;
     };
     const showAvailable = (data) => {
       if (availableVersion) {
@@ -1280,6 +1282,11 @@
     if (startButton) {
       startButton.addEventListener("click", async () => {
         if (polling) return;
+        if (cascadeConfirm && !cascadeConfirm.checked) {
+          setError(startButton.dataset.labelCascadeConfirm || "");
+          cascadeConfirm.focus();
+          return;
+        }
         polling = true;
         checkDirty = false;
         updateStarted = true;
@@ -1290,7 +1297,10 @@
         startButton.disabled = true;
         startButton.textContent = startButton.dataset.labelPending || startLabel;
         try {
-          const body = new URLSearchParams({ csrf: startButton.dataset.csrf || "" });
+          const body = new URLSearchParams({
+            csrf: startButton.dataset.csrf || "",
+            confirm_cascade: cascadeConfirm && cascadeConfirm.checked ? "on" : "",
+          });
           const response = await fetch(startButton.dataset.startUrl || "/updates/install", {
             method: "POST",
             credentials: "same-origin",
@@ -1377,6 +1387,7 @@
     const mitaAvailable = $("[data-mita-dialog-available]", mitaDialog);
     const mitaResult = $("[data-mita-dialog-result]", mitaDialog);
     const mitaError = $("[data-mita-dialog-error]", mitaDialog);
+    const mitaCascadeConfirm = $("[data-cascade-confirm]", mitaDialog);
     const mitaCard = $("#mieru") || document;
     const mitaStatusLabel = $("[data-mita-status-label]", mitaCard);
     const mitaStatusValue = $("[data-mita-status-value]", mitaCard);
@@ -1395,7 +1406,8 @@
       const latest = mitaForm.dataset.latest || "";
       const selected = mitaVersion ? mitaVersion.value : "latest";
       const target = selected === "latest" ? latest : selected;
-      const canInstall = Boolean(target) && target !== installed;
+      const cascadeBlocked = Boolean(mitaCascadeConfirm) && !mitaCascadeConfirm.checked;
+      const canInstall = Boolean(target) && target !== installed && !cascadeBlocked;
       mitaInstall.disabled = !canInstall;
       mitaInstall.textContent = canInstall
         ? (selected === "latest" ? mitaForm.dataset.labelUpdate || "" : mitaForm.dataset.labelInstall || "")
@@ -1451,6 +1463,7 @@
           : mitaCheck.dataset.titleCheck || "";
       }
       if (mode === "update" && mitaVersion) mitaVersion.value = "latest";
+      if (mode === "update" && mitaCascadeConfirm) mitaCascadeConfirm.checked = false;
       syncMitaInstall();
       if (typeof mitaDialog.showModal === "function") mitaDialog.showModal();
       else mitaDialog.setAttribute("open", "");
@@ -1496,6 +1509,16 @@
     if (mitaCheck) mitaCheck.addEventListener("click", () => openMitaDialog("check"));
     if (mitaOpen) mitaOpen.addEventListener("click", () => openMitaDialog("update"));
     if (mitaVersion) mitaVersion.addEventListener("change", syncMitaInstall);
+    if (mitaCascadeConfirm) mitaCascadeConfirm.addEventListener("change", syncMitaInstall);
+    if (mitaForm) {
+      mitaForm.addEventListener("submit", (event) => {
+        if (mitaCascadeConfirm && !mitaCascadeConfirm.checked) {
+          event.preventDefault();
+          setMitaError(mitaForm.dataset.labelCascadeConfirm || "");
+          mitaCascadeConfirm.focus();
+        }
+      });
+    }
     syncMitaInstall();
   }
 

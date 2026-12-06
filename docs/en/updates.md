@@ -57,6 +57,23 @@ Settings are at the bottom of the **Updates** section.
   service is restarted automatically;
 - mieru is updated from the official stable package and the panel configuration is applied afterwards.
 
+## Cascades and updates
+
+When a cascade is active, a mieru update requires explicit confirmation in the update dialog: the
+panel warns that active cascade connections may drop and lists the cascade names. The update cannot
+start without that acknowledgement.
+
+- **Panel and mieru auto-update is paused** while a cascade is active because a background job cannot
+  show the required acknowledgement. Once the cascade is disabled, auto-update resumes on schedule.
+- **Order:** update the exit servers B first and verify they are reachable, then update the entry
+  server A. If this server is used as an exit by other Noctra panels, its mieru update drops their
+  connections too — notify the entry-server owners.
+- **Do not disable the cascade “for the update”** if you want to keep fail-closed behaviour: without
+  the cascade, traffic may go direct. For a full maintenance stop, stop mita instead of disabling the
+  cascade.
+- A panel update restarts only the panel; mita and the cascade connector keep running. A mieru update
+  restarts mita and drops active connections.
+
 ## Manual update
 
 ### Panel

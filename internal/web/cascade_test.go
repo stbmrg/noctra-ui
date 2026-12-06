@@ -2,7 +2,9 @@ package web
 
 import (
 	"context"
+	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -48,6 +50,32 @@ func TestOutboundsRendersCascadeCard(t *testing.T) {
 	}
 	if len(cfg.Egress.Rules) != 1 || cfg.Egress.Rules[0].Action != "PROXY" {
 		t.Fatalf("managed cascade rule missing: %+v", cfg.Egress)
+	}
+}
+
+func TestCascadeUpdateNeedsConfirmation(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "panel.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{st: st}
+	req := httptest.NewRequest(http.MethodPost, "/updates/install", nil)
+	if s.cascadeUpdateNeedsConfirmation(req) {
+		t.Fatal("no cascade must not require confirmation")
+	}
+	if err := st.SaveCascade(&store.Cascade{Name: "exit-b", Enabled: true, LinkEnc: "enc", LocalSocksPort: 1181, RPCPort: 8964}); err != nil {
+		t.Fatal(err)
+	}
+	if !s.cascadeUpdateNeedsConfirmation(req) {
+		t.Fatal("active cascade must require confirmation")
+	}
+	req.Form = url.Values{"confirm_cascade": {"on"}}
+	if s.cascadeUpdateNeedsConfirmation(req) {
+		t.Fatal("confirmed cascade update must be allowed")
 	}
 }
 

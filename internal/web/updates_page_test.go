@@ -56,6 +56,30 @@ func TestUpdatesPageUsesDistinctLabels(t *testing.T) {
 	}
 }
 
+func TestUpdatesPageCascadeWarning(t *testing.T) {
+	got := renderUpdatesPage(t, &updatesPageData{
+		Overview:       &overviewData{Installed: true, Version: "3.40.0"},
+		PanelVersion:   "0.7.1",
+		PanelCanUpdate: true,
+		MitaInstalled:  "3.40.0",
+		MitaLatest:     "3.41.0",
+		CascadeActive:  true,
+		CascadeNames:   "exit-b",
+		CascadeCount:   1,
+	})
+	for _, want := range []string{
+		T("ru", "updates.cascade_warning_title"),
+		"exit-b",
+		T("ru", "updates.cascade_confirm_check"),
+		T("ru", "updates.auto_cascade_blocked"),
+		"data-cascade-confirm",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("updates page is missing cascade warning %q", want)
+		}
+	}
+}
+
 func TestUpdatesLayoutUsesPageSubtitle(t *testing.T) {
 	funcs := template.FuncMap{
 		"shortVersion": shortPanelVersion,

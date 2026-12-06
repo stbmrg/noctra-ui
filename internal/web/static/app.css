@@ -469,6 +469,8 @@ textarea.input { resize: vertical; min-height: 90px; }
 .flash svg { flex: none; margin-top: 1px; }
 .flash-ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); background: color-mix(in srgb, var(--ok) 10%, transparent); }
 .flash-err { color: var(--err); border-color: color-mix(in srgb, var(--err) 35%, var(--line)); background: color-mix(in srgb, var(--err) 10%, transparent); }
+.flash-warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.cascade-update-warning { margin: 0 0 16px; display: block; }
 .banner {
   display: flex; align-items: flex-start; gap: 10px;
   padding: 12px 14px; border-radius: var(--radius-sm);

@@ -968,6 +968,10 @@ func (s *Server) handlePanelInstall(w http.ResponseWriter, r *http.Request) {
 		s.panelUpdateError(w, r, T(s.lang(r), "panel.update_unavailable"))
 		return
 	}
+	if s.cascadeUpdateNeedsConfirmation(r) {
+		s.panelUpdateError(w, r, T(s.lang(r), "updates.cascade_confirm_required"))
+		return
+	}
 	s.updateMu.Lock()
 	if s.updating {
 		s.updateMu.Unlock()

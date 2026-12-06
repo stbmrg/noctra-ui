@@ -39,6 +39,38 @@ func (s *Server) cascadeViewData(ctx context.Context, editID int64) *cascadeView
 	return v
 }
 
+func (s *Server) activeCascades() []*store.Cascade {
+	if s.st == nil {
+		return nil
+	}
+	list, err := s.st.ListCascades()
+	if err != nil {
+		return nil
+	}
+	var out []*store.Cascade
+	for _, c := range list {
+		if c.Enabled {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func cascadeNames(list []*store.Cascade) string {
+	names := make([]string, 0, len(list))
+	for _, c := range list {
+		names = append(names, c.Name)
+	}
+	return strings.Join(names, ", ")
+}
+
+// cascadeUpdateNeedsConfirmation is enforced server-side, not only in the
+// confirmation dialog: an active cascade means an update can interrupt real
+// traffic, and the admin must acknowledge that explicitly.
+func (s *Server) cascadeUpdateNeedsConfirmation(r *http.Request) bool {
+	return len(s.activeCascades()) > 0 && r.FormValue("confirm_cascade") != "on"
+}
+
 func parseCascadePort(raw string, fallback int) int {
 	n := parseIntDefault(strings.TrimSpace(raw), fallback)
 	if n < 1025 || n > 65535 {

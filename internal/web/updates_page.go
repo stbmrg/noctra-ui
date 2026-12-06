@@ -35,6 +35,10 @@ type updatesPageData struct {
 	AutoTime             string
 	AutoLastPanel        string
 	AutoLastMita         string
+	CascadeActive        bool
+	CascadeNames         string
+	CascadeCount         int
+	AutoCascadeSkippedAt string
 	JobID                string
 }
 
@@ -98,6 +102,7 @@ func (s *Server) handleUpdatesPage(w http.ResponseWriter, r *http.Request) {
 	mitaLatest, _, _ := s.st.GetSetting("mita_latest_version")
 	mitaChecked, _, _ := s.st.GetSetting("mita_update_checked_at")
 	mitaUpdate := s.mitaUpdateAvailable(overview.Version)
+	activeCascades := s.activeCascades()
 	s.render(w, r, "updates", pageData{
 		Title: T(lang, "updates.title"), Subtitle: T(lang, "updates.subtitle"), Active: "updates",
 		Data: &updatesPageData{
@@ -121,6 +126,10 @@ func (s *Server) handleUpdatesPage(w http.ResponseWriter, r *http.Request) {
 			AutoTime:             s.setting("auto_update_time", "04:00"),
 			AutoLastPanel:        s.setting("auto_update_last_panel", ""),
 			AutoLastMita:         s.setting("auto_update_last_mita", ""),
+			CascadeActive:        len(activeCascades) > 0,
+			CascadeNames:         cascadeNames(activeCascades),
+			CascadeCount:         len(activeCascades),
+			AutoCascadeSkippedAt: s.setting("auto_update_cascade_skipped_at", ""),
 			JobID:                r.URL.Query().Get("job"),
 		},
 	})

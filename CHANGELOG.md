@@ -14,6 +14,8 @@
 - Ссылка B хранится зашифрованной; локальный SOCKS5 слушает только `127.0.0.1`.
   Коннектор запускается отдельной systemd-службой `noctra-cascade@<id>`.
 - Установщик вместе с mita ставит клиент `mieru`, необходимый для каскада.
+- При активном каскаде обновление требует явного подтверждения, а автообновление панели и mieru
+  приостанавливается; в окне обновления показывается предупреждение о возможном разрыве каскада.
 - Добавлено руководство по каскадам.
 
 ### English
@@ -28,6 +30,8 @@
 - The B link is stored encrypted; the local SOCKS5 listener binds to `127.0.0.1` only. The
   connector runs as a separate `noctra-cascade@<id>` systemd unit.
 - The installer now installs the `mieru` client together with mita.
+- With an active cascade, updates require explicit confirmation and panel/mieru auto-update is paused;
+  the update dialog warns that cascade connections may drop.
 - Added a cascade guide.
 
 ## 0.7.0 — 2026-12-06

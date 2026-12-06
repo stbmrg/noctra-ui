@@ -64,6 +64,27 @@ func (s *Server) runAutoUpdates(ctx context.Context) {
 	if !s.autoUpdateTimeReached(now) {
 		return
 	}
+	active := s.activeCascades()
+	if len(active) > 0 {
+		panelMode := s.setting("auto_panel_update", "off")
+		lastPanel, _, _ := s.st.GetSetting("auto_update_last_panel")
+		mitaMode := s.setting("auto_mita_update", "off")
+		lastMita, _, _ := s.st.GetSetting("auto_update_last_mita")
+		panelDue := autoUpdateDue(panelMode, lastPanel, now)
+		mitaDue := autoUpdateDue(mitaMode, lastMita, now)
+		if panelDue || mitaDue {
+			nowStr := now.UTC().Format(time.RFC3339)
+			if panelDue {
+				_ = s.st.SetSetting("auto_update_last_panel", nowStr)
+			}
+			if mitaDue {
+				_ = s.st.SetSetting("auto_update_last_mita", nowStr)
+			}
+			_ = s.st.SetSetting("auto_update_cascade_skipped_at", nowStr)
+			_ = s.st.Audit("system", "auto_update_skipped_cascade", cascadeNames(active), "")
+		}
+		return
+	}
 	panelMode := s.setting("auto_panel_update", "off")
 	lastPanel, _, _ := s.st.GetSetting("auto_update_last_panel")
 	if autoUpdateDue(panelMode, lastPanel, now) && s.panelUpdateSupported() {
