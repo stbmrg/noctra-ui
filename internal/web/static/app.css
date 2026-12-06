@@ -648,13 +648,23 @@ textarea.input { resize: vertical; min-height: 90px; }
 .component-title { min-width: 0; }
 .component-title h2 { font-size: 15px; }
 .component-title small { display: block; color: var(--muted); font-size: 12px; }
-.updates-page .update-actions { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; padding-top: 2px; }
+.updates-page .update-actions {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px; align-items: stretch; padding-top: 2px;
+}
 .updates-page .update-actions > .btn,
-.updates-page .update-actions > form { flex: 1 1 120px; min-width: 0; }
+.updates-page .update-actions > form { min-width: 0; }
 .updates-page .update-actions > form { display: flex; }
 .updates-page .update-actions > form .btn { width: 100%; }
+.updates-page .update-actions > form[data-update-form],
+.updates-page .update-actions > [data-mita-open-update] { grid-column: 1 / -1; }
 .updates-page .update-actions .btn { white-space: normal; line-height: 1.2; }
 .updates-page .update-actions .link { margin-left: auto; }
+@media (max-width: 640px) {
+  .updates-page .update-actions { grid-template-columns: 1fr; }
+  .updates-page .update-actions > form[data-update-form],
+  .updates-page .update-actions > [data-mita-open-update] { grid-column: auto; }
+}
 @media (max-width: 640px) { .updates-page .update-meta { grid-template-columns: 1fr; } }
 
 /* panel update dialog */
