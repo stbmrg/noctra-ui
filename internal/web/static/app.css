@@ -497,6 +497,8 @@ textarea.input { resize: vertical; min-height: 90px; }
 .card-head h2 { font-size: 14.5px; }
 .card-head .btn, .card-head .badge:last-child { margin-left: auto; }
 .card-head .badge + .btn { margin-left: 0; }
+.card-head .actions { margin-left: auto; }
+.card-head .actions .btn, .card-head .actions .badge { margin-left: 0; }
 .card-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
 .card-body > .actions:last-child { margin-top: 2px; }
 .stat { padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
@@ -645,6 +647,8 @@ details.card > summary.card-head::-webkit-details-marker { display: none; }
   box-shadow: 0 10px 28px rgba(0,0,0,.16);
 }
 .form-dock-state { margin-right: auto; color: var(--muted); font-size: 12px; }
+.form-dock-title { font-size: 12px; font-weight: 650; color: var(--text); }
+.form-dock-title + .form-dock-state { margin-left: 2px; }
 .form-dock .btn { min-width: 170px; }
 @media (max-width: 900px) {
   .form-dock { top: 64px; }

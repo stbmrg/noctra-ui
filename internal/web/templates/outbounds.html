@@ -12,6 +12,7 @@
   <div class="card-head"><h2>{{.T "outbounds.intro_title"}}</h2><span class="badge badge-muted">{{.T "outbounds.badge"}}</span></div>
   <div class="card-body stack">
     <p class="hint">{{.T "outbounds.intro"}}</p>
+    <p class="hint">{{.T "outbounds.intro_cascade"}}</p>
     <div>
       <b>{{.T "outbounds.examples_title"}}</b>
       <div class="grid grid-2 compact examples-grid">
@@ -31,8 +32,8 @@
   <div class="card-head">
     <h2>{{.T "cascade.title"}}</h2>
     <div class="actions">
-      <a class="btn btn-ghost btn-sm" href="/outbounds#cascade">{{.T "cascade.add"}}</a>
       <span class="badge badge-muted">{{.T "cascade.badge"}}</span>
+      {{if $c.Cascades}}<a class="btn btn-ghost btn-sm" href="/outbounds#cascade">{{.T "cascade.add"}}</a>{{end}}
     </div>
   </div>
   <div class="card-body stack">
@@ -81,7 +82,7 @@
             <option value="rules" {{if and $e (eq $e.RouteMode "rules")}}selected{{end}}>{{.T "cascade.route_rules"}}</option>
           </select>
         </label>
-        <div class="field"><span>{{.T "cascade.enabled"}}</span><label class="check"><input type="checkbox" name="enabled" {{if or (not $e) $e.Enabled}}checked{{end}}> {{.T "cascade.enable"}}</label></div>
+        <div class="field"><span>{{.T "cascade.state"}}</span><label class="check"><input type="checkbox" name="enabled" {{if or (not $e) $e.Enabled}}checked{{end}}> {{.T "cascade.enable_label"}}</label></div>
       </div>
       <div class="grid grid-2 compact">
         <label class="field"><span>{{.T "cascade.domains"}}</span><textarea class="input mono" name="route_domains" rows="3" placeholder="example.com, chatgpt.com">{{if $e}}{{$e.RouteDomains}}{{end}}</textarea></label>
@@ -97,6 +98,7 @@
 <form id="outbounds-form" method="post" action="/outbounds" class="stack" data-dirty-form>
   <input type="hidden" name="csrf" value="{{.CSRF}}">
   <div class="form-dock">
+    <span class="form-dock-title">{{.T "outbounds.manual_title"}}</span>
     <span class="form-dock-state" data-dirty-state data-clean="{{.T "common.no_changes"}}" data-dirty="{{.T "common.unsaved"}}">{{.T "common.no_changes"}}</span>
     <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "server.apply"}}</button>
   </div>
@@ -125,13 +127,13 @@
         </div>
         {{end}}
       </div>
-      {{if not $d.Proxies}}<div class="empty-inline muted">{{.T "outbounds.empty"}}</div>{{end}}
+      {{if not $d.Proxies}}<div class="empty-inline muted">{{.T "outbounds.empty_proxies"}}</div>{{end}}
       <button class="btn btn-ghost btn-sm" type="button" data-add-proxy>+ {{.T "outbounds.add_proxy"}}</button>
     </div>
   </section>
 
   <section class="card">
-    <div class="card-head"><h2>{{.T "outbounds.rules"}}</h2><span class="badge badge-muted">{{.T "outbounds.help"}}</span></div>
+    <div class="card-head"><h2>{{.T "outbounds.rules"}}</h2><span class="badge badge-muted">{{.T "outbounds.rules_badge"}}</span></div>
     <div class="card-body stack">
       <p class="hint">{{.T "outbounds.rules_help"}}</p>
       <div id="egress-rules" class="stack">
@@ -160,7 +162,7 @@
         </div>
         {{end}}
       </div>
-      {{if not $d.Rules}}<div class="empty-inline muted">{{.T "outbounds.empty"}}</div>{{end}}
+      {{if not $d.Rules}}<div class="empty-inline muted">{{.T "outbounds.empty_rules"}}</div>{{end}}
       <button class="btn btn-ghost btn-sm" type="button" data-add-rule>+ {{.T "outbounds.add_rule"}}</button>
     </div>
   </section>
