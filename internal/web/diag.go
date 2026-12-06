@@ -2,12 +2,15 @@ package web
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"os/exec"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -92,6 +95,101 @@ func (s *Server) serviceStatus(_ context.Context, lang string) string {
 	return T(lang, "diag.service_status_empty")
 }
 
+type certStatus struct {
+	Enabled    bool
+	Subject    string
+	Issuer     string
+	Names      string
+	NotAfter   string
+	DaysLeft   int
+	Trusted    bool
+	SelfSigned bool
+	Expired    bool
+	Error      string
+}
+
+// inspectTLSCert reads the configured certificate without touching the live
+// listener. The panel uses it on the diagnostics page so an operator can tell
+// a real chain/hostname problem from a browser that cached an old warning.
+func inspectTLSCert(certPath, keyPath string) certStatus {
+	var out certStatus
+	if strings.TrimSpace(certPath) == "" || strings.TrimSpace(keyPath) == "" {
+		return out
+	}
+	out.Enabled = true
+
+	pair, err := tls.LoadX509KeyPair(certPath, keyPath)
+	if err != nil {
+		out.Error = truncateCertError(err.Error())
+		return out
+	}
+	if len(pair.Certificate) == 0 {
+		out.Error = "certificate file is empty"
+		return out
+	}
+	leaf, err := x509.ParseCertificate(pair.Certificate[0])
+	if err != nil {
+		out.Error = truncateCertError(err.Error())
+		return out
+	}
+
+	out.Subject = strings.TrimSpace(leaf.Subject.String())
+	if out.Subject == "" {
+		out.Subject = "—"
+	}
+	out.Issuer = strings.TrimSpace(leaf.Issuer.String())
+	out.NotAfter = leaf.NotAfter.Local().Format("02.01.2006 15:04")
+	out.Expired = time.Now().After(leaf.NotAfter)
+	if d := int(time.Until(leaf.NotAfter).Hours() / 24); d > 0 {
+		out.DaysLeft = d
+	}
+	out.SelfSigned = leaf.Subject.String() == leaf.Issuer.String() &&
+		leaf.CheckSignature(leaf.SignatureAlgorithm, leaf.RawTBSCertificate, leaf.Signature) == nil
+
+	var names []string
+	for _, dns := range leaf.DNSNames {
+		names = append(names, "DNS:"+dns)
+	}
+	for _, ip := range leaf.IPAddresses {
+		names = append(names, "IP:"+ip.String())
+	}
+	sort.Strings(names)
+	if len(names) == 0 {
+		out.Names = "—"
+	} else {
+		out.Names = strings.Join(names, " · ")
+	}
+
+	if out.SelfSigned {
+		return out
+	}
+
+	intermediates := x509.NewCertPool()
+	for _, raw := range pair.Certificate[1:] {
+		if cert, err := x509.ParseCertificate(raw); err == nil {
+			intermediates.AddCert(cert)
+		}
+	}
+	if _, err := leaf.Verify(x509.VerifyOptions{
+		Intermediates: intermediates,
+		KeyUsages:     []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+	}); err != nil {
+		out.Error = truncateCertError(err.Error())
+		return out
+	}
+	out.Trusted = true
+	return out
+}
+
+func truncateCertError(s string) string {
+	const max = 240
+	s = strings.TrimSpace(s)
+	if len(s) > max {
+		return s[:max] + "…"
+	}
+	return s
+}
+
 type diagnosticsData struct {
 	Overview      *overviewData
 	NTP           string
@@ -99,6 +197,7 @@ type diagnosticsData struct {
 	Ports         string
 	Metrics       string
 	Logs          string
+	Cert          certStatus
 	Audit         []store.AuditEntry
 	Recent        []store.AuditEntry
 	JobID         string
@@ -240,6 +339,7 @@ func (s *Server) diagnosticsData(ctx context.Context, lang, jobID string) *diagn
 		BBR:           checkBBR(ctx),
 		Ports:         listeningPorts(ctx),
 		Logs:          journalTail(ctx, 200),
+		Cert:          inspectTLSCert(s.cfg.TLSCert, s.cfg.TLSKey),
 		JobID:         jobID,
 		ServiceStatus: s.serviceStatus(ctx, lang),
 	}

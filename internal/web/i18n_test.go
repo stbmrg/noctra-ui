@@ -60,6 +60,8 @@ func TestNewUII18nKeysExist(t *testing.T) {
 		"diag.systemd_help",
 		"diag.status_help_bbr",
 		"diag.service_status_help",
+		"diag.cert_title",
+		"diag.cert_browser_hint",
 		"diag.checks",
 		"diag.check_ping_desc",
 		"diag.check_tcp_desc",

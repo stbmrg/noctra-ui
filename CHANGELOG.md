@@ -1,5 +1,25 @@
 # История изменений / Changelog
 
+## 0.6.7 — 2026-12-06
+
+### Русский
+
+- В диагностике появилась карточка **TLS-сертификата панели**: издатель, имена в SAN, срок действия и
+  результат проверки цепочки. Она помогает отличить проблему сервера от старого состояния браузера.
+- Добавлена подсказка про кеш Brave/Chromium: после замены сертификата они могут продолжать
+  показывать «Небезопасно», пока браузер полностью не перезапустят.
+- Документация исправлена: IP-сертификат Let’s Encrypt теперь описан как короткоживущий сертификат
+  без CN, а раздел Hiddify больше не утверждает, что Let’s Encrypt не выдаёт сертификаты на IP.
+
+### English
+
+- Diagnostics now includes a **panel TLS certificate** card with issuer, SAN names, expiry and chain
+  check result. It helps distinguish a server-side problem from stale browser state.
+- Added a note about Brave/Chromium caching: after a certificate change they may keep showing
+  “Not secure” until the browser is fully restarted.
+- Documentation fixed: the Let’s Encrypt IP certificate is now described as a short-lived certificate
+  without CN, and the Hiddify section no longer says that Let’s Encrypt cannot issue IP certificates.
+
 ## 0.6.6 — 2026-12-06
 
 ### Русский

@@ -19,6 +19,34 @@ journalctl -u noctra-ui -n 100 --no-pager
 
 `/healthz` must return `ok`.
 
+## Browser says “Not secure” on `https://IP:2096`
+
+First confirm which certificate the panel is serving:
+
+```bash
+openssl s_client -connect 203.0.113.10:2096 -servername 203.0.113.10 </dev/null 2>/dev/null \
+  | openssl x509 -noout -issuer -dates -text | grep -A2 'Subject Alternative Name'
+```
+
+If the output contains `Issuer: ... Let's Encrypt`, `IP Address:203.0.113.10`, and the validity
+period has not expired, the server is configured correctly. Let’s Encrypt IP certificates use the
+short-lived profile: they have **no CN**, and the identity lives in SAN. This is normal.
+
+If the browser still says “Not secure”:
+
+- **Brave and Chromium** sometimes cache the old state after a self-signed certificate is replaced by
+  a trusted one. Fully quit the browser (not just the tab), reopen it, or test the address in a
+  **private window**. In Brave, also check “Manage certificates” in security settings and remove an
+  old exception for the IP.
+- Make sure the client and server clocks agree; a skew of more than a few minutes invalidates a
+  certificate.
+- If the panel uses a **self-signed** certificate (issuer equals subject), reinstall it with
+  `--ip-cert` for Let’s Encrypt or `--domain` for a domain.
+- Older browsers and some mobile WebViews may not show IP certificates as secure. For a public
+  panel, use a domain with a regular certificate.
+
+Background on the browser cache: [Brave issue #51291](https://github.com/brave/brave-browser/issues/51291).
+
 ## Cannot sign in
 
 - Credentials are printed by the installer and stored in `/etc/noctra-ui/initial_admin.txt`.
@@ -109,7 +137,7 @@ simply blocked. If both ping and TCP fail, inspect the firewall and cloud securi
 ### Hiddify: `ERROR TLS_CERT` / “The server certificate is not trusted”
 
 This is not a mieru error. The panel was installed with a **self-signed HTTPS certificate** (for
-example, `CN=83.98.165.193`, issuer the same). A browser can be told to accept it, but Hiddify 5.9+
+example, `CN=203.0.113.10`, issuer the same). A browser can be told to accept it, but Hiddify 5.9+
 validates the TLS chain and refuses to download `https://IP:2096/sub/...`. Earlier versions may have
 worked if the panel used `--no-tls`, the link used `http://`, or the client did not validate the
 certificate.
@@ -120,12 +148,15 @@ Options:
    choose **Profiles → Add profile → From clipboard** in Hiddify. It contains the full configuration
    and does not make an HTTPS request to the panel.
 2. **Correct option for subscriptions** — install a trusted certificate:
-   - point a domain such as `panel.example.com` to the server IP;
+   - if you do not have a domain, reinstall the panel with `--ip-cert`: Let’s Encrypt issues a
+     short-lived certificate for the public IP (port 80 must be reachable for renewal), and
+     Hiddify 5.9+ usually accepts it;
+   - if Hiddify still rejects the IP certificate (an older version or no trust in the new Let’s
+     Encrypt chain), point a domain such as `panel.example.com` to the server IP;
    - re-run the installer with `--domain panel.example.com --email you@example.com --letsencrypt`;
    - set **Settings → Server and subscriptions → Panel public URL** to
      `https://panel.example.com`;
-   - copy the subscription URL again. Let’s Encrypt does not issue regular IP certificates, so a
-     domain (or a reverse proxy with a trusted certificate) is required.
+   - copy the subscription URL again.
 3. **IP only, trusted networks only** — reinstall with `--no-tls` and use `http://IP:2096`. This is not
    recommended on the public internet: subscription tokens and panel traffic are unencrypted.
 

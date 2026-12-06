@@ -25,6 +25,27 @@
   </div>
 </div>
 
+{{if .Data.Cert.Enabled}}
+<section class="card">
+  <div class="card-head">
+    <h2>{{.T "diag.cert_title"}}</h2>
+    {{if .Data.Cert.Expired}}<span class="badge badge-err">{{.T "diag.cert_expired"}}</span>
+    {{else if .Data.Cert.Trusted}}<span class="badge badge-ok">{{.T "diag.cert_trusted"}}</span>
+    {{else if .Data.Cert.SelfSigned}}<span class="badge badge-warn">{{.T "diag.cert_self_signed"}}</span>
+    {{else}}<span class="badge badge-err">{{.T "diag.cert_untrusted"}}</span>{{end}}
+  </div>
+  <div class="card-body stack">
+    <div class="grid grid-3 compact">
+      <div><span class="stat-label">{{.T "diag.cert_issuer"}}</span><b class="mono">{{default "—" .Data.Cert.Issuer}}</b></div>
+      <div><span class="stat-label">{{.T "diag.cert_valid_until"}}</span><b>{{default "—" .Data.Cert.NotAfter}}{{if gt .Data.Cert.DaysLeft 0}} <small class="muted">· {{.Data.Cert.DaysLeft}} {{.T "diag.cert_days"}}</small>{{end}}</b></div>
+      <div><span class="stat-label">{{.T "diag.cert_names"}}</span><b class="mono">{{default "—" .Data.Cert.Names}}</b></div>
+    </div>
+    {{if .Data.Cert.Error}}<div class="banner banner-warn">{{template "i-alert"}} <b>{{.T "diag.cert_chain_error"}}:</b> <span class="mono">{{.Data.Cert.Error}}</span></div>{{end}}
+    <p class="hint">{{.T "diag.cert_browser_hint"}}</p>
+  </div>
+</section>
+{{end}}
+
 <section class="card">
   <div class="card-head"><h2>{{.T "diag.status_help_title"}}</h2></div>
   <div class="card-body">
