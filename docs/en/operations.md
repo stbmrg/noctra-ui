@@ -201,7 +201,7 @@ change. `cubic` is the safe default; `bbr` usually performs better on lossy netw
 
 | Loss | Recovery |
 |---|---|
-| panel binary/unit | reinstall with the installer |
+| panel binary/unit | **Reinstall panel** in `sudo noctra-ui` (creates a backup first) or the installer |
 | `panel.db` | restore from backup; otherwise recreate users |
 | `secret.key` | client passwords cannot be decrypted; reset passwords and regenerate links |
 | mita config | apply from the panel; `mita describe config` backup can be inspected |

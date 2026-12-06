@@ -96,6 +96,10 @@ certificate if needed.
 - schedule;
 - enable/disable the pre-update backup.
 
+The **Reinstall panel** item in the main CLI menu also creates a pre-update backup first. If the
+panel already stores a backup password, it is used; otherwise the CLI asks for one and saves it for
+future backups. After a successful backup the binary is reinstalled and the service restarted.
+
 ## Limitations
 
 - Browser SSH vault data is local to the browser and is not included.

@@ -5,6 +5,7 @@ package cli
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -81,6 +82,8 @@ func Run() error {
 			resetAdminPassword(reader)
 		case "8":
 			backupMenu(reader)
+		case "9":
+			reinstallPanel(reader)
 		case "0", "q", "Q":
 			return nil
 		default:
@@ -100,6 +103,7 @@ func printMenu() {
 	fmt.Println("  6) Полное удаление / Full uninstall")
 	fmt.Println("  7) Сбросить пароль администратора / Reset admin password")
 	fmt.Println("  8) Бэкапы / Backups")
+	fmt.Println("  9) Переустановить панель / Reinstall panel")
 	fmt.Println("  0) Выход / Exit")
 }
 
@@ -390,6 +394,174 @@ func loadBackupPassword() string {
 		return ""
 	}
 	return plain
+}
+
+func readPassword(r *bufio.Reader, prompt string) (string, error) {
+	fmt.Print(prompt)
+	hide := exec.Command("stty", "-echo")
+	hide.Stdin = os.Stdin
+	_ = hide.Run()
+	line, err := r.ReadString('\n')
+	show := exec.Command("stty", "echo")
+	show.Stdin = os.Stdin
+	_ = show.Run()
+	fmt.Println()
+	return strings.TrimSpace(line), err
+}
+
+func storedBackupPassword() (string, bool, error) {
+	key, err := cryptox.LoadOrCreateKey(filepath.Join(dataDir, "secret.key"))
+	if err != nil {
+		return "", false, err
+	}
+	st, err := store.Open(filepath.Join(dataDir, "panel.db"))
+	if err != nil {
+		return "", false, err
+	}
+	defer st.Close()
+	enc, ok, err := st.GetSetting("backup_password_enc")
+	if err != nil {
+		return "", false, err
+	}
+	if !ok || enc == "" {
+		return "", false, nil
+	}
+	plain, err := cryptox.Decrypt(key, enc)
+	if err != nil {
+		return "", false, err
+	}
+	return plain, true, nil
+}
+
+func saveBackupPassword(password string) error {
+	key, err := cryptox.LoadOrCreateKey(filepath.Join(dataDir, "secret.key"))
+	if err != nil {
+		return err
+	}
+	st, err := store.Open(filepath.Join(dataDir, "panel.db"))
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	enc, err := cryptox.Encrypt(key, password)
+	if err != nil {
+		return err
+	}
+	return st.SetSetting("backup_password_enc", enc)
+}
+
+func createReinstallBackup(password string) (backup.FileInfo, error) {
+	key, err := cryptox.LoadOrCreateKey(filepath.Join(dataDir, "secret.key"))
+	if err != nil {
+		return backup.FileInfo{}, err
+	}
+	st, err := store.Open(filepath.Join(dataDir, "panel.db"))
+	if err != nil {
+		return backup.FileInfo{}, err
+	}
+	defer st.Close()
+	m := backup.NewManager(backup.DefaultRoot, dataDir, config.Version)
+	file, err := m.Create(st, key, password, backup.TypePreUpdate)
+	if err != nil {
+		return backup.FileInfo{}, err
+	}
+	_ = m.Prune(backup.TypePreUpdate, 3)
+	return file, nil
+}
+
+func reinstallPanelBinary() error {
+	self, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	src, err := os.Open(self)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	tmp, err := os.CreateTemp(filepath.Dir(binaryPath), ".noctra-ui-reinstall-*")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	success := false
+	defer func() {
+		if !success {
+			_ = os.Remove(tmpName)
+		}
+	}()
+	if _, err := io.Copy(tmp, src); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Chmod(0o755); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpName, binaryPath); err != nil {
+		return err
+	}
+	success = true
+	if err := exec.Command("systemctl", "daemon-reload").Run(); err != nil {
+		return fmt.Errorf("systemctl daemon-reload: %w", err)
+	}
+	if err := exec.Command("systemctl", "restart", serviceName).Run(); err != nil {
+		return fmt.Errorf("systemctl restart %s: %w", serviceName, err)
+	}
+	fmt.Println("Бинарник переустановлен, служба перезапущена / binary reinstalled, service restarted")
+	return nil
+}
+
+func reinstallPanel(r *bufio.Reader) {
+	fmt.Println()
+	fmt.Println("Переустановить панель / Reinstall panel")
+	password, stored, err := storedBackupPassword()
+	if err != nil {
+		fmt.Printf("Не удалось прочитать настройки бэкапа / cannot read backup settings: %v\n", err)
+		return
+	}
+	if stored {
+		fmt.Println("Для резервной копии будет использован пароль, заданный ранее в панели.")
+		fmt.Println("The backup password previously configured in the panel will be used.")
+	} else {
+		fmt.Println("Пароль для резервной копии в панели ещё не задан.")
+		fmt.Println("No backup password is configured in the panel yet.")
+		password, err = readPassword(r, "Введите пароль для резервной копии / Enter backup password: ")
+		if err != nil || password == "" {
+			fmt.Println("Переустановка отменена / reinstall cancelled")
+			return
+		}
+		if len(password) < 8 {
+			fmt.Println("Пароль должен быть не короче 8 символов / password must be at least 8 characters")
+			return
+		}
+	}
+	file, err := createReinstallBackup(password)
+	if err != nil {
+		fmt.Printf("Не удалось создать резервную копию / cannot create backup: %v\n", err)
+		fmt.Println("Переустановка отменена / reinstall cancelled")
+		return
+	}
+	fmt.Printf("Резервная копия создана / backup created: %s\n", file.Path)
+	if !stored {
+		if err := saveBackupPassword(password); err != nil {
+			fmt.Printf("Предупреждение: не удалось сохранить пароль в панели / warning: could not save backup password: %v\n", err)
+		} else {
+			fmt.Println("Пароль сохранён в панели для будущих копий / backup password saved in the panel")
+		}
+	}
+	if !confirm(r, "Переустановить панель сейчас? / Reinstall the panel now? [y/N]: ") {
+		fmt.Println("Переустановка отменена / reinstall cancelled")
+		return
+	}
+	if err := reinstallPanelBinary(); err != nil {
+		fmt.Printf("Ошибка переустановки / reinstall error: %v\n", err)
+		fmt.Println("Данные и резервная копия сохранены / data and backup are preserved")
+		return
+	}
 }
 
 func backupMenu(r *bufio.Reader) {

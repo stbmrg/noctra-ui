@@ -57,7 +57,7 @@ sudo bash /tmp/noctra-install.sh
 | `--no-tls` | off | serve over HTTP only |
 | `--tls-cert PATH` / `--tls-key PATH` | — | serve the panel over HTTPS directly |
 | `--panel-url URL` | — | public base URL used in subscription links (e.g. `https://panel.example.com`) |
-| `--version V` | `0.5.2` | panel version to download |
+| `--version V` | `0.5.3` | panel version to download |
 | `--ref REF` | `refs/heads/main` | git ref (branch, tag, commit) for downloads |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | download source repository (forks) |
 | `--binary PATH` | — | install a local binary, skip download |
@@ -126,7 +126,9 @@ The menu provides:
    login/password;
 6. full uninstall with confirmation;
 7. reset the administrator password to a new random value;
-8. backups — create, list paths, restore, delete, schedule and the pre-update copy.
+8. backups — create, list paths, restore, delete, schedule and the pre-update copy;
+9. reinstall panel — creates a pre-update backup and reinstalls the binary, then restarts the
+   service. If the panel already has a backup password, it is used; otherwise the CLI asks for one.
 
 Full uninstall removes the service, binary and `/etc/noctra-ui`; the `mita` package and its
 configuration are left untouched.
