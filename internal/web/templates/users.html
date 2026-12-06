@@ -1,5 +1,5 @@
 {{define "content"}}
-<div class="page-head">
+<div class="page-head users-head">
   <form class="search" method="get" action="/users">
     <input class="input" type="search" name="q" value="{{.Data.Query}}" placeholder="{{.T "users.search_ph"}}">
     {{if .Data.AllTags}}

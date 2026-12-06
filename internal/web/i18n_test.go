@@ -9,6 +9,8 @@ func TestNavigationLabels(t *testing.T) {
 		{"ru", "nav.connections", "Сессии"},
 		{"ru", "nav.outbounds", "Подключения"},
 		{"ru", "conn.title", "Активные сессии"},
+		{"ru", "users.search_ph", "Поиск"},
+		{"en", "users.search_ph", "Search"},
 		{"ru", "outbounds.title", "Подключения"},
 		{"en", "nav.connections", "Sessions"},
 		{"en", "nav.outbounds", "Connections"},

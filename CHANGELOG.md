@@ -1,5 +1,23 @@
 # История изменений / Changelog
 
+## 0.6.1 — 2026-12-06
+
+### Русский
+
+- В разделе «Пользователи» поиск стал шире и начинается от левого края контента, на одном уровне
+  с таблицей подключений. Подпись поля сокращена до «Поиск».
+- Убраны дублирующиеся заголовки внутри страниц «Настройки сервера», «Подключения» и
+  «SSH-терминал»: название уже показано в верхней панели.
+- Обновлена документация по интерфейсу.
+
+### English
+
+- The Users search is wider and starts at the left content edge, aligned with the connections table.
+  The field placeholder is now simply “Search”.
+- Removed duplicate headings inside Server settings, Connections and the SSH terminal; the page name
+  is already shown in the top bar.
+- Updated the interface documentation.
+
 ## 0.6.0 — 2026-12-06
 
 ### Русский

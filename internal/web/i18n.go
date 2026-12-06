@@ -190,7 +190,7 @@ var messages = map[string][2]string{
 	"users.title":                   {"Пользователи", "Users"},
 	"users.new":                     {"Новый пользователь", "New user"},
 	"users.empty":                   {"Пользователей пока нет. Создайте первого.", "No users yet. Create the first one."},
-	"users.search_ph":               {"Поиск по имени или заметке", "Search by name or note"},
+	"users.search_ph":               {"Поиск", "Search"},
 	"users.tags":                    {"Теги", "Tags"},
 	"users.tags_ph":                 {"например: family, work", "e.g. family, work"},
 	"users.all_tags":                {"Все теги", "All tags"},
