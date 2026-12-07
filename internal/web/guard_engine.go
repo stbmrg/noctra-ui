@@ -39,6 +39,7 @@ func (s *Server) guardTick(ctx context.Context) {
 	if s.globalGuardEnabled() {
 		s.guardGlobalPoll(ctx)
 	}
+	s.shieldTick(ctx)
 }
 
 // guardSubEvaluate suspends or warns about users whose subscription was

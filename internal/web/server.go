@@ -75,6 +75,17 @@ type Server struct {
 	guardCount  int
 	guardNFT    bool
 	guardErr    string
+
+	// Scanner shield state
+	shieldMu         sync.Mutex
+	shieldNftMu      sync.Mutex
+	shieldApplied    bool
+	shieldScanCount  int
+	shieldBanCount   int
+	shieldBans       []ipguard.SetEntry
+	shieldErr        string
+	shieldSig        string
+	shieldLastListen time.Time
 }
 
 func defaultStr(def, v string) string {
@@ -97,6 +108,7 @@ func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *S
 	s.nodes = nodepkg.NewManager(st, key)
 	s.rules = rules.NewManager(cfg.DataDir)
 	s.backups = backup.NewManager(backup.DefaultRoot, cfg.DataDir, cfg.Version)
+	s.ensureShieldPorts()
 	funcs := template.FuncMap{
 		"human":       mita.HumanBytes,
 		"shortTime":   shortTime,
@@ -324,6 +336,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /settings/monitoring", s.auth(http.HandlerFunc(s.handleMonitoringSettings)))
 	mux.Handle("POST /settings/subguard", s.auth(http.HandlerFunc(s.handleSubguardSettings)))
 	mux.Handle("POST /settings/globalguard", s.auth(http.HandlerFunc(s.handleGlobalguardSettings)))
+	mux.Handle("POST /settings/shield", s.auth(http.HandlerFunc(s.handleShieldSettings)))
+	mux.Handle("POST /settings/shield/regenerate", s.auth(http.HandlerFunc(s.handleShieldRegenerate)))
+	mux.Handle("POST /settings/shield/unban", s.auth(http.HandlerFunc(s.handleShieldUnban)))
+	mux.Handle("POST /settings/shield/unban-all", s.auth(http.HandlerFunc(s.handleShieldUnbanAll)))
 	mux.Handle("POST /settings/monitoring/token", s.auth(http.HandlerFunc(s.handleMonitoringToken)))
 	mux.Handle("POST /settings/telegram", s.auth(http.HandlerFunc(s.handleTelegramSettings)))
 	mux.Handle("POST /settings/telegram/test", s.auth(http.HandlerFunc(s.handleTelegramTest)))

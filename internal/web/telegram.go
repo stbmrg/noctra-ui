@@ -443,7 +443,7 @@ func (s *Server) handleTelegramSettings(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	events := make([]string, 0, 6)
-	for _, e := range []string{"panel_update", "mita_update", "backup", "nodes", "rollback", "users", "guard"} {
+	for _, e := range []string{"panel_update", "mita_update", "backup", "nodes", "rollback", "users", "guard", "shield"} {
 		if r.FormValue("tg_event_"+e) == "on" {
 			events = append(events, e)
 		}

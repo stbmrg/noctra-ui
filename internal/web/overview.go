@@ -131,6 +131,13 @@ func (s *Server) startBackground() {
 			_ = s.applyGlobalNFT(ctx)
 		}()
 	}
+	if s.shieldEnabled() {
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			_ = s.shieldApply(ctx)
+		}()
+	}
 	// Commit-confirm watchdog: restores unconfirmed node network changes.
 	go func() {
 		ticker := time.NewTicker(30 * time.Second)

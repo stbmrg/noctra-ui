@@ -140,3 +140,55 @@ func PortTokens(singles []int, ranges []string) []string {
 	}
 	return out
 }
+
+// ApplyScript feeds an arbitrary script to nft -f. Callers are responsible for
+// scoping the script to a panel-owned table.
+func (n NFT) ApplyScript(ctx context.Context, script string) error {
+	cmd := exec.CommandContext(ctx, n.binary(), "-f", "-")
+	cmd.Stdin = strings.NewReader(script)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("nft script: %v: %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+// ListTableJSON returns `nft -j list table` output for parsing.
+func (n NFT) ListTableJSON(ctx context.Context, table string) ([]byte, error) {
+	out, err := exec.CommandContext(ctx, n.binary(), "-j", "list", "table", "inet", table).Output()
+	if err != nil {
+		return nil, fmt.Errorf("nft list table: %w", err)
+	}
+	return out, nil
+}
+
+// AddElement appends a value to a named set (the set defines the timeout).
+func (n NFT) AddElement(ctx context.Context, table, set, value string) error {
+	if _, ok := Addr(value); !ok {
+		return fmt.Errorf("invalid address %q", value)
+	}
+	out, err := exec.CommandContext(ctx, n.binary(), "add", "element", "inet", table, set, "{", value, "}").CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("nft add element: %v: %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+func (n NFT) DeleteElement(ctx context.Context, table, set, value string) error {
+	if _, ok := Addr(value); !ok {
+		return fmt.Errorf("invalid address %q", value)
+	}
+	out, err := exec.CommandContext(ctx, n.binary(), "delete", "element", "inet", table, set, "{", value, "}").CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("nft delete element: %v: %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+func (n NFT) FlushSet(ctx context.Context, table, set string) error {
+	out, err := exec.CommandContext(ctx, n.binary(), "flush", "set", "inet", table, set).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("nft flush set: %v: %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}

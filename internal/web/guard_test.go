@@ -24,7 +24,7 @@ func guardTestServer(t *testing.T) (*Server, *store.Store) {
 	if err := st.Migrate(); err != nil {
 		t.Fatal(err)
 	}
-	s := &Server{st: st, mita: mita.NewMock(), key: []byte("guard-test-key"), guardWindow: ipguard.NewWindow()}
+	s := &Server{cfg: &config.Config{Version: "test", DataDir: t.TempDir()}, st: st, mita: mita.NewMock(), key: []byte("guard-test-key"), guardWindow: ipguard.NewWindow()}
 	return s, st
 }
 
@@ -147,6 +147,12 @@ func TestGuardPagesRender(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := st.SetSetting("globalguard_enabled", "on"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetSetting("shield_enabled", "on"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetSetting("shield_trap_ports", "30001,30002,30003"); err != nil {
 		t.Fatal(err)
 	}
 	full := New(&config.Config{Version: "0.12.0", DataDir: t.TempDir()}, st, mita.NewMock(), []byte("01234567890123456789012345678901"))

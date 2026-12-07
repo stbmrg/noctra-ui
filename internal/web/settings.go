@@ -61,6 +61,27 @@ type settingsData struct {
 	GlobalguardCount     int
 	GlobalguardError     string
 	GlobalguardPorts     string
+
+	ShieldEnabled   bool
+	ShieldMode      string
+	ShieldTrapPorts string
+	ShieldTrapCount int
+	ShieldGenerated string
+	ShieldWindowMin int
+	ShieldBanHours  int
+	ShieldWhitelist string
+	ShieldAvailable bool
+	ShieldApplied   bool
+	ShieldScanners  int
+	ShieldBanned    int
+	ShieldBans      []shieldBanView
+	ShieldError     string
+}
+
+// shieldBanView is a banned address with a human-readable time to live.
+type shieldBanView struct {
+	IP      string
+	Expires string
 }
 
 func (s *Server) settingsData(r *http.Request) *settingsData {
@@ -104,11 +125,33 @@ func (s *Server) settingsData(r *http.Request) *settingsData {
 		GlobalguardTimeoutM:  int(s.globalGuardTimeout().Minutes()),
 		GlobalguardAvailable: s.nft().Available(),
 		GlobalguardPorts:     strings.Join(s.mieruPortTokens(), ", "),
+
+		ShieldEnabled:   s.shieldEnabled(),
+		ShieldMode:      s.shieldMode(),
+		ShieldTrapPorts: ipguard.FormatPortList(s.shieldTrapPorts()),
+		ShieldTrapCount: len(s.shieldTrapPorts()),
+		ShieldGenerated: s.setting("shield_ports_generated_at", ""),
+		ShieldWindowMin: int(s.shieldWindow().Minutes()),
+		ShieldBanHours:  s.shieldBanHours(),
+		ShieldWhitelist: s.setting("shield_whitelist", ""),
+		ShieldAvailable: s.nft().Available(),
 	}
 	d.GlobalguardCount, d.GlobalguardApplied, d.GlobalguardError = s.guardStatus()
 	if d.GlobalguardEnabled && d.GlobalguardMode == "enforce" && d.GlobalguardAvailable {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		d.GlobalguardApplied = s.nft().Applied(ctx, ipguard.Table)
+		cancel()
+	}
+	d.ShieldScanners, d.ShieldBanned, d.ShieldApplied, d.ShieldError = s.shieldStatus()
+	for _, b := range s.shieldBannedList() {
+		if len(d.ShieldBans) >= 100 {
+			break
+		}
+		d.ShieldBans = append(d.ShieldBans, shieldBanView{IP: b.Value, Expires: humanSeconds(b.Expires)})
+	}
+	if d.ShieldEnabled && d.ShieldAvailable {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		d.ShieldApplied = s.nft().Applied(ctx, ipguard.ShieldTable)
 		cancel()
 	}
 	if admin := adminFrom(r); admin != nil {
