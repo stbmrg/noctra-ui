@@ -23,7 +23,7 @@ type Config struct {
 }
 
 // Version is set at build time with -ldflags "-X .../internal/config.Version=...".
-var Version = "0.8.5"
+var Version = "0.8.6"
 
 func env(key, def string) string {
 	if v := strings.TrimSpace(os.Getenv(key)); v != "" {

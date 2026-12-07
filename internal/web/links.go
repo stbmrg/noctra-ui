@@ -4,7 +4,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
+	"strings"
 
 	qrcode "github.com/skip2/go-qrcode"
 
@@ -58,12 +60,48 @@ func (s *Server) profileFor(r *http.Request, v *userView) share.Profile {
 		Username:     v.User.Username,
 		Password:     v.Password,
 		Host:         host,
+		HostIsDomain: net.ParseIP(host) == nil,
 		Ports:        ports,
 		MTU:          mtu,
 		Multiplexing: s.setting("default_multiplexing", "MULTIPLEXING_HIGH"),
 		Handshake:    s.setting("default_handshake", "HANDSHAKE_NO_WAIT"),
 		Remark:       fmt.Sprintf("%s · mieru", remark),
 	}
+}
+
+// subscriptionProfiles returns the local server followed by enabled extra
+// endpoints. Extra endpoints are static addresses: the panel does not manage
+// their mita instances, so the same username/password must exist there.
+func (s *Server) subscriptionProfiles(r *http.Request, v *userView) []share.Profile {
+	primary := s.profileFor(r, v)
+	profiles := []share.Profile{primary}
+	endpoints, err := s.st.ListEndpoints()
+	if err != nil {
+		return profiles
+	}
+	for _, e := range endpoints {
+		if e == nil || !e.Enabled || len(e.PortBindings) == 0 {
+			continue
+		}
+		host := strings.TrimSpace(e.Host)
+		if host == "" {
+			continue
+		}
+		name := strings.TrimSpace(e.Name)
+		if name == "" {
+			name = host
+		}
+		p := primary
+		p.Host = host
+		p.Ports = e.PortBindings
+		p.Remark = name + " · mieru"
+		p.HostIsDomain = net.ParseIP(host) == nil
+		profiles = append(profiles, p)
+		if len(profiles) > maxEndpoints {
+			break
+		}
+	}
+	return profiles
 }
 
 func (s *Server) routingConfig(r *http.Request) share.RoutingConfig {
@@ -80,8 +118,9 @@ func (s *Server) routingConfig(r *http.Request) share.RoutingConfig {
 }
 
 func (s *Server) buildLinks(r *http.Request, v *userView) (linkSet, error) {
-	p := s.profileFor(r, v)
-	standard, err := p.StandardLink()
+	profiles := s.subscriptionProfiles(r, v)
+	p := profiles[0]
+	standard, err := share.StandardLinkProfiles(profiles)
 	if err != nil {
 		return linkSet{}, err
 	}

@@ -67,6 +67,93 @@ func TestClashYAML(t *testing.T) {
 	}
 }
 
+func TestClashYAMLProfilesFallback(t *testing.T) {
+	second := testProfile()
+	second.Host = "198.51.100.20"
+	second.Ports = []mita.PortBinding{{Port: 43333, Protocol: "TCP"}}
+	second.Remark = "exit-2 · mieru"
+	got := ClashYAMLProfiles([]Profile{testProfile(), second})
+	for _, want := range []string{
+		"name: AUTO",
+		"type: fallback",
+		"server: \"198.51.100.20\"",
+		"      - AUTO",
+		"MATCH,PROXY",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("multi-server Clash profile misses %q:\n%s", want, got)
+		}
+	}
+	if strings.Count(got, "type: fallback") != 1 {
+		t.Fatalf("expected exactly one AUTO fallback group:\n%s", got)
+	}
+	if single := testProfile().ClashYAML(); strings.Contains(single, "name: AUTO") {
+		t.Fatalf("single-server profile must keep the legacy output:\n%s", single)
+	}
+}
+
+func TestSingBoxJSONProfiles(t *testing.T) {
+	second := testProfile()
+	second.Host = "198.51.100.20"
+	second.Ports = []mita.PortBinding{{Port: 43333, Protocol: "TCP"}}
+	second.Remark = "exit-2 · mieru"
+	b, err := SingBoxJSONProfiles([]Profile{testProfile(), second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg struct {
+		Outbounds []map[string]any `json:"outbounds"`
+	}
+	if err := json.Unmarshal(b, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Outbounds) != 4 {
+		t.Fatalf("expected AUTO + three mieru outbounds, got %d: %s", len(cfg.Outbounds), string(b))
+	}
+	if cfg.Outbounds[0]["type"] != "urltest" || cfg.Outbounds[0]["tag"] != "AUTO" {
+		t.Fatalf("missing AUTO urltest group: %#v", cfg.Outbounds[0])
+	}
+	tags := make(map[string]bool)
+	for _, o := range cfg.Outbounds[1:] {
+		tag, _ := o["tag"].(string)
+		if tag == "" || tags[tag] {
+			t.Fatalf("duplicate mieru outbound tag: %#v", cfg.Outbounds)
+		}
+		tags[tag] = true
+		if o["server"] != "198.51.100.20" && o["server"] != "203.0.113.10" {
+			t.Fatalf("unexpected server: %#v", o)
+		}
+	}
+}
+
+func TestClientJSONProfiles(t *testing.T) {
+	second := testProfile()
+	second.Host = "198.51.100.20"
+	second.Ports = []mita.PortBinding{{Port: 43333, Protocol: "TCP"}}
+	second.HostIsDomain = true
+	b, err := ClientJSONProfiles([]Profile{testProfile(), second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg struct {
+		Profiles []struct {
+			Servers []struct {
+				IPAddress  string `json:"ipAddress"`
+				DomainName string `json:"domainName"`
+			} `json:"servers"`
+		} `json:"profiles"`
+	}
+	if err := json.Unmarshal(b, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Profiles) != 1 || len(cfg.Profiles[0].Servers) != 2 {
+		t.Fatalf("expected one profile with two servers: %s", string(b))
+	}
+	if cfg.Profiles[0].Servers[0].IPAddress != "203.0.113.10" || cfg.Profiles[0].Servers[1].DomainName != "198.51.100.20" {
+		t.Fatalf("unexpected servers: %#v", cfg.Profiles[0].Servers)
+	}
+}
+
 func TestSingBoxJSON(t *testing.T) {
 	b, err := testProfile().SingBoxJSON()
 	if err != nil {

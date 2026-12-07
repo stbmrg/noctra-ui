@@ -157,7 +157,8 @@ Release Assets and verifies SHA256; prebuilt binaries are no longer stored in `d
 
 ## Limitations and roadmap
 
-- one mita server per panel;
+- one managed mita server per panel; additional subscription servers are static endpoints without
+  management or health checks (a multi-node control plane is not implemented);
 - no billing/payments/Telegram bot;
 - no multi-user panel roles (single administrator);
 - traffic pattern is server-side only in generated links.

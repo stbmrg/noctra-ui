@@ -1175,6 +1175,48 @@
 
   }
 
+  // additional subscription endpoints: add and remove server rows
+  const endpointsForm = $("#endpoints-form");
+  if (endpointsForm) {
+    const list = $("#endpoint-list", endpointsForm);
+    const addButton = $("[data-add-endpoint]", endpointsForm);
+    const maxRows = Number(endpointsForm.dataset.maxEndpoints || 10);
+    const ensureEmpty = () => {
+      if (!list || $("[data-endpoint-row]", list)) return;
+      const note = $("[data-endpoint-empty]", endpointsForm);
+      if (note) return;
+      const empty = document.createElement("div");
+      empty.className = "empty-inline muted";
+      empty.dataset.endpointEmpty = "true";
+      empty.textContent = endpointsForm.dataset.empty || "";
+      list.appendChild(empty);
+    };
+    if (addButton) {
+      addButton.addEventListener("click", () => {
+        const template = document.getElementById("endpoint-template");
+        if (!template || !list) return;
+        if ($$("[data-endpoint-row]", list).length >= maxRows) {
+          toast(endpointsForm.dataset.limit || "");
+          return;
+        }
+        const note = $("[data-endpoint-empty]", endpointsForm);
+        if (note) note.remove();
+        list.appendChild(template.content.cloneNode(true));
+        const rows = $$("[data-endpoint-row]", list);
+        const last = rows[rows.length - 1];
+        const input = last && last.querySelector('input[name="endpoint_name"]');
+        if (input) input.focus();
+      });
+    }
+    endpointsForm.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-endpoint-remove]");
+      if (!button) return;
+      const row = button.closest("[data-endpoint-row]");
+      if (row) row.remove();
+      ensureEmpty();
+    });
+  }
+
   // SSH terminal
   const terminalForm = $("#terminal-form");
   if (terminalForm) {

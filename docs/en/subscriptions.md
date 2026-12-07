@@ -29,6 +29,38 @@ or **Russia direct**. Russia direct emits rule providers and a DNS policy; MIT-c
 sources are mirrored at `/{sub}/rules/...`. If the mirror is not ready, upstream URLs are used.
 The Hiddify subscription is unchanged.
 
+## Multiple servers
+
+Under **Connections → Additional servers** you can add up to 10 fallback servers. Each entry has a
+name, an IP address or domain, and ports in the form `42242/tcp, 20200-20210/udp`. A server can be
+temporarily disabled; it is then omitted from new subscription responses.
+
+How the formats change:
+
+| Format | Behaviour with additional servers |
+|---|---|
+| `/clash` | all servers in `proxies`; with two or more servers an `AUTO` `fallback` group with a health check is added and selected in `PROXY` by default |
+| `/hiddify` | multiple mieru outbounds; with two or more servers an `AUTO` `urltest` group is added. Group support depends on the client |
+| `/json` | all servers are placed in the `servers` list of one `client.json` profile |
+| `/links` | Hiddify link and `mierus://` for the current server; with multiple servers the third line is a standard `mieru://` link containing all servers |
+
+With one server the subscription output stays exactly as before, without an `AUTO` group. The standard
+`mieru://` link (base64 configuration) contains every server and imports into the official client as
+one multi-server profile; the short Hiddify link and `mierus://` describe the current server only.
+
+**Important:** this is not remote node management. The panel only publishes addresses and ports:
+- every additional server must have a user with the same username and password as the panel;
+- mieru settings must be compatible: traffic pattern, MTU and multiplexing;
+- the ports must be open in the firewall;
+- the panel does not check server health or switch traffic; the client does that;
+- quotas, traffic, expiry and user disabling apply only to the current server; remote servers are
+  not synchronised and access there must be revoked separately;
+- the additional server list is shared by every user of the panel;
+- servers from the same provider or network may fail together.
+
+Use Clash/mihomo or a Hiddify build with group support for automatic failover. If the client does not
+support groups, it will show several independent servers and you will have to switch manually.
+
 ## Headers
 
 Every subscription response includes:

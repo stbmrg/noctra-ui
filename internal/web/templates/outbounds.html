@@ -196,6 +196,73 @@
   </div>
 </form>
 
+<section class="card" id="endpoints">
+  <div class="card-head">
+    <h2>{{.T "outbounds.endpoints_title"}}</h2>
+    <span class="badge badge-muted">{{.T "outbounds.endpoints_badge"}}</span>
+  </div>
+  <div class="card-body stack">
+    <p class="hint">{{.T "outbounds.endpoints_help"}}</p>
+    <div class="banner banner-warn">{{template "i-alert"}} {{.T "outbounds.endpoints_warning"}}</div>
+    <div class="banner banner-warn">{{template "i-alert"}} {{.T "outbounds.endpoints_scope"}}</div>
+    <form id="endpoints-form" method="post" action="/outbounds/endpoints" class="stack" data-max-endpoints="{{$d.EndpointLimit}}" data-empty="{{.T "outbounds.endpoints_empty"}}" data-limit="{{.T "outbounds.endpoint_limit_hint"}}">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div id="endpoint-list" class="stack">
+        {{range $d.Endpoints}}
+        <div class="egress-row" data-endpoint-row>
+          <div class="egress-row-head">
+            <b>{{.Name}}</b>
+            <div class="actions">
+              <button class="icon-btn" type="button" data-endpoint-remove title="{{$.T "outbounds.endpoint_remove"}}">✕</button>
+            </div>
+          </div>
+          <div class="grid grid-3 compact">
+            <label class="field"><span>{{$.T "outbounds.endpoint_name"}}</span><input class="input" name="endpoint_name" value="{{.Name}}" maxlength="64" placeholder="exit-2"><small class="hint">{{$.T "outbounds.endpoint_name_help"}}</small></label>
+            <label class="field"><span>{{$.T "outbounds.endpoint_host"}}</span><input class="input mono" name="endpoint_host" value="{{.Host}}" placeholder="203.0.113.20"><small class="hint">{{$.T "outbounds.endpoint_host_help"}}</small></label>
+            <label class="field"><span>{{$.T "outbounds.endpoint_ports"}}</span><input class="input mono" name="endpoint_ports" value="{{endpointPorts .PortBindings}}" placeholder="42242/tcp, 20200-20210/udp"><small class="hint">{{$.T "outbounds.endpoint_ports_help"}}</small></label>
+          </div>
+          <label class="check">
+            <input type="hidden" name="endpoint_enabled" value="0">
+            <input type="checkbox" name="endpoint_enabled" value="1" {{if .Enabled}}checked{{end}}>
+            <span>{{$.T "outbounds.endpoint_enabled"}}</span>
+          </label>
+        </div>
+        {{end}}
+      </div>
+      {{if not $d.Endpoints}}<div class="empty-inline muted" data-endpoint-empty>{{.T "outbounds.endpoints_empty"}}</div>{{end}}
+      <div class="actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-add-endpoint>+ {{.T "outbounds.add_endpoint"}}</button>
+        <span class="hint">{{printf "%d/%d" (len $d.Endpoints) $d.EndpointLimit}}</span>
+      </div>
+      <div class="form-dock">
+        <span class="form-dock-state hint">{{.T "outbounds.endpoints_hint"}}</span>
+        <button class="btn btn-primary" type="submit">{{.T "common.save"}}</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<template id="endpoint-template">
+  <div class="egress-row" data-endpoint-row>
+    <div class="egress-row-head">
+      <b>{{.T "outbounds.endpoint_new"}}</b>
+      <div class="actions">
+        <button class="icon-btn" type="button" data-endpoint-remove title="{{.T "outbounds.endpoint_remove"}}">✕</button>
+      </div>
+    </div>
+    <div class="grid grid-3 compact">
+      <label class="field"><span>{{.T "outbounds.endpoint_name"}}</span><input class="input" name="endpoint_name" maxlength="64" placeholder="exit-2"><small class="hint">{{.T "outbounds.endpoint_name_help"}}</small></label>
+      <label class="field"><span>{{.T "outbounds.endpoint_host"}}</span><input class="input mono" name="endpoint_host" placeholder="203.0.113.20"><small class="hint">{{.T "outbounds.endpoint_host_help"}}</small></label>
+      <label class="field"><span>{{.T "outbounds.endpoint_ports"}}</span><input class="input mono" name="endpoint_ports" placeholder="42242/tcp, 20200-20210/udp"><small class="hint">{{.T "outbounds.endpoint_ports_help"}}</small></label>
+    </div>
+    <label class="check">
+      <input type="hidden" name="endpoint_enabled" value="0">
+      <input type="checkbox" name="endpoint_enabled" value="1" checked>
+      <span>{{.T "outbounds.endpoint_enabled"}}</span>
+    </label>
+  </div>
+</template>
+
 <template id="egress-proxy-template">
   <div class="egress-row" data-egress-row data-kind="proxy">
     <div class="egress-row-head"><b>{{.T "outbounds.proxy"}}</b><div class="actions">

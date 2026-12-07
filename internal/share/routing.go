@@ -79,8 +79,13 @@ func clashRuleProviders(b *strings.Builder, cfg RoutingConfig) {
 // Mode is ru-direct. Custom rules are emitted before the Russian rule sets so
 // a user's direct/proxy/block choice always wins.
 func (p Profile) ClashYAMLRouted(cfg RoutingConfig) string {
+	return ClashYAMLRoutedProfiles([]Profile{p}, cfg)
+}
+
+// ClashYAMLRoutedProfiles is the multi-server variant of ClashYAMLRouted.
+func ClashYAMLRoutedProfiles(profiles []Profile, cfg RoutingConfig) string {
 	if cfg.Mode != "ru-direct" {
-		return p.ClashYAML()
+		return ClashYAMLProfiles(profiles)
 	}
 	var b strings.Builder
 	b.WriteString("# Noctra UI — mihomo / Clash Meta profile (Russia direct)\n")
@@ -96,38 +101,9 @@ func (p Profile) ClashYAMLRouted(cfg RoutingConfig) string {
 		b.WriteString("    \"rule-set:ru-whitelist\": [77.88.8.8]\n")
 	}
 	clashRuleProviders(&b, cfg)
-	b.WriteString("proxies:\n")
-	names := make([]string, 0, len(p.Ports))
-	for _, pb := range p.Ports {
-		name := fmt.Sprintf("%s · mieru %s %s", p.Username, strings.ToUpper(pb.Protocol), bindingPort(pb))
-		if p.Remark != "" {
-			name = p.Remark + " · " + strings.ToUpper(pb.Protocol) + " " + bindingPort(pb)
-		}
-		names = append(names, name)
-		b.WriteString("  - name: " + yamlQuote(name) + "\n")
-		b.WriteString("    type: mieru\n")
-		b.WriteString("    server: " + yamlQuote(p.Host) + "\n")
-		if pb.PortRange != "" {
-			b.WriteString("    port-range: " + yamlQuote(pb.PortRange) + "\n")
-		} else {
-			fmt.Fprintf(&b, "    port: %d\n", pb.Port)
-		}
-		b.WriteString("    transport: " + strings.ToUpper(pb.Protocol) + "\n")
-		b.WriteString("    udp: true\n")
-		b.WriteString("    username: " + yamlQuote(p.Username) + "\n")
-		b.WriteString("    password: " + yamlQuote(p.Password) + "\n")
-		b.WriteString("    multiplexing: " + p.multiplexing() + "\n")
-		b.WriteString("    handshake-mode: " + p.handshake() + "\n")
-		if p.TrafficPattern != "" {
-			b.WriteString("    traffic-pattern: " + yamlQuote(p.TrafficPattern) + "\n")
-		}
-	}
-	b.WriteString("proxy-groups:\n")
-	b.WriteString("  - name: PROXY\n    type: select\n    proxies:\n")
-	for _, n := range names {
-		b.WriteString("      - " + yamlQuote(n) + "\n")
-	}
-	b.WriteString("      - DIRECT\n")
+	defs := clashProxyDefs(profiles)
+	writeClashProxies(&b, defs)
+	writeClashProxyGroups(&b, defs, len(profiles) > 1)
 	b.WriteString("rules:\n")
 	for _, line := range []string{
 		"IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",

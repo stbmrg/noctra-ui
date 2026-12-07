@@ -9,11 +9,14 @@ import (
 	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
 type outboundsPageData struct {
 	Proxies        []mita.EgressProxy
 	Rules          []mita.EgressRule
+	Endpoints      []*store.Endpoint
+	EndpointLimit  int
 	Errors         []string
 	Cascade        *cascadeView
 	CascadeActive  bool
@@ -29,6 +32,8 @@ func (s *Server) outboundsData() *outboundsPageData {
 			d.Rules = cfg.Egress.Rules
 		}
 	}
+	d.Endpoints, _ = s.st.ListEndpoints()
+	d.EndpointLimit = maxEndpoints
 	d.CascadeActive = len(s.activeCascades()) > 0
 	for _, rule := range d.Rules {
 		if rule.Action == "CASCADE" && !rule.Disabled {

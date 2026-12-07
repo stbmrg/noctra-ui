@@ -2,6 +2,7 @@ package share
 
 import (
 	"encoding/base64"
+	"fmt"
 
 	"github.com/stbmrg/noctra-ui/internal/mita"
 )
@@ -98,10 +99,16 @@ func (p Profile) pbUser() []byte {
 }
 
 func (p Profile) pbProfile() []byte {
+	return p.pbProfileWithServers([]Profile{p})
+}
+
+func (p Profile) pbProfileWithServers(servers []Profile) []byte {
 	var out []byte
 	out = append(out, pbString(1, "default")...)
 	out = append(out, pbBytes(2, p.pbUser())...)
-	out = append(out, pbBytes(3, p.pbServer())...)
+	for _, server := range servers {
+		out = append(out, pbBytes(3, server.pbServer())...)
+	}
 	out = append(out, pbInt(4, int64(p.mtu()))...)
 	var mux []byte
 	mux = append(mux, pbInt(1, protoMultiplexing(p.multiplexing()))...)
@@ -112,8 +119,19 @@ func (p Profile) pbProfile() []byte {
 
 // StandardLink renders the official mieru:// link (base64 protobuf).
 func (p Profile) StandardLink() (string, error) {
+	return StandardLinkProfiles([]Profile{p})
+}
+
+// StandardLinkProfiles renders one official mieru:// link containing all
+// servers of the profile. The official client supports a repeated servers
+// list and can use the imported configuration as a multi-server profile.
+func StandardLinkProfiles(profiles []Profile) (string, error) {
+	if len(profiles) == 0 {
+		return "", fmt.Errorf("no profiles")
+	}
+	first := profiles[0]
 	var cfg []byte
-	cfg = append(cfg, pbBytes(1, p.pbProfile())...)
+	cfg = append(cfg, pbBytes(1, first.pbProfileWithServers(profiles))...)
 	cfg = append(cfg, pbString(2, "default")...)
 	cfg = append(cfg, pbInt(3, 8964)...)
 	cfg = append(cfg, pbInt(4, 1080)...)

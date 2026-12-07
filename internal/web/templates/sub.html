@@ -4,6 +4,7 @@
     <div class="brand"><span class="brand-mark">{{template "i-logo"}}</span><b>mieru</b></div>
     <h2>{{.Data.User.Username}}</h2>
     {{if .Data.Disabled}}<span class="badge badge-muted">{{.T "sub.disabled"}}</span>{{else if .Data.Expired}}<span class="badge badge-warn">{{.T "sub.expired"}}</span>{{else}}<span class="badge badge-ok">{{.T "common.enabled"}}</span>{{end}}
+    {{if gt .Data.ServerCount 1}}<span class="badge badge-muted">{{.T "sub.servers"}}: {{.Data.ServerCount}}</span>{{end}}
   </div>
 
   {{if .Data.Disabled}}

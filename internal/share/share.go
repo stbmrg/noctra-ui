@@ -96,24 +96,59 @@ func (p Profile) SimpleLink() string {
 
 // ClashYAML renders a mihomo/Clash Meta profile with one proxy per port binding.
 func (p Profile) ClashYAML() string {
+	return ClashYAMLProfiles([]Profile{p})
+}
+
+// ClashYAMLProfiles renders a mihomo/Clash Meta profile for one or more
+// servers. With more than one server it adds an AUTO fallback group, so the
+// client can keep working when the primary server is unavailable.
+func ClashYAMLProfiles(profiles []Profile) string {
 	var b strings.Builder
 	b.WriteString("# Noctra UI — mihomo / Clash Meta profile\n")
 	b.WriteString("mixed-port: 7890\nallow-lan: false\nmode: rule\nlog-level: info\nipv6: true\n")
-	b.WriteString("proxies:\n")
-	names := make([]string, 0, len(p.Ports))
-	for _, pb := range p.Ports {
-		name := fmt.Sprintf("%s · mieru %s %s", p.Username, strings.ToUpper(pb.Protocol), bindingPort(pb))
-		if p.Remark != "" {
-			name = p.Remark + " · " + strings.ToUpper(pb.Protocol) + " " + bindingPort(pb)
+	defs := clashProxyDefs(profiles)
+	writeClashProxies(&b, defs)
+	writeClashProxyGroups(&b, defs, len(profiles) > 1)
+	b.WriteString("rules:\n  - MATCH,PROXY\n")
+	return b.String()
+}
+
+type clashProxyDef struct {
+	profile Profile
+	binding mita.PortBinding
+	name    string
+}
+
+func clashProxyDefs(profiles []Profile) []clashProxyDef {
+	defs := make([]clashProxyDef, 0)
+	used := make(map[string]int)
+	for _, p := range profiles {
+		for _, pb := range p.Ports {
+			name := fmt.Sprintf("%s · mieru %s %s", p.Username, strings.ToUpper(pb.Protocol), bindingPort(pb))
+			if p.Remark != "" {
+				name = p.Remark + " · " + strings.ToUpper(pb.Protocol) + " " + bindingPort(pb)
+			}
+			used[name]++
+			if used[name] > 1 {
+				name = fmt.Sprintf("%s #%d", name, used[name])
+			}
+			defs = append(defs, clashProxyDef{profile: p, binding: pb, name: name})
 		}
-		names = append(names, name)
-		b.WriteString("  - name: " + yamlQuote(name) + "\n")
+	}
+	return defs
+}
+
+func writeClashProxies(b *strings.Builder, defs []clashProxyDef) {
+	b.WriteString("proxies:\n")
+	for _, d := range defs {
+		p, pb := d.profile, d.binding
+		b.WriteString("  - name: " + yamlQuote(d.name) + "\n")
 		b.WriteString("    type: mieru\n")
 		b.WriteString("    server: " + yamlQuote(p.Host) + "\n")
 		if pb.PortRange != "" {
 			b.WriteString("    port-range: " + yamlQuote(pb.PortRange) + "\n")
 		} else {
-			fmt.Fprintf(&b, "    port: %d\n", pb.Port)
+			fmt.Fprintf(b, "    port: %d\n", pb.Port)
 		}
 		b.WriteString("    transport: " + strings.ToUpper(pb.Protocol) + "\n")
 		b.WriteString("    udp: true\n")
@@ -125,14 +160,28 @@ func (p Profile) ClashYAML() string {
 			b.WriteString("    traffic-pattern: " + yamlQuote(p.TrafficPattern) + "\n")
 		}
 	}
+}
+
+func writeClashProxyGroups(b *strings.Builder, defs []clashProxyDef, multi bool) {
 	b.WriteString("proxy-groups:\n")
+	if multi && len(defs) > 1 {
+		b.WriteString("  - name: AUTO\n")
+		b.WriteString("    type: fallback\n")
+		b.WriteString("    url: " + yamlQuote("https://www.gstatic.com/generate_204") + "\n")
+		b.WriteString("    interval: 300\n")
+		b.WriteString("    proxies:\n")
+		for _, d := range defs {
+			b.WriteString("      - " + yamlQuote(d.name) + "\n")
+		}
+	}
 	b.WriteString("  - name: PROXY\n    type: select\n    proxies:\n")
-	for _, n := range names {
-		b.WriteString("      - " + yamlQuote(n) + "\n")
+	if multi && len(defs) > 1 {
+		b.WriteString("      - AUTO\n")
+	}
+	for _, d := range defs {
+		b.WriteString("      - " + yamlQuote(d.name) + "\n")
 	}
 	b.WriteString("      - DIRECT\n")
-	b.WriteString("rules:\n  - MATCH,PROXY\n")
-	return b.String()
 }
 
 func yamlQuote(s string) string {

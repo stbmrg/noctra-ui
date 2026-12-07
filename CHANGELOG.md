@@ -1,5 +1,40 @@
 # История изменений / Changelog
 
+## 0.8.6 — мультисерверные подписки / multi-server subscriptions (в разработке / in development)
+
+### Русский
+
+- **Дополнительные серверы в подписке**: до 10 endpoint’ов в **Подключения → Дополнительные серверы**.
+  Каждый сервер задаётся именем, IP/доменом и TCP/UDP-портами; его можно временно отключить.
+- **Clash/mihomo failover**: при наличии нескольких серверов генерируется группа `AUTO` типа
+  `fallback` с health-check и выбирается по умолчанию. При одном сервере формат подписки не меняется.
+- **Hiddify/sing-box**: несколько mieru outbounds и группа `urltest` `AUTO` для клиентов,
+  которые поддерживают sing-box-группы.
+- **Официальный `client.json`**: все дополнительные серверы попадают в список `servers` одного профиля.
+- **Нативные ссылки**: короткая Hiddify-ссылка и `mierus://` содержат только текущий сервер;
+  стандартная `mieru://`-ссылка включает все серверы и импортируется как один профиль.
+- **Границы функции**: панель не управляет удалёнными нодами и не проверяет их здоровье. На каждом
+  сервере должен быть создан пользователь с тем же логином и паролем; failover выполняет клиент.
+  Квоты, трафик, срок действия и отключение пользователя действуют только на текущем сервере;
+  список endpoint’ов общий для всех пользователей.
+- Добавлена миграция SQLite для endpoint’ов; список входит в резервные копии панели.
+
+### English
+
+- **Additional subscription servers**: up to 10 endpoints under **Connections → Additional servers**.
+  Each endpoint has a name, IP/domain and TCP/UDP ports and can be temporarily disabled.
+- **Clash/mihomo failover**: with multiple servers the panel emits an `AUTO` `fallback` group with
+  a health check and selects it by default. With one server the subscription output is unchanged.
+- **Hiddify/sing-box**: multiple mieru outbounds and an `AUTO` `urltest` group for clients that
+  support sing-box groups.
+- **Official `client.json`**: all additional servers are included in the `servers` list of one profile.
+- **Native links**: the short Hiddify link and `mierus://` contain the current server only; the
+  standard `mieru://` link contains all servers and imports as one profile.
+- **Scope**: the panel does not manage or health-check remote nodes. The same username and password
+  must exist on every server; failover is performed by the client. Quotas, traffic, expiry and user
+  disabling apply only to the current server; the endpoint list is shared by all users.
+- Added the SQLite endpoint migration; the list is included in panel backups.
+
 ## 0.8.5 — production release / production
 
 ### Русский

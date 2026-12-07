@@ -16,9 +16,10 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 > The panel does not use Xray and is not a 3x-ui fork. It manages the official `mita` daemon
 > through its CLI and stores its own metadata (users, tokens, audit) in SQLite.
 
-> **0.8.5 — security and client-routing update.** Adds TOTP, trusted proxies,
-> a separate subscriptions path, Russia-direct rules for Clash/mihomo and local
-> health/metrics. The first full release was **0.8.0**.
+> **0.8.6 — multi-server subscriptions.** Add up to 10 extra servers to a
+> subscription: Clash/mihomo gets automatic `AUTO` failover, Hiddify gets multiple
+> outbounds and `urltest`, and `client.json` contains the server list. The panel
+> still manages one local mita instance. The first full release was **0.8.0**.
 
 ## Why Noctra UI
 
@@ -31,6 +32,9 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
   traffic, selected sites or individual rules through the exit server.
 - **Ready client subscriptions.** Hiddify/sing-box JSON, mihomo/Clash Meta YAML, `mieru://`,
   `mierus://`, QR codes and per-user subscription URLs.
+- **Several servers in one subscription.** Add fallback servers and Clash/mihomo switches
+  automatically through `AUTO`/`fallback`, while Hiddify receives multiple outbounds and
+  `urltest`. This is client-side failover, not remote node management.
 - **One binary and simple operations.** SQLite, systemd, the `sudo noctra-ui` SSH menu,
   backups, diagnostics, updates and rollback without a separate stack.
 
@@ -222,7 +226,7 @@ reported through [Issues](https://github.com/stbmrg/noctra-ui/issues).
 
 ## Status
 
-The current stable release is **0.8.5**. The first full release was **0.8.0**. Active development. The source code is open; release archives are built in GitHub Actions and
+The current development version is **0.8.6**; the latest stable release is **0.8.5**. The first full release was **0.8.0**. Active development. The source code is open; release archives are built in GitHub Actions and
 published as Release Assets. See [CHANGELOG.md](CHANGELOG.md) for the full list of changes. You can inspect
 the source and build the panel yourself before installing it.
 

@@ -115,6 +115,18 @@ a loop. Rule names must match configured proxy names. Unknown names and `PROXY` 
 are rejected before saving. Proxy and rule rows can be reordered with the arrow buttons; order is
 preserved.
 
+### Additional servers
+
+The **Additional servers** card on the same page accepts up to 10 fallback endpoints for
+subscriptions. Enter a name, IP/domain and ports such as `42242/tcp, 20200-20210/udp`. A server can
+be disabled with a checkbox without deleting it.
+
+This is not remote node management: the panel does not create users there or check availability.
+The username and password must match the panel, and mieru settings (traffic pattern, MTU,
+multiplexing) must be compatible. The client receives several servers in the subscription and
+switches through `AUTO`/`fallback` (Clash/mihomo) or `urltest` (Hiddify). See
+[Subscriptions](subscriptions.md#multiple-servers).
+
 ### Named rules
 
 A rule can have a name such as `YouTube`. One rule may contain several domains and several IP/CIDR
@@ -244,7 +256,8 @@ not reset mita counters.
 
 ## Limits
 
-- one mita server per panel (multi-node is not implemented);
+- one local managed mita server per panel; additional subscription servers are static endpoints
+  without management (a multi-node control plane is not implemented);
 - no billing, payments or Telegram bot;
 - traffic pattern is a server-side setting and is not embedded into client links.
 

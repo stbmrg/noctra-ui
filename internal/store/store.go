@@ -3,6 +3,7 @@ package store
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -10,6 +11,8 @@ import (
 	"time"
 
 	_ "modernc.org/sqlite"
+
+	"github.com/stbmrg/noctra-ui/internal/mita"
 )
 
 type Store struct {
@@ -115,6 +118,15 @@ func (s *Store) Migrate() error {
 			status TEXT NOT NULL DEFAULT '',
 			last_error TEXT NOT NULL DEFAULT '',
 			last_check TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS endpoints (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			name TEXT NOT NULL,
+			host TEXT NOT NULL,
+			port_bindings TEXT NOT NULL,
+			enabled INTEGER NOT NULL DEFAULT 1,
 			created_at TEXT NOT NULL,
 			updated_at TEXT NOT NULL
 		)`,
@@ -619,6 +631,81 @@ func (s *Store) SetCascadeStatus(id int64, status, lastError string) error {
 	_, err := s.db.Exec(`UPDATE cascades SET status = ?, last_error = ?, last_check = ?, updated_at = ? WHERE id = ?`,
 		status, lastError, now, now, id)
 	return err
+}
+
+// ---------- additional subscription endpoints ----------
+
+// Endpoint is an additional mieru server included in client subscriptions.
+// The panel does not manage that server; it only publishes its address.
+type Endpoint struct {
+	ID           int64
+	Name         string
+	Host         string
+	PortBindings []mita.PortBinding
+	Enabled      bool
+	CreatedAt    string
+	UpdatedAt    string
+}
+
+func (s *Store) ListEndpoints() ([]*Endpoint, error) {
+	rows, err := s.db.Query(`SELECT id, name, host, port_bindings, enabled, created_at, updated_at
+		FROM endpoints ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]*Endpoint, 0)
+	for rows.Next() {
+		var e Endpoint
+		var raw string
+		var enabled int
+		if err := rows.Scan(&e.ID, &e.Name, &e.Host, &raw, &enabled, &e.CreatedAt, &e.UpdatedAt); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(raw), &e.PortBindings); err != nil {
+			return nil, fmt.Errorf("endpoint %d port bindings: %w", e.ID, err)
+		}
+		e.Enabled = enabled != 0
+		out = append(out, &e)
+	}
+	return out, rows.Err()
+}
+
+// ReplaceEndpoints atomically replaces the additional endpoint list. The UI
+// edits the list as a whole, so keeping stable IDs is not required.
+func (s *Store) ReplaceEndpoints(endpoints []*Endpoint) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.Exec(`DELETE FROM endpoints`); err != nil {
+		return err
+	}
+	now := time.Now().UTC().Format(timeLayout)
+	for _, e := range endpoints {
+		if e == nil {
+			continue
+		}
+		raw, err := json.Marshal(e.PortBindings)
+		if err != nil {
+			return fmt.Errorf("endpoint %q port bindings: %w", e.Name, err)
+		}
+		if e.CreatedAt == "" {
+			e.CreatedAt = now
+		}
+		e.UpdatedAt = now
+		res, err := tx.Exec(`INSERT INTO endpoints(name, host, port_bindings, enabled, created_at, updated_at)
+			VALUES(?,?,?,?,?,?)`, e.Name, e.Host, string(raw), boolInt(e.Enabled), e.CreatedAt, e.UpdatedAt)
+		if err != nil {
+			return err
+		}
+		e.ID, _ = res.LastInsertId()
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	return nil
 }
 
 // ---------- config history ----------

@@ -8,18 +8,20 @@ import (
 	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/cryptox"
+	"github.com/stbmrg/noctra-ui/internal/share"
 	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
 type subPageData struct {
-	User       *store.User
-	Links      linkSet
-	Traffic1d  int64
-	Traffic30d int64
-	QuotaUsed  int64
-	QuotaLimit int64
-	Disabled   bool
-	Expired    bool
+	User        *store.User
+	Links       linkSet
+	Traffic1d   int64
+	Traffic30d  int64
+	QuotaUsed   int64
+	QuotaLimit  int64
+	ServerCount int
+	Disabled    bool
+	Expired     bool
 }
 
 func (s *Server) subscriptionUser(r *http.Request) (*store.User, *userView) {
@@ -87,10 +89,10 @@ func (s *Server) handleSubscription(w http.ResponseWriter, r *http.Request) {
 	}
 	subscriptionHeaders(w, v)
 	format := strings.ToLower(r.PathValue("format"))
+	profiles := s.subscriptionProfiles(r, v)
 	switch format {
 	case "hiddify":
-		p := s.profileFor(r, v)
-		b, err := p.SingBoxJSON()
+		b, err := share.SingBoxJSONProfiles(profiles)
 		if err != nil {
 			http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
 			return
@@ -99,13 +101,11 @@ func (s *Server) handleSubscription(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Disposition", `inline; filename="hiddify.json"`)
 		w.Write(b)
 	case "clash":
-		p := s.profileFor(r, v)
 		w.Header().Set("Content-Type", "text/yaml; charset=utf-8")
 		w.Header().Set("Content-Disposition", `inline; filename="mieru.yaml"`)
-		w.Write([]byte(p.ClashYAMLRouted(s.routingConfig(r))))
+		w.Write([]byte(share.ClashYAMLRoutedProfiles(profiles, s.routingConfig(r))))
 	case "json":
-		p := s.profileFor(r, v)
-		b, err := p.ClientJSON()
+		b, err := share.ClientJSONProfiles(profiles)
 		if err != nil {
 			http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
 			return
@@ -114,9 +114,15 @@ func (s *Server) handleSubscription(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Disposition", `attachment; filename="client.json"`)
 		w.Write(b)
 	case "links":
-		p := s.profileFor(r, v)
+		p := profiles[0]
+		body := p.HiddifyLink() + "\n" + p.SimpleLink() + "\n"
+		if len(profiles) > 1 {
+			if standard, err := share.StandardLinkProfiles(profiles); err == nil {
+				body += standard + "\n"
+			}
+		}
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		w.Write([]byte(p.HiddifyLink() + "\n" + p.SimpleLink() + "\n"))
+		w.Write([]byte(body))
 	default:
 		http.NotFound(w, r)
 	}
@@ -162,7 +168,8 @@ func (s *Server) handleSubscriptionPage(w http.ResponseWriter, r *http.Request) 
 	data := &subPageData{
 		User: u, Links: links, Traffic1d: v.Traffic1d, Traffic30d: v.Traffic30d,
 		QuotaUsed: v.QuotaUsed, QuotaLimit: v.QuotaLimit,
-		Disabled: !u.Enabled, Expired: v.Expired,
+		ServerCount: len(s.subscriptionProfiles(r, v)),
+		Disabled:    !u.Enabled, Expired: v.Expired,
 	}
 	s.render(w, r, "sub", pageData{Title: u.Username + " · mieru", Data: data})
 }
