@@ -136,6 +136,7 @@ func (s *Server) startBackground() {
 }
 
 func (s *Server) backgroundTick(ctx context.Context) {
+	s.housekeeping()
 	s.snapshotTraffic(ctx)
 	s.syncNodesAsync()
 	s.disableExpiredUsers(ctx)
@@ -147,6 +148,16 @@ func (s *Server) backgroundTick(ctx context.Context) {
 	s.runScheduledBackup(ctx)
 	s.runAutoUpdates(ctx)
 	s.applyRestoreMarker(ctx)
+}
+
+// housekeeping bounds auxiliary tables and the in-memory job map: failed-login
+// rows, expired 2FA challenges, old audit entries and finished jobs.
+func (s *Server) housekeeping() {
+	now := time.Now()
+	_ = s.st.PruneLoginAttempts(now.Add(-24 * time.Hour).Unix())
+	_ = s.st.DeleteExpiredLoginChallenges(now.Unix())
+	_ = s.st.PruneAudit(now.Add(-180 * 24 * time.Hour).UTC().Format(time.RFC3339))
+	s.jobs.prune(time.Hour)
 }
 
 func (s *Server) disableExpiredUsers(ctx context.Context) {

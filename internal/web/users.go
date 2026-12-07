@@ -93,6 +93,10 @@ func (s *Server) handleUserCreate(w http.ResponseWriter, r *http.Request) {
 		ExpiresAt: f.Expires, SubToken: cryptox.RandomToken(16),
 	}
 	if err := s.st.CreateUser(u); err != nil {
+		if strings.Contains(strings.ToUpper(err.Error()), "UNIQUE") {
+			http.Redirect(w, r, "/users?e=users.exists", http.StatusSeeOther)
+			return
+		}
 		http.Redirect(w, r, "/users?e=errors.validation", http.StatusSeeOther)
 		return
 	}

@@ -1,5 +1,5 @@
 /* Noctra UI service worker: cache static assets only, never authenticated HTML or APIs. */
-const CACHE = "noctra-static-v2";
+const CACHE = "noctra-static-__VERSION__";
 const ASSETS = [
   "/static/app.css",
   "/static/app.js",

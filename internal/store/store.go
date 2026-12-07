@@ -1327,6 +1327,18 @@ func (s *Store) PruneTraffic(before int64) error {
 	return err
 }
 
+// PruneLoginAttempts removes old failed-login rows so the table stays bounded.
+func (s *Store) PruneLoginAttempts(before int64) error {
+	_, err := s.db.Exec(`DELETE FROM login_attempts WHERE ts < ?`, before)
+	return err
+}
+
+// PruneAudit trims the audit log older than the given RFC3339 timestamp.
+func (s *Store) PruneAudit(before string) error {
+	_, err := s.db.Exec(`DELETE FROM audit WHERE ts < ?`, before)
+	return err
+}
+
 // ---------- sessions ----------
 
 type Session struct {

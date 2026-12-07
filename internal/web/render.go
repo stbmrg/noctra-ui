@@ -2,6 +2,7 @@ package web
 
 import (
 	"html/template"
+	"log"
 	"net/http"
 
 	"github.com/stbmrg/noctra-ui/internal/store"
@@ -75,11 +76,13 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, dat
 	}
 	tpl, ok := s.pages[page]
 	if !ok {
-		http.Error(w, "unknown page: "+page, http.StatusInternalServerError)
+		log.Printf("render: unknown page %q", page)
+		http.Error(w, T(s.lang(r), "errors.internal"), http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := tpl.ExecuteTemplate(w, "layout", data); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		log.Printf("render %s: %v", page, err)
+		http.Error(w, T(s.lang(r), "errors.internal"), http.StatusInternalServerError)
 	}
 }

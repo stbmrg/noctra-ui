@@ -23,7 +23,7 @@ type Config struct {
 }
 
 // Version is set at build time with -ldflags "-X .../internal/config.Version=...".
-var Version = "0.10.0"
+var Version = "0.10.1"
 
 func env(key, def string) string {
 	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
@@ -48,7 +48,7 @@ func Load() *Config {
 	c := &Config{}
 	var showVersion bool
 	flag.StringVar(&c.Addr, "addr", env("NOCTRA_ADDR", ":2096"), "listen address, e.g. :2096 or 127.0.0.1:2096")
-	flag.StringVar(&c.LocalAddr, "local-addr", env("NOCTRA_LOCAL_ADDR", ""), "optional local-only listen address for /healthz and /metrics, e.g. 127.0.0.1:2097")
+	flag.StringVar(&c.LocalAddr, "local-addr", env("NOCTRA_LOCAL_ADDR", ""), "optional local-only listen address for /healthz and /metrics, e.g. 127.0.0.1:2088")
 	flag.StringVar(&c.DataDir, "data-dir", env("NOCTRA_DATA_DIR", defaultDataDir()), "directory for database and secrets")
 	flag.BoolVar(&c.Demo, "demo", false, "run with a mock mita backend (for UI development)")
 	flag.StringVar(&c.TLSCert, "tls-cert", env("NOCTRA_TLS_CERT", ""), "path to TLS certificate (PEM)")

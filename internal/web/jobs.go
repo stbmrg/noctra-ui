@@ -58,6 +58,22 @@ func (jm *jobManager) start(kind string, fn func(logf func(string, ...any)) erro
 	return job
 }
 
+// prune removes finished jobs older than maxAge. Jobs are bounded in memory;
+// otherwise every update/rollout would keep its log forever.
+func (jm *jobManager) prune(maxAge time.Duration) {
+	cutoff := time.Now().Add(-maxAge)
+	jm.mu.Lock()
+	defer jm.mu.Unlock()
+	for id, job := range jm.m {
+		if job.Status == "running" {
+			continue
+		}
+		if t, err := time.Parse(time.RFC3339, job.Finished); err == nil && t.Before(cutoff) {
+			delete(jm.m, id)
+		}
+	}
+}
+
 func (jm *jobManager) get(id string) *Job {
 	jm.mu.Lock()
 	defer jm.mu.Unlock()

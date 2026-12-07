@@ -222,14 +222,29 @@ func (s *Server) handleUsersExport(w http.ResponseWriter, r *http.Request) {
 	_ = cw.Write([]string{"username", "password", "enabled", "note", "tags", "quota_days", "quota_gb", "allow_private", "allow_loopback", "expires_at", "sub_token"})
 	for _, rec := range records {
 		_ = cw.Write([]string{
-			rec.Username, rec.Password, strconv.FormatBool(rec.Enabled), rec.Note, rec.Tags,
+			csvSafe(rec.Username), csvSafe(rec.Password), strconv.FormatBool(rec.Enabled),
+			csvSafe(rec.Note), csvSafe(rec.Tags),
 			strconv.Itoa(rec.QuotaDays), strconv.Itoa(rec.QuotaGB),
 			strconv.FormatBool(rec.AllowPrivate), strconv.FormatBool(rec.AllowLoopback),
-			rec.ExpiresAt, rec.SubToken,
+			csvSafe(rec.ExpiresAt), csvSafe(rec.SubToken),
 		})
 	}
 	cw.Flush()
 }
+
+// csvSafe neutralises spreadsheet formula injection: a free-text field that
+// starts with =, +, -, @, tab or CR is prefixed with an apostrophe.
+func csvSafe(v string) string {
+	if v == "" {
+		return v
+	}
+	switch v[0] {
+	case '=', '+', '-', '@', '\t', '\r':
+		return "'" + v
+	}
+	return v
+}
+
 func parseBoolLoose(v string, def bool) bool {
 	switch strings.ToLower(strings.TrimSpace(v)) {
 	case "1", "true", "yes", "on", "y":

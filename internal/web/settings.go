@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"strings"
@@ -200,16 +201,24 @@ func (s *Server) handleTheme(w http.ResponseWriter, r *http.Request) {
 }
 
 func redirectBack(w http.ResponseWriter, r *http.Request) {
-	if next := r.URL.Query().Get("next"); strings.HasPrefix(next, "/") && !strings.HasPrefix(next, "//") {
-		http.Redirect(w, r, next, http.StatusSeeOther)
-		return
+	// Only same-origin relative paths are allowed as an explicit target.
+	if next := strings.TrimSpace(r.URL.Query().Get("next")); next != "" {
+		if u, err := url.Parse(next); err == nil && u.Scheme == "" && u.Host == "" &&
+			strings.HasPrefix(next, "/") && !strings.HasPrefix(next, "//") {
+			http.Redirect(w, r, next, http.StatusSeeOther)
+			return
+		}
 	}
-	// Fall back to the same-origin referer, otherwise to the dashboard.
-	target := r.Header.Get("Referer")
-	if target == "" || (!strings.HasPrefix(target, "/") && !strings.Contains(target, "://"+r.Host)) {
-		target = "/"
+	// Fall back to the same-origin referer, otherwise to the dashboard. The
+	// host is compared exactly: a substring match would allow
+	// https://evil/?x=://panel.example.com style open redirects.
+	if ref := strings.TrimSpace(r.Header.Get("Referer")); ref != "" {
+		if u, err := url.Parse(ref); err == nil && u.Host != "" && strings.EqualFold(u.Host, r.Host) {
+			http.Redirect(w, r, ref, http.StatusSeeOther)
+			return
+		}
 	}
-	http.Redirect(w, r, target, http.StatusSeeOther)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {

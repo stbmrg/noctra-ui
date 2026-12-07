@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"embed"
@@ -208,6 +209,11 @@ func (s *Server) serveEmbeddedFile(w http.ResponseWriter, name, contentType stri
 	if err != nil {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
+	}
+	if name == "sw.js" {
+		// The cache name embeds the panel version so a new release never keeps
+		// serving stale static assets in an installed PWA.
+		b = bytes.ReplaceAll(b, []byte("__VERSION__"), []byte(s.cfg.Version))
 	}
 	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("Cache-Control", "no-cache")

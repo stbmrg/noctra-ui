@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"regexp"
 	"runtime"
 	"strings"
 	"time"
@@ -164,6 +165,8 @@ func download(ctx context.Context, url, path string, log func(string, ...any)) e
 }
 
 // InstallMita downloads and installs the mita package, then enables the service.
+var mitaVersionRE = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z]+)*$`)
+
 func InstallMita(ctx context.Context, opts InstallOptions) error {
 	d, err := detectDistro()
 	if err != nil {
@@ -171,6 +174,9 @@ func InstallMita(ctx context.Context, opts InstallOptions) error {
 	}
 	opts.logf("Distribution package manager: %s, architecture: %s", d.Kind, d.Arch)
 	version := strings.TrimPrefix(strings.TrimSpace(opts.Version), "v")
+	if version != "" && version != "latest" && !mitaVersionRE.MatchString(version) {
+		return fmt.Errorf("invalid mita version %q", version)
+	}
 	if version == "" || version == "latest" {
 		opts.logf("Resolving latest mieru version…")
 		version, err = LatestVersion(ctx)

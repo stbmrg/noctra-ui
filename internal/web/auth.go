@@ -180,6 +180,12 @@ func (s *Server) clearLoginCookie(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 	if sess := sessionFrom(r); sess != nil {
+		// The logout form always carries a CSRF token; reject forged requests
+		// so a third-party page cannot sign the admin out.
+		if err := s.checkCSRF(r); err != nil {
+			http.Error(w, T(s.lang(r), "errors.csrf"), http.StatusForbidden)
+			return
+		}
 		_ = s.st.DeleteSession(sess.TokenHash)
 	}
 	if admin := adminFrom(r); admin != nil {
