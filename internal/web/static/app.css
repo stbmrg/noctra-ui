@@ -128,6 +128,7 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .grid.compact { gap: 10px; align-items: start; }
+.grid.compact > .card { align-self: stretch; }
 .items-start { align-items: start; }
 .sys-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .sys-board { display: flex; flex-direction: column; gap: 18px; }
