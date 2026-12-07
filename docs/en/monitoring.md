@@ -27,9 +27,19 @@ curl -fsS -H "Authorization: Bearer $TOKEN" https://panel.example.com/api/monito
 - `noctra_users_total`, `noctra_users_enabled`;
 - `noctra_traffic_1d_bytes`, `noctra_traffic_30d_bytes`;
 - `noctra_cert_expiry_seconds`;
-- `noctra_backup_last_ok`, `noctra_backup_last_run_timestamp_seconds`;
-- `noctra_panel_update_available{channel="stable|beta"}`;
+- `noctra_backup_last_ok`, `noctra_backup_last_run_timestamp_seconds`, `noctra_backup_age_seconds`;
+- `noctra_nodes_total`, `noctra_nodes_online`, `noctra_nodes_degraded`, `noctra_nodes_offline`,
+  `noctra_nodes_drift` (enabled nodes with undelivered changes);
+- `noctra_panel_update_available{channel="stable|beta"}`, `noctra_mita_update_available`;
 - `noctra_metrics_generated_timestamp_seconds`.
+
+Every metric carries `# HELP` and `# TYPE`, so it imports into Prometheus cleanly.
+
+### Local listener
+
+`--local-addr 127.0.0.1:2088` starts a separate loopback listener with `/healthz`, `/metrics` and
+`/api/monitoring` **without a token** — for a Zabbix agent or Prometheus on the same host. Never bind
+it to a public interface: loopback and the firewall are the only protection.
 
 ## Prometheus
 
@@ -52,7 +62,9 @@ Set the macros:
 - `{$NOCTRA_TOKEN}` — the token from the panel settings.
 
 The template uses an HTTP agent against `/api/monitoring` and includes items for mita, users, traffic,
-certificate, backup and updates, plus “mita down” and “backup failed” triggers.
+certificate, backup, updates and node state (online/degraded/offline, undelivered changes), plus
+“mita down”, “backup failed”, “node offline”, “node degraded”, “mita update” and “backup older than
+48 hours” triggers.
 
 ## Check
 

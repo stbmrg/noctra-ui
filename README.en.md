@@ -13,9 +13,9 @@ Web control panel for the [mieru](https://github.com/enfein/mieru) proxy (`mita`
 A lightweight single-binary alternative to 3x-ui for one protocol: users, quotas, traffic,
 TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 
-> **The `dev` branch is beta 0.9.5.** New features land here before stable; the stable release is 0.8.5 in [stbmrg/noctra-ui](https://github.com/stbmrg/noctra-ui). Beta builds are published at [releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
+> **The `dev` branch is beta 0.10.0.** New features land here before stable; the stable release is 0.8.5 in [stbmrg/noctra-ui](https://github.com/stbmrg/noctra-ui). Beta builds are published at [releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
 >
-> **0.9.5 — clarity:** a plain-language glossary on the Nodes and Connections pages and a “Capabilities and limitations 0.9.x” table in the docs (plus everything from 0.9.4: “Test node”, target-version changelog, blurred QR).
+> **0.10.0 — Telegram bot and node metrics:** admin notifications and `/start <code>` for users, new `noctra_nodes_*` metrics and an extended Zabbix template (plus everything from 0.9.x).
 > The panel does not use Xray and is not a 3x-ui fork. It manages the official `mita` daemon
 > through its CLI and stores its own metadata (users, tokens, audit) in SQLite.
 
@@ -34,6 +34,9 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
   [Russia: blocking reality](docs/en/russia.md).
 - **Separate entry and exit.** An A → B cascade runs a local mieru connector and can send all
   traffic, selected sites or individual rules through the exit server.
+- **Telegram bot.** Admin notifications (updates, backup failures, node statuses, auto-rollback)
+  and user self-service: `/start <code>` returns links, traffic and the expiry date. The token is
+  stored encrypted and the bot is disabled by default.
 - **Ready client subscriptions.** Hiddify/sing-box JSON, mihomo/Clash Meta YAML, `mieru://`,
   `mierus://`, QR codes and per-user subscription URLs.
 - **Several servers in one subscription.** Add fallback servers and Clash/mihomo switches

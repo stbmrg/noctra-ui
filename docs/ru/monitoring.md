@@ -27,9 +27,19 @@ curl -fsS -H "Authorization: Bearer $TOKEN" https://panel.example.com/api/monito
 - `noctra_users_total`, `noctra_users_enabled`;
 - `noctra_traffic_1d_bytes`, `noctra_traffic_30d_bytes`;
 - `noctra_cert_expiry_seconds`;
-- `noctra_backup_last_ok`, `noctra_backup_last_run_timestamp_seconds`;
-- `noctra_panel_update_available{channel="stable|beta"}`;
+- `noctra_backup_last_ok`, `noctra_backup_last_run_timestamp_seconds`, `noctra_backup_age_seconds`;
+- `noctra_nodes_total`, `noctra_nodes_online`, `noctra_nodes_degraded`, `noctra_nodes_offline`,
+  `noctra_nodes_drift` (включённые ноды с неприменёнными изменениями);
+- `noctra_panel_update_available{channel="stable|beta"}`, `noctra_mita_update_available`;
 - `noctra_metrics_generated_timestamp_seconds`.
+
+Все метрики отдаются с `# HELP` и `# TYPE`, поэтому корректно импортируются в Prometheus.
+
+### Локальный листенер
+
+Флаг `--local-addr 127.0.0.1:2088` поднимает отдельный loopback-листенер с `/healthz`, `/metrics`
+и `/api/monitoring` **без токена** — для Zabbix-агента или Prometheus на том же хосте. Не выставляйте
+его на публичный интерфейс: защита — только loopback и firewall.
 
 ## Prometheus
 
@@ -52,7 +62,9 @@ scrape_configs:
 - `{$NOCTRA_TOKEN}` — токен из настроек панели.
 
 Шаблон использует HTTP agent к `/api/monitoring` и содержит items для mita, пользователей, трафика,
-сертификата, бэкапа и обновлений, а также триггеры «mita down» и «backup failed».
+сертификата, бэкапа, обновлений и состояния нод (online/degraded/offline, неприменённые изменения),
+а также триггеры «mita down», «backup failed», «node offline», «node degraded», «mita update» и
+«бэкап старше 48 часов».
 
 ## Проверка
 

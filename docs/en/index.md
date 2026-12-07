@@ -1,4 +1,4 @@
-# Noctra UI 0.9.5 documentation
+# Noctra UI 0.10.0 documentation
 
 [Русский](../ru/index.md) · **English**
 
@@ -46,6 +46,8 @@ separate `noctra-node` agent. The source is open in the
 | Cascade A → B | ✅ | the user on B is created manually; the panel does not manage B |
 | “Russia direct” mode | ✅ | Clash/mihomo only |
 | Backups, updates, diagnostics | ✅ | What's new shows the offered version's changelog |
+| Telegram bot: notifications and `/start` | ✅ | admin events + links by subscription code |
+| Prometheus `/metrics` and the Zabbix template | ✅ | token; local `--local-addr` listener without a token |
 | Cluster-wide quota | ❌ | quotas and traffic are counted per server |
 | Panel high availability (HA) | ❌ | single instance, SQLite |
 | Egress and cascade sync to nodes | ❌ | configured on the panel |
@@ -79,6 +81,7 @@ See the Nodes, Subscriptions and Cascades sections for details.
 
 6. For extra managed servers install the agent and add a node under **Nodes** — see
    [Managed nodes](nodes.md).
+| [Telegram bot](telegram.md) | admin notifications and /start for users |
 
 ## Source and releases
 

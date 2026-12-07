@@ -1,5 +1,43 @@
 # История изменений / Changelog
 
+## 0.10.0 — Telegram-бот и метрики нод / Telegram bot and node metrics (в разработке / in development)
+
+### Русский
+
+- **Telegram-бот (по умолчанию выключен)**: уведомления администратору — обновление панели и mita,
+  ошибки бэкапа, статусы нод (offline/degraded/снова online), авто-откат сети, просроченные
+  пользователи. Повторы подавляются кулдаунами.
+- **Самообслуживание пользователей**: `/start <код>` возвращает Hiddify/Clash/client.json ссылки,
+  страницу с QR, трафик за сутки и 30 дней, лимит и срок действия. Бот отвечает только по коду
+  подписки и не знает других пользователей.
+- **Безопасность**: токен бота хранится в `panel.db` зашифрованным, не показывается после
+  сохранения; поддержка HTTP/HTTPS-прокси для доступа к api.telegram.org; кнопка тестового
+  сообщения; настройка событий галочками.
+- **Метрики для мониторинга**: `noctra_nodes_total/online/degraded/offline/drift`,
+  `noctra_mita_update_available`, `noctra_backup_age_seconds`; все метрики получили `# HELP`/`# TYPE`.
+- **Zabbix-шаблон** дополнен items для состояния нод, mita-обновления и возраста бэкапа, а также
+  триггерами «node offline», «node degraded», «mita update», «backup старше 48 часов».
+- Документация: новая страница «Telegram-бот», обновлён «Мониторинг» (метрики, локальный
+  листенер без токена, расширенный шаблон).
+
+### English
+
+- **Telegram bot (disabled by default)**: admin notifications for panel and mita updates, backup
+  failures, node statuses (offline/degraded/online again), network auto-rollback and expired users.
+  Duplicate notifications are suppressed with cooldowns.
+- **User self-service**: `/start <code>` returns Hiddify/Clash/client.json links, the QR page,
+  traffic for the last day and 30 days, the limit and the expiry date. The bot answers only for a
+  subscription code and knows nothing about other users.
+- **Security**: the bot token is stored encrypted in `panel.db` and never shown after saving;
+  HTTP/HTTPS proxy support for api.telegram.org; a test-message button; per-event toggles.
+- **Monitoring metrics**: `noctra_nodes_total/online/degraded/offline/drift`,
+  `noctra_mita_update_available`, `noctra_backup_age_seconds`; every metric now carries
+  `# HELP`/`# TYPE`.
+- **The Zabbix template** now covers node state, mita updates and backup age, with additional
+  triggers: “node offline”, “node degraded”, “mita update”, “backup older than 48 hours”.
+- Docs: a new “Telegram bot” page and an updated “Monitoring” page (metrics, the tokenless local
+  listener, the extended template).
+
 ## 0.9.5 — словарь для новичков / beginner glossary (в разработке / in development)
 
 ### Русский

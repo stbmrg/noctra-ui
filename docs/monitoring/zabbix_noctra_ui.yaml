@@ -130,6 +130,96 @@ zabbix_export:
           preprocessing:
             - type: JSONPATH
               parameters: ['$.panel_update_available']
+        - uuid: b1c2d3e4f5a67890b1c2d3e4f5a67890
+          name: 'Noctra UI: nodes online'
+          type: HTTP_AGENT
+          key: 'noctra.nodes.online'
+          delay: 5m
+          history: 7d
+          trends: 365d
+          value_type: UNSIGNED
+          url: '{$NOCTRA_URL}/api/monitoring'
+          headers:
+            - name: Authorization
+              value: 'Bearer {$NOCTRA_TOKEN}'
+          preprocessing:
+            - type: JSONPATH
+              parameters: ['$.nodes_online']
+        - uuid: c2d3e4f5a6b78901c2d3e4f5a6b78901
+          name: 'Noctra UI: nodes degraded'
+          type: HTTP_AGENT
+          key: 'noctra.nodes.degraded'
+          delay: 5m
+          history: 7d
+          trends: 365d
+          value_type: UNSIGNED
+          url: '{$NOCTRA_URL}/api/monitoring'
+          headers:
+            - name: Authorization
+              value: 'Bearer {$NOCTRA_TOKEN}'
+          preprocessing:
+            - type: JSONPATH
+              parameters: ['$.nodes_degraded']
+        - uuid: d3e4f5a6b7c89012d3e4f5a6b7c89012
+          name: 'Noctra UI: nodes offline'
+          type: HTTP_AGENT
+          key: 'noctra.nodes.offline'
+          delay: 5m
+          history: 7d
+          trends: 365d
+          value_type: UNSIGNED
+          url: '{$NOCTRA_URL}/api/monitoring'
+          headers:
+            - name: Authorization
+              value: 'Bearer {$NOCTRA_TOKEN}'
+          preprocessing:
+            - type: JSONPATH
+              parameters: ['$.nodes_offline']
+        - uuid: e4f5a6b7c8d90123e4f5a6b7c8d90123
+          name: 'Noctra UI: nodes with undelivered changes'
+          type: HTTP_AGENT
+          key: 'noctra.nodes.drift'
+          delay: 5m
+          history: 7d
+          trends: 365d
+          value_type: UNSIGNED
+          url: '{$NOCTRA_URL}/api/monitoring'
+          headers:
+            - name: Authorization
+              value: 'Bearer {$NOCTRA_TOKEN}'
+          preprocessing:
+            - type: JSONPATH
+              parameters: ['$.nodes_drift']
+        - uuid: f5a6b7c8d9e01234f5a6b7c8d9e01234
+          name: 'Noctra UI: mita update available'
+          type: HTTP_AGENT
+          key: 'noctra.mita.update.available'
+          delay: 1h
+          history: 7d
+          trends: 365d
+          value_type: UNSIGNED
+          url: '{$NOCTRA_URL}/api/monitoring'
+          headers:
+            - name: Authorization
+              value: 'Bearer {$NOCTRA_TOKEN}'
+          preprocessing:
+            - type: JSONPATH
+              parameters: ['$.mita_update_available']
+        - uuid: a6b7c8d9e0f12345a6b7c8d9e0f12345
+          name: 'Noctra UI: backup age'
+          type: HTTP_AGENT
+          key: 'noctra.backup.age'
+          delay: 1h
+          history: 7d
+          trends: 365d
+          value_type: UNSIGNED
+          url: '{$NOCTRA_URL}/api/monitoring'
+          headers:
+            - name: Authorization
+              value: 'Bearer {$NOCTRA_TOKEN}'
+          preprocessing:
+            - type: JSONPATH
+              parameters: ['$.backup_age_seconds']
       triggers:
         - uuid: 9a0b1c2d3e4f5678a9b0c1d2e3f4567f
           expression: 'last(/Noctra UI/noctra.mita.up)=0'
@@ -138,4 +228,21 @@ zabbix_export:
         - uuid: a0b1c2d3e4f56789a0b1c2d3e4f56780
           expression: 'last(/Noctra UI/noctra.backup.ok)=0'
           name: 'Noctra UI: last backup failed'
+          priority: WARNING
+
+        - uuid: b7c8d9e0f1a23456b7c8d9e0f1a23456
+          expression: 'last(/Noctra UI/noctra.nodes.offline)>0'
+          name: 'Noctra UI: node offline'
+          priority: HIGH
+        - uuid: c8d9e0f1a2b34567c8d9e0f1a2b34567
+          expression: 'last(/Noctra UI/noctra.nodes.degraded)>0'
+          name: 'Noctra UI: node degraded'
+          priority: WARNING
+        - uuid: d9e0f1a2b3c45678d9e0f1a2b3c45678
+          expression: 'last(/Noctra UI/noctra.mita.update.available)=1'
+          name: 'Noctra UI: mita update available'
+          priority: INFO
+        - uuid: e0f1a2b3c4d56789e0f1a2b3c4d56789
+          expression: 'last(/Noctra UI/noctra.backup.age)>172800'
+          name: 'Noctra UI: backup is older than 48 hours'
           priority: WARNING
