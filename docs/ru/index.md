@@ -1,4 +1,4 @@
-# Документация Noctra UI 0.11.1
+# Документация Noctra UI 0.11.2
 
 **Русский** · [English](../en/index.md)
 
@@ -57,7 +57,7 @@ Noctra UI — веб-панель управления прокси-сервер
 
 ## Быстрый старт за пять минут
 
-1. Установите панель (и при желании mita) от root:
+1. Установите Noctra UI (mita устанавливается автоматически):
 
    ```bash
    curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \

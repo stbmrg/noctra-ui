@@ -1,4 +1,4 @@
-# Noctra UI 0.11.1 documentation
+# Noctra UI 0.11.2 documentation
 
 [Русский](../ru/index.md) · **English**
 
@@ -57,7 +57,7 @@ See the Nodes, Subscriptions and Cascades sections for details.
 
 ## Five-minute quick start
 
-1. Install the panel (and optionally mita) as root:
+1. Install Noctra UI (mita is installed automatically):
 
    ```bash
    curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \

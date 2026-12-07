@@ -1,5 +1,33 @@
 # История изменений / Changelog
 
+## 0.11.2 — выравнивание интерфейса / UI alignment (в разработке / in development)
+
+### Русский
+
+- **«Подключения»**: панель «Сохранить и применить» больше не выглядит отдельной непонятной
+  карточкой — она перенесена внутрь «Правил маршрутизации» и подписана «Прокси и правила».
+- **«Пользователи»**: поля массовых операций (дней, лимит, тег) больше не разъезжаются —
+  степпер чисел учитывает flex-строку и не растягивается на всю ширину.
+- **«Дробление TCP»**: переключатель вынесен из сетки; «Зерно узора» и «Макс. пауза» встали
+  ровной парой — на страницах «Сервер» и в форме ноды.
+- **«Завершить все сессии»** и другие блоки-переключатели: compact-сетки больше не растягивают
+  элементы по высоте (`align-items: start`), пустых зон в карточках не осталось.
+- **«Диагностика» → «Диагностика mieru»**: навигация и заголовок страницы (RU/EN).
+- **Быстрый старт**: первый пункт сокращён — «Установите Noctra UI (mita устанавливается автоматически)».
+
+### English
+
+- **Connections**: the “Save and apply” bar no longer looks like an unrelated card — it lives
+  inside the routing rules card and is labelled “Proxies and rules”.
+- **Users**: bulk-operation fields (days, limit, tag) no longer break the row — the number stepper
+  now respects the flex row instead of taking the full width.
+- **TCP fragmentation**: the toggle moved out of the grid; “Pattern seed” and “Max pause” form an
+  even pair on the Server page and in the node form.
+- **“Sign out all sessions”** and other switch rows: compact grids no longer stretch items to equal
+  height (`align-items: start`), so the empty space is gone.
+- **“Diagnostics” → “mieru diagnostics”**: navigation and page title (RU/EN).
+- **Quick start**: the first step is shorter — “Install Noctra UI (mita is installed automatically)”.
+
 ## 0.11.1 — помощник маршрутов и единые степперы / route assistant and unified steppers (в разработке / in development)
 
 ### Русский
