@@ -35,6 +35,7 @@
     </div>
   </div>
   <div class="card-body stack">
+    <p class="hint">{{.T "nodes.health_note"}}</p>
     {{if not $d.Nodes}}<div class="empty-inline muted">{{.T "nodes.empty"}}</div>{{end}}
     {{range $d.Nodes}}
     <div class="egress-row">
@@ -42,12 +43,14 @@
         <b>{{.Name}}</b>
         <div class="actions">
           <span class="badge {{if eq .Status "online"}}badge-ok{{else if eq .Status "offline"}}badge-warn{{else}}badge-muted{{end}}">{{nodeStatusText .Status $.Lang}}</span>
+          {{if and .Enabled (eq .Status "online") (not (nodeHealthy .))}}<span class="badge badge-warn">{{$.T "nodes.status_stale"}}</span>{{end}}
           {{if .Enabled}}<span class="badge badge-ok">{{$.T "common.enabled"}}</span>{{else}}<span class="badge badge-muted">{{$.T "common.disabled"}}</span>{{end}}
+          {{if not .NetworkConfigured}}<span class="badge badge-warn">{{$.T "nodes.network_not_applied"}}</span>{{end}}
         </div>
       </div>
       <div class="grid grid-3 compact">
         <div class="field"><span>{{$.T "nodes.agent_url"}}</span><code class="mono">{{.AgentURL}}</code><small class="hint">{{$.T "nodes.agent_url_help"}}</small></div>
-        <div class="field"><span>{{$.T "nodes.public_host"}}</span><code class="mono">{{.PublicHost}}</code><small class="hint">{{endpointPorts .PortBindings}}</small></div>
+        <div class="field"><span>{{$.T "nodes.public_host"}}</span><code class="mono">{{.PublicHost}}</code><small class="hint">{{endpointPorts .PortBindings}} · MTU {{.MTU}}{{if .TrafficPattern}} · TP{{end}}</small><small class="hint">{{if eq .UserMode "selected"}}{{$.T "nodes.user_mode_selected"}}{{else}}{{$.T "nodes.user_mode_all"}}{{end}}</small></div>
         <div class="field"><span>{{$.T "nodes.status"}}</span><small class="hint">{{$.T "nodes.last_check"}}: {{shortTime .LastCheck}}</small><small class="hint">{{$.T "nodes.last_sync"}}: {{shortTime .LastSync}}</small></div>
       </div>
       {{if .LastError}}<div class="cascade-error">{{.LastError}}</div>{{end}}
@@ -78,14 +81,68 @@
         <label class="field"><span>{{.T "nodes.name"}}</span><input class="input" name="name" maxlength="64" value="{{if $d.Edit}}{{$d.Edit.Name}}{{end}}" placeholder="Германия / exit-2" required><small class="hint">{{.T "nodes.name_help"}}</small></label>
         <label class="field"><span>{{.T "nodes.agent_url"}}</span><input class="input mono" name="agent_url" value="{{if $d.Edit}}{{$d.Edit.AgentURL}}{{end}}" placeholder="https://10.0.0.2:2097" required><small class="hint">{{.T "nodes.agent_url_help"}}</small></label>
       </div>
-      <div class="grid grid-2 compact">
+      <div class="grid grid-3 compact">
         <label class="field"><span>{{.T "nodes.public_host"}}</span><input class="input mono" name="public_host" value="{{if $d.Edit}}{{$d.Edit.PublicHost}}{{end}}" placeholder="203.0.113.20" required><small class="hint">{{.T "nodes.public_host_help"}}</small></label>
         <label class="field"><span>{{.T "nodes.ports"}}</span><input class="input mono" name="ports" value="{{if $d.Edit}}{{endpointPorts $d.Edit.PortBindings}}{{end}}" placeholder="42242/tcp, 20200-20210/udp" required><small class="hint">{{.T "nodes.ports_help"}}</small></label>
+        <label class="field"><span>{{.T "nodes.mtu"}}</span><input class="input" type="number" min="0" max="1400" name="mtu" value="{{if $d.Edit}}{{$d.Edit.MTU}}{{else}}1400{{end}}"><small class="hint">{{.T "nodes.mtu_help"}}</small></label>
       </div>
+
+      <div class="field">
+        <span>{{.T "nodes.user_access"}}</span>
+        <select class="select" name="user_mode" data-node-user-mode>
+          <option value="all" {{if or (not $d.Edit) (eq $d.Edit.UserMode "all")}}selected{{end}}>{{.T "nodes.user_mode_all"}}</option>
+          <option value="selected" {{if and $d.Edit (eq $d.Edit.UserMode "selected")}}selected{{end}}>{{.T "nodes.user_mode_selected"}}</option>
+        </select>
+        <small class="hint">{{.T "nodes.user_access_help"}}</small>
+      </div>
+      <div class="checks node-users" data-node-users>
+        {{if not $d.Users}}<span class="muted">{{.T "nodes.users_empty"}}</span>{{end}}
+        {{range $d.Users}}
+        <label class="check"><input type="checkbox" name="node_user" value="{{.Username}}" {{if index $d.Access .Username}}checked{{end}}> <span><b>{{.Username}}</b>{{if .Note}} — {{.Note}}{{end}}{{if not .Enabled}} <span class="badge badge-muted">{{$.T "common.disabled"}}</span>{{end}}</span></label>
+        {{end}}
+      </div>
+      <small class="hint">{{.T "nodes.selected_hint"}}</small>
+      <div class="banner banner-info">{{template "i-info"}} {{.T "nodes.network_apply_note"}}</div>
       <div class="grid grid-2 compact">
         <label class="field"><span>{{.T "nodes.token"}}</span><input class="input mono" type="password" name="token" autocomplete="new-password" {{if not $d.Edit}}required{{end}} placeholder="{{if $d.Edit}}{{.T "nodes.token_keep"}}{{else}}Token from noctra-node init{{end}}"><small class="hint">{{.T "nodes.token_help"}}</small></label>
         <label class="field"><span>{{.T "nodes.fingerprint"}}</span><input class="input mono" name="tls_fingerprint" value="{{if $d.Edit}}{{$d.Edit.TLSFingerprint}}{{end}}" placeholder="sha256:..."><small class="hint">{{.T "nodes.fingerprint_help"}}</small></label>
       </div>
+      <details class="details" {{if nodeTPEnabled $d.Edit}}open{{end}}>
+        <summary>{{.T "nodes.traffic_title"}}</summary>
+        <p class="hint">{{.T "nodes.traffic_help"}}</p>
+        <label class="switch-row"><input type="checkbox" name="tp_enable" {{if nodeTPEnabled $d.Edit}}checked{{end}}><span><b>{{.T "server.traffic_pattern"}}</b><small>{{.T "server.tp_enable_help"}}</small></span></label>
+        <div class="grid grid-3 compact">
+          <label class="field"><span>{{.T "server.tp_seed"}}</span><input class="input" type="number" name="tp_seed" value="{{nodeTPSeed $d.Edit}}"><small class="hint">{{.T "server.tp_seed_help"}}</small></label>
+          <label class="switch-row"><input type="checkbox" name="tp_frag_enable" {{if nodeTPFragment $d.Edit}}checked{{end}}><span><b>{{.T "server.tp_fragment"}}</b><small>{{.T "server.tp_fragment_help"}}</small></span></label>
+          <label class="field"><span>{{.T "server.tp_frag_ms"}}</span><input class="input" type="number" min="0" max="100" name="tp_frag_ms" value="{{nodeTPFragmentMS $d.Edit}}"><small class="hint">{{.T "server.tp_frag_ms_help"}}</small></label>
+        </div>
+        <div class="grid grid-3 compact">
+          <label class="field"><span>{{.T "server.tp_nonce"}}</span>
+            <select class="select" name="tp_nonce">
+              <option value="NONCE_TYPE_RANDOM" {{if eq (nodeTPNonce $d.Edit) "NONCE_TYPE_RANDOM"}}selected{{end}}>{{.T "server.tp_nonce_random"}}</option>
+              <option value="NONCE_TYPE_PRINTABLE" {{if eq (nodeTPNonce $d.Edit) "NONCE_TYPE_PRINTABLE"}}selected{{end}}>{{.T "server.tp_nonce_printable"}}</option>
+              <option value="NONCE_TYPE_PRINTABLE_SUBSET" {{if eq (nodeTPNonce $d.Edit) "NONCE_TYPE_PRINTABLE_SUBSET"}}selected{{end}}>{{.T "server.tp_nonce_subset"}}</option>
+              <option value="NONCE_TYPE_FIXED" {{if eq (nodeTPNonce $d.Edit) "NONCE_TYPE_FIXED"}}selected{{end}}>{{.T "server.tp_nonce_fixed"}}</option>
+            </select>
+            <small class="hint">{{.T "server.tp_nonce_help"}}</small>
+          </label>
+          <label class="field"><span>{{.T "server.tp_padding_mid"}}</span><input class="input" type="number" min="0" max="255" name="tp_padding_mid" value="{{nodeTPPaddingMid $d.Edit}}"><small class="hint">{{.T "server.tp_padding_mid_help"}}</small></label>
+          <label class="field"><span>{{.T "server.tp_padding_end"}}</span><input class="input" type="number" min="0" max="255" name="tp_padding_end" value="{{nodeTPPaddingEnd $d.Edit}}"><small class="hint">{{.T "server.tp_padding_help"}}</small></label>
+        </div>
+        <div class="grid grid-2 compact">
+          <label class="field"><span>{{.T "server.tp_hex"}}</span><input class="input mono" name="tp_custom_hex" value="{{nodeTPHex $d.Edit}}" placeholder="00010203,04050607"><small class="hint">{{.T "server.tp_hex_help"}}</small></label>
+          <label class="field"><span>{{.T "server.tp_low_entropy"}}</span>
+            <select class="select" name="tp_low_entropy">
+              <option value="LOW_ENTROPY_MODE_OFF" {{if eq (nodeTPLowEntropy $d.Edit) "LOW_ENTROPY_MODE_OFF"}}selected{{end}}>{{.T "server.tp_low_entropy_off"}}</option>
+              <option value="LOW_ENTROPY_MODE_32" {{if eq (nodeTPLowEntropy $d.Edit) "LOW_ENTROPY_MODE_32"}}selected{{end}}>{{.T "server.tp_low_entropy_32"}}</option>
+              <option value="LOW_ENTROPY_MODE_40" {{if eq (nodeTPLowEntropy $d.Edit) "LOW_ENTROPY_MODE_40"}}selected{{end}}>{{.T "server.tp_low_entropy_40"}}</option>
+              <option value="LOW_ENTROPY_MODE_48" {{if eq (nodeTPLowEntropy $d.Edit) "LOW_ENTROPY_MODE_48"}}selected{{end}}>{{.T "server.tp_low_entropy_48"}}</option>
+              <option value="LOW_ENTROPY_MODE_56" {{if eq (nodeTPLowEntropy $d.Edit) "LOW_ENTROPY_MODE_56"}}selected{{end}}>{{.T "server.tp_low_entropy_56"}}</option>
+            </select>
+            <small class="hint">{{.T "server.tp_low_entropy_help"}}</small>
+          </label>
+        </div>
+      </details>
       <label class="check"><input type="checkbox" name="enabled" {{if or (not $d.Edit) $d.Edit.Enabled}}checked{{end}}> <span>{{.T "nodes.enabled"}}</span></label>
       <div class="actions">
         <button class="btn btn-primary" type="submit">{{.T "common.save"}}</button>

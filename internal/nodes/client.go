@@ -164,10 +164,10 @@ func (c *Client) Health(ctx context.Context) (nodeapi.Health, error) {
 	return out, err
 }
 
-// Sync replaces the user list on the node.
-func (c *Client) Sync(ctx context.Context, users []nodeapi.User) (nodeapi.SyncResponse, error) {
+// Sync replaces the user list and optionally the node-local network settings.
+func (c *Client) Sync(ctx context.Context, users []nodeapi.User, network *nodeapi.Network) (nodeapi.SyncResponse, error) {
 	var out nodeapi.SyncResponse
-	err := c.doJSON(ctx, http.MethodPost, "/v1/sync", nodeapi.SyncRequest{Users: users}, &out)
+	err := c.doJSON(ctx, http.MethodPost, "/v1/sync", nodeapi.SyncRequest{Users: users, Network: network}, &out)
 	return out, err
 }
 

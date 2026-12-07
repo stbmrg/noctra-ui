@@ -49,8 +49,9 @@ the problem.
 | `server_config` | mita JSON configuration (single row) |
 | `cascades` | A → B cascades: encrypted link, local ports, route, status |
 | `endpoints` | static additional subscription addresses |
-| `nodes` | managed nodes: agent URL, token, public address, status |
+| `nodes` | managed nodes: agent URL, token, public address, network settings, status |
 | `node_users` | separate per-node user passwords |
+| `node_access` | selected users for the selected-users mode |
 | `config_versions` | mita configuration history and diff |
 | `traffic` | 30-day traffic snapshots per user |
 | `sessions` | token hash, CSRF token, IP/UA, expiry |
@@ -117,7 +118,8 @@ Every 5 minutes the panel:
 
 - snapshots traffic (`mita get users` → `traffic` table) and prunes entries older than 31 days;
 - disables expired users and applies the configuration when needed;
-- synchronises users with enabled managed nodes (when the agent is configured);
+- synchronises users and network settings with enabled managed nodes and refreshes their health;
+  nodes without a recent check are excluded from new subscriptions;
 - runs scheduled backups after 04:00 (daily / 72 hours / weekly / monthly) and keeps the last 3 copies;
   a separate copy is made before a panel update;
 - applies the mita configuration after a backup restore;

@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/cryptox"
+	"github.com/stbmrg/noctra-ui/internal/mita"
 	nodepkg "github.com/stbmrg/noctra-ui/internal/nodes"
 	"github.com/stbmrg/noctra-ui/internal/store"
 )
@@ -18,6 +20,8 @@ import (
 type nodesPageData struct {
 	Nodes  []*store.Node
 	Edit   *store.Node
+	Users  []*store.User
+	Access map[string]bool
 	Errors []string
 }
 
@@ -35,11 +39,17 @@ func nodeStatusText(status, lang string) string {
 }
 
 func (s *Server) nodesData(editID int64) *nodesPageData {
-	d := &nodesPageData{}
+	d := &nodesPageData{Access: map[string]bool{}}
 	d.Nodes, _ = s.st.ListNodes()
+	d.Users, _ = s.st.ListUsers()
 	if editID != 0 {
 		if n, err := s.st.NodeByID(editID); err == nil {
 			d.Edit = n
+			if names, err := s.st.ListNodeAccess(n.ID); err == nil {
+				for _, name := range names {
+					d.Access[name] = true
+				}
+			}
 		}
 	}
 	return d
@@ -76,6 +86,96 @@ func validNodeToken(token string) bool {
 	return len(token) >= 32 && len(token) <= 512
 }
 
+const nodeHealthTTL = 15 * time.Minute
+
+func nodeHealthy(n *store.Node) bool {
+	if n == nil || !n.Enabled || n.Status != "online" || n.LastCheck == "" {
+		return false
+	}
+	t, err := time.Parse(time.RFC3339, n.LastCheck)
+	if err != nil {
+		return false
+	}
+	return time.Since(t) <= nodeHealthTTL
+}
+
+func nodeTPEnabled(n *store.Node) bool { return nodeTP(n) != nil }
+
+func nodeTP(n *store.Node) *mita.TrafficPattern {
+	if n == nil {
+		return nil
+	}
+	return n.TrafficPattern
+}
+
+func nodeTPSeed(n *store.Node) int32 {
+	if tp := nodeTP(n); tp != nil {
+		return tp.Seed
+	}
+	return 0
+}
+
+func nodeTPFragment(n *store.Node) bool {
+	return nodeTP(n) != nil && nodeTP(n).TCPFragment != nil
+}
+
+func nodeTPFragmentMS(n *store.Node) int32 {
+	if tp := nodeTP(n); tp != nil && tp.TCPFragment != nil {
+		return tp.TCPFragment.MaxSleepMs
+	}
+	return 10
+}
+
+func nodeTPNonce(n *store.Node) string {
+	if tp := nodeTP(n); tp != nil && tp.Nonce != nil && tp.Nonce.Type != "" {
+		return tp.Nonce.Type
+	}
+	return "NONCE_TYPE_RANDOM"
+}
+
+func nodeTPPadding(n *store.Node) (int32, int32) {
+	if tp := nodeTP(n); tp != nil && tp.Padding != nil {
+		return tp.Padding.MaxMiddlePaddingLen, tp.Padding.MaxEndPaddingLen
+	}
+	return 0, 0
+}
+
+func nodeTPPaddingMid(n *store.Node) int32 {
+	mid, _ := nodeTPPadding(n)
+	return mid
+}
+
+func nodeTPPaddingEnd(n *store.Node) int32 {
+	_, end := nodeTPPadding(n)
+	return end
+}
+
+func nodeTPHex(n *store.Node) string {
+	if tp := nodeTP(n); tp != nil && tp.Nonce != nil {
+		return strings.Join(tp.Nonce.CustomHexStrings, ",")
+	}
+	return ""
+}
+
+func nodeTPLowEntropy(n *store.Node) string {
+	if tp := nodeTP(n); tp != nil && tp.LowEntropy != nil && tp.LowEntropy.Mode != "" {
+		return tp.LowEntropy.Mode
+	}
+	return "LOW_ENTROPY_MODE_OFF"
+}
+
+func nodeNetworkSignature(n *store.Node) string {
+	if n == nil {
+		return ""
+	}
+	b, _ := json.Marshal(struct {
+		Ports []mita.PortBinding
+		MTU   int32
+		TP    *mita.TrafficPattern
+	}{n.PortBindings, n.MTU, n.TrafficPattern})
+	return string(b)
+}
+
 func parseNodeForm(r *http.Request, existing *store.Node, lang string) (*store.Node, string, []string) {
 	var errs []string
 	name := strings.TrimSpace(r.FormValue("name"))
@@ -89,6 +189,16 @@ func parseNodeForm(r *http.Request, existing *store.Node, lang string) (*store.N
 	}
 	ports, portErrs := parseEndpointPorts(r.FormValue("ports"), lang)
 	errs = append(errs, portErrs...)
+	mtu := parseIntDefault(r.FormValue("mtu"), 1400)
+	if mtu != 0 && (mtu < 1280 || mtu > 1400) {
+		errs = append(errs, T(lang, "nodes.err_mtu"))
+	}
+	trafficPattern, trafficErrs := buildTrafficPattern(r)
+	errs = append(errs, trafficErrs...)
+	userMode := strings.TrimSpace(r.FormValue("user_mode"))
+	if userMode != "selected" {
+		userMode = "all"
+	}
 	token := strings.TrimSpace(r.FormValue("token"))
 	if token != "" && !validNodeToken(token) {
 		errs = append(errs, T(lang, "nodes.err_token"))
@@ -112,6 +222,7 @@ func parseNodeForm(r *http.Request, existing *store.Node, lang string) (*store.N
 	n := &store.Node{
 		Name: name, AgentURL: agentURL, PublicHost: publicHost,
 		PortBindings: ports, TLSFingerprint: fingerprint,
+		UserMode: userMode, MTU: int32(mtu), TrafficPattern: trafficPattern,
 		Enabled: r.FormValue("enabled") == "on",
 	}
 	if existing != nil {
@@ -143,7 +254,9 @@ func (s *Server) handleNodeSave(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	n, token, errs := parseNodeForm(r, existing, lang)
-	if existing != nil && (token != "" || n.AgentURL != existing.AgentURL || n.TLSFingerprint != existing.TLSFingerprint) {
+	n.NetworkConfigured = true
+	if existing != nil && (token != "" || n.AgentURL != existing.AgentURL || n.TLSFingerprint != existing.TLSFingerprint ||
+		!existing.NetworkConfigured || nodeNetworkSignature(n) != nodeNetworkSignature(existing) || n.UserMode != existing.UserMode) {
 		n.Status = "unknown"
 		n.LastSync = ""
 		n.LastError = ""
@@ -163,9 +276,14 @@ func (s *Server) handleNodeSave(w http.ResponseWriter, r *http.Request) {
 		}
 		n.TokenEnc = enc
 	}
+	selectedUsers := r.Form["node_user"]
 	if len(errs) > 0 {
 		d := s.nodesData(0)
 		d.Edit = n
+		d.Access = make(map[string]bool, len(selectedUsers))
+		for _, username := range selectedUsers {
+			d.Access[username] = true
+		}
 		d.Errors = errs
 		s.render(w, r, "nodes", pageData{
 			Title: T(lang, "nodes.title"), Active: "nodes",
@@ -176,6 +294,21 @@ func (s *Server) handleNodeSave(w http.ResponseWriter, r *http.Request) {
 	if err := s.st.SaveNode(n); err != nil {
 		http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
 		return
+	}
+	if n.UserMode == "selected" {
+		if err := s.st.SetNodeAccess(n.ID, selectedUsers); err != nil {
+			http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
+			return
+		}
+		if err := s.st.PruneNodeUsers(n.ID, selectedUsers); err != nil {
+			http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
+			return
+		}
+	} else {
+		if err := s.st.SetNodeAccess(n.ID, nil); err != nil {
+			http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
+			return
+		}
 	}
 	actor := actorName(adminFrom(r))
 	_ = s.st.Audit(actor, "node_save", n.Name, s.clientIP(r))

@@ -1,5 +1,31 @@
 # История изменений / Changelog
 
+## 0.9.1 — доступ по нодам, health-check и сетевые настройки / node access, health and network sync (в разработке / in development)
+
+### Русский
+
+- **Доступ пользователей по нодам**: режим «все активные» или «только выбранные»; на ноду уходят
+  только разрешённые пользователи и только их per-node пароли.
+- **Health-check**: нода вне подписки, если она offline или не проверялась более 15 минут; фоновая
+  проверка и кнопка «Проверить» обновляют статус.
+- **Синхронизация сети**: панель применяет порты mita, MTU и traffic pattern на ноде через агент.
+  При изменении сети mita перезапускается; egress и каскады не синхронизируются.
+- В форме ноды появились выбор пользователей, MTU и traffic pattern; добавлены понятные подсказки.
+- **Совместимость**: старые ноды без сохранённых сетевых настроек при синхронизации сохраняют
+  локальные порты/MTU/traffic pattern до первого сохранения формы ноды.
+
+### English
+
+- **Per-node user access**: all active users or selected users only; a node receives only allowed
+  users and only their per-node passwords.
+- **Health check**: a node is excluded from subscriptions when offline or not checked for 15 minutes;
+  background checks and the Check button refresh the status.
+- **Network sync**: the panel applies mita ports, MTU and traffic pattern through the agent. Changing
+  the network restarts mita; egress and cascades are not synchronised.
+- The node form now has user selection, MTU and traffic pattern fields with clear guidance.
+- **Compatibility**: old nodes without stored network settings keep their local ports/MTU/traffic
+  pattern until the node form is saved once.
+
 ## 0.9.0 — управляемые ноды / managed nodes (в разработке / in development)
 
 ### Русский

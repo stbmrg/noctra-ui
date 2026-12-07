@@ -127,7 +127,7 @@ func TestOutboundsRendersEndpointCard(t *testing.T) {
 	}}); err != nil {
 		t.Fatal(err)
 	}
-	s := New(&config.Config{Version: "0.9.0", DataDir: t.TempDir()}, st, mita.NewMock(), []byte("01234567890123456789012345678901"))
+	s := New(&config.Config{Version: "0.9.1", DataDir: t.TempDir()}, st, mita.NewMock(), []byte("01234567890123456789012345678901"))
 	r := httptest.NewRequest("GET", "/outbounds", nil)
 	rec := httptest.NewRecorder()
 	s.handleOutbounds(rec, r)
@@ -186,7 +186,7 @@ func TestSubscriptionIncludesAdditionalServers(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	s := New(&config.Config{Version: "0.9.0", DataDir: t.TempDir()}, st, mita.NewMock(), key)
+	s := New(&config.Config{Version: "0.9.1", DataDir: t.TempDir()}, st, mita.NewMock(), key)
 
 	request := func(format string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("GET", "/sub/token-1/"+format, nil)

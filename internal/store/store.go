@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -138,6 +139,10 @@ func (s *Store) Migrate() error {
 			port_bindings TEXT NOT NULL,
 			token_enc TEXT NOT NULL,
 			tls_fingerprint TEXT NOT NULL DEFAULT '',
+			user_mode TEXT NOT NULL DEFAULT 'all',
+			mtu INTEGER NOT NULL DEFAULT 1400,
+			traffic_pattern TEXT NOT NULL DEFAULT '',
+			network_configured INTEGER NOT NULL DEFAULT 0,
 			enabled INTEGER NOT NULL DEFAULT 1,
 			status TEXT NOT NULL DEFAULT 'unknown',
 			last_error TEXT NOT NULL DEFAULT '',
@@ -145,6 +150,13 @@ func (s *Store) Migrate() error {
 			last_check TEXT NOT NULL DEFAULT '',
 			created_at TEXT NOT NULL,
 			updated_at TEXT NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS node_access (
+			node_id INTEGER NOT NULL,
+			username TEXT NOT NULL,
+			enabled INTEGER NOT NULL DEFAULT 1,
+			PRIMARY KEY(node_id, username),
+			FOREIGN KEY(node_id) REFERENCES nodes(id) ON DELETE CASCADE
 		)`,
 		`CREATE TABLE IF NOT EXISTS node_users (
 			node_id INTEGER NOT NULL,
@@ -224,6 +236,19 @@ func (s *Store) Migrate() error {
 	} {
 		if err := s.ensureColumn("admins", column.name, column.def); err != nil {
 			return fmt.Errorf("migrate %s: %w", column.name, err)
+		}
+	}
+	for _, column := range []struct {
+		name string
+		def  string
+	}{
+		{"user_mode", "TEXT NOT NULL DEFAULT 'all'"},
+		{"mtu", "INTEGER NOT NULL DEFAULT 1400"},
+		{"traffic_pattern", "TEXT NOT NULL DEFAULT ''"},
+		{"network_configured", "INTEGER NOT NULL DEFAULT 0"},
+	} {
+		if err := s.ensureColumn("nodes", column.name, column.def); err != nil {
+			return fmt.Errorf("migrate nodes.%s: %w", column.name, err)
 		}
 	}
 	return nil
@@ -523,8 +548,21 @@ func (s *Store) UpdateUser(u *User) error {
 }
 
 func (s *Store) DeleteUser(id int64) error {
-	_, err := s.db.Exec(`DELETE FROM users WHERE id = ?`, id)
-	return err
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.Exec(`DELETE FROM node_access WHERE username IN (SELECT username FROM users WHERE id = ?)`, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM node_users WHERE username IN (SELECT username FROM users WHERE id = ?)`, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM users WHERE id = ?`, id); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (s *Store) RotateSubToken(id int64, token string) error {
@@ -738,37 +776,58 @@ func (s *Store) ReplaceEndpoints(endpoints []*Endpoint) error {
 // address is private management traffic; PublicHost/PortBindings are what
 // clients receive in a subscription.
 type Node struct {
-	ID             int64
-	Name           string
-	AgentURL       string
-	PublicHost     string
-	PortBindings   []mita.PortBinding
-	TokenEnc       string
-	TLSFingerprint string
-	Enabled        bool
-	Status         string
-	LastError      string
-	LastSync       string
-	LastCheck      string
-	CreatedAt      string
-	UpdatedAt      string
+	ID                int64
+	Name              string
+	AgentURL          string
+	PublicHost        string
+	PortBindings      []mita.PortBinding
+	TokenEnc          string
+	TLSFingerprint    string
+	UserMode          string // all | selected
+	MTU               int32
+	TrafficPattern    *mita.TrafficPattern
+	NetworkConfigured bool
+	Enabled           bool
+	Status            string
+	LastError         string
+	LastSync          string
+	LastCheck         string
+	CreatedAt         string
+	UpdatedAt         string
 }
 
 const nodeColumns = `id, name, agent_url, public_host, port_bindings, token_enc,
-	tls_fingerprint, enabled, status, last_error, last_sync, last_check, created_at, updated_at`
+	tls_fingerprint, user_mode, mtu, traffic_pattern, network_configured, enabled, status, last_error,
+	last_sync, last_check, created_at, updated_at`
 
 func scanNode(sc scanner) (*Node, error) {
 	var n Node
-	var raw string
-	var enabled int
+	var raw, trafficRaw string
+	var enabled, networkConfigured int
+	var mtu int64
 	if err := sc.Scan(&n.ID, &n.Name, &n.AgentURL, &n.PublicHost, &raw, &n.TokenEnc,
-		&n.TLSFingerprint, &enabled, &n.Status, &n.LastError, &n.LastSync, &n.LastCheck,
-		&n.CreatedAt, &n.UpdatedAt); err != nil {
+		&n.TLSFingerprint, &n.UserMode, &mtu, &trafficRaw, &networkConfigured, &enabled, &n.Status,
+		&n.LastError, &n.LastSync, &n.LastCheck, &n.CreatedAt, &n.UpdatedAt); err != nil {
 		return nil, err
 	}
 	if err := json.Unmarshal([]byte(raw), &n.PortBindings); err != nil {
 		return nil, fmt.Errorf("node %d port bindings: %w", n.ID, err)
 	}
+	n.MTU = int32(mtu)
+	if n.MTU == 0 {
+		n.MTU = 1400
+	}
+	if n.UserMode != "selected" {
+		n.UserMode = "all"
+	}
+	if trafficRaw != "" {
+		var tp mita.TrafficPattern
+		if err := json.Unmarshal([]byte(trafficRaw), &tp); err != nil {
+			return nil, fmt.Errorf("node %d traffic pattern: %w", n.ID, err)
+		}
+		n.TrafficPattern = &tp
+	}
+	n.NetworkConfigured = networkConfigured != 0
 	n.Enabled = enabled != 0
 	return &n, nil
 }
@@ -804,6 +863,20 @@ func (s *Store) SaveNode(n *Node) error {
 	if err != nil {
 		return fmt.Errorf("node %q port bindings: %w", n.Name, err)
 	}
+	trafficRaw := ""
+	if n.TrafficPattern != nil {
+		b, err := json.Marshal(n.TrafficPattern)
+		if err != nil {
+			return fmt.Errorf("node %q traffic pattern: %w", n.Name, err)
+		}
+		trafficRaw = string(b)
+	}
+	if n.UserMode != "selected" {
+		n.UserMode = "all"
+	}
+	if n.MTU == 0 {
+		n.MTU = 1400
+	}
 	if n.Status == "" {
 		n.Status = "unknown"
 	}
@@ -811,10 +884,12 @@ func (s *Store) SaveNode(n *Node) error {
 	if n.ID == 0 {
 		n.CreatedAt = now
 		res, err := s.db.Exec(`INSERT INTO nodes(name, agent_url, public_host, port_bindings, token_enc,
-			tls_fingerprint, enabled, status, last_error, last_sync, last_check, created_at, updated_at)
-			VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			tls_fingerprint, user_mode, mtu, traffic_pattern, network_configured, enabled, status,
+			last_error, last_sync, last_check, created_at, updated_at)
+			VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			n.Name, n.AgentURL, n.PublicHost, string(raw), n.TokenEnc, n.TLSFingerprint,
-			boolInt(n.Enabled), n.Status, n.LastError, n.LastSync, n.LastCheck, n.CreatedAt, n.UpdatedAt)
+			n.UserMode, n.MTU, trafficRaw, boolInt(n.NetworkConfigured), boolInt(n.Enabled),
+			n.Status, n.LastError, n.LastSync, n.LastCheck, n.CreatedAt, n.UpdatedAt)
 		if err != nil {
 			return err
 		}
@@ -822,10 +897,12 @@ func (s *Store) SaveNode(n *Node) error {
 		return nil
 	}
 	_, err = s.db.Exec(`UPDATE nodes SET name = ?, agent_url = ?, public_host = ?, port_bindings = ?,
-		token_enc = ?, tls_fingerprint = ?, enabled = ?, status = ?, last_error = ?, last_sync = ?,
-		last_check = ?, updated_at = ? WHERE id = ?`,
+		token_enc = ?, tls_fingerprint = ?, user_mode = ?, mtu = ?, traffic_pattern = ?,
+		network_configured = ?, enabled = ?, status = ?, last_error = ?, last_sync = ?, last_check = ?,
+		updated_at = ? WHERE id = ?`,
 		n.Name, n.AgentURL, n.PublicHost, string(raw), n.TokenEnc, n.TLSFingerprint,
-		boolInt(n.Enabled), n.Status, n.LastError, n.LastSync, n.LastCheck, n.UpdatedAt, n.ID)
+		n.UserMode, n.MTU, trafficRaw, boolInt(n.NetworkConfigured), boolInt(n.Enabled),
+		n.Status, n.LastError, n.LastSync, n.LastCheck, n.UpdatedAt, n.ID)
 	return err
 }
 
@@ -895,6 +972,88 @@ func (s *Store) DeleteNodeUsersByUsername(username string) error {
 func (s *Store) DeleteNodeUsers(nodeID int64) error {
 	_, err := s.db.Exec(`DELETE FROM node_users WHERE node_id = ?`, nodeID)
 	return err
+}
+
+func (s *Store) ListNodeAccess(nodeID int64) ([]string, error) {
+	rows, err := s.db.Query(`SELECT username FROM node_access WHERE node_id = ? AND enabled = 1 ORDER BY username`, nodeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]string, 0)
+	for rows.Next() {
+		var username string
+		if err := rows.Scan(&username); err != nil {
+			return nil, err
+		}
+		out = append(out, username)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) SetNodeAccess(nodeID int64, usernames []string) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.Exec(`DELETE FROM node_access WHERE node_id = ?`, nodeID); err != nil {
+		return err
+	}
+	seen := make(map[string]bool)
+	for _, username := range usernames {
+		username = strings.TrimSpace(username)
+		if username == "" || seen[username] {
+			continue
+		}
+		seen[username] = true
+		if _, err := tx.Exec(`INSERT INTO node_access(node_id, username, enabled) VALUES(?,?,1)`, nodeID, username); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func (s *Store) DeleteNodeAccessByUsername(username string) error {
+	_, err := s.db.Exec(`DELETE FROM node_access WHERE username = ?`, username)
+	return err
+}
+
+// PruneNodeUsers removes credentials for users that are no longer selected on
+// a node. A later re-selection will generate a fresh per-node password.
+func (s *Store) PruneNodeUsers(nodeID int64, keep []string) error {
+	allowed := make(map[string]bool, len(keep))
+	for _, username := range keep {
+		allowed[strings.TrimSpace(username)] = true
+	}
+	rows, err := s.db.Query(`SELECT username FROM node_users WHERE node_id = ?`, nodeID)
+	if err != nil {
+		return err
+	}
+	var remove []string
+	for rows.Next() {
+		var username string
+		if err := rows.Scan(&username); err != nil {
+			rows.Close()
+			return err
+		}
+		if !allowed[username] {
+			remove = append(remove, username)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return err
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	for _, username := range remove {
+		if _, err := s.db.Exec(`DELETE FROM node_users WHERE node_id = ? AND username = ?`, nodeID, username); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // ---------- config history ----------

@@ -108,21 +108,36 @@ Open **Nodes → Add node**:
 | Name | `Germany` | panel/subscription label |
 | Agent URL | `https://10.0.0.2:2097` | private HTTPS agent address |
 | Public address | `198.51.100.20` | IP/domain clients connect to |
-| Public ports | `42242/tcp, 20200-20210/udp` | mita ports on the node |
+| Public ports | `42242/tcp, 20200-20210/udp` | mita ports; applied during sync |
+| MTU | `1400` | mita MTU on the node |
+| User access | all / selected | who can use this node |
+| Traffic pattern | off | optional mita traffic pattern on the node |
 | Node token | from `init` | agent secret |
 | Certificate SHA256 | `sha256:...` | certificate pin |
 | Include in subscription | yes | add the node to new subscriptions |
 
-After saving, click **Check**, then **Sync**. The panel generates a separate password for every
-active user on this node and sends the list to the agent.
+After saving, click **Check**, then **Sync**. The panel applies ports, MTU and traffic pattern, creates
+a separate password for selected users and sends the list to the agent.
 
-Public ports must match mita on the node, and MTU, multiplexing and traffic pattern must be compatible
-with the current server, otherwise the client cannot connect. The panel synchronises users, but
-**does not change network ports, egress or cascades** on the remote server.
+Ports and traffic pattern must be compatible with the current server, otherwise the client cannot
+connect. The panel synchronises **ports, MTU and traffic pattern**, but **does not change egress or
+cascades** on the remote server.
+
+## User access
+
+A node supports two modes:
+
+- **All active users** — every active panel user is sent to the node;
+- **Only selected users** — only ticked users are sent to the node.
+
+The mode is set in the node form. With “only selected”, node A does not receive a user that is intended
+only for node B. This reduces the data on each node and the impact of a node compromise. The password
+is still generated separately for every node. Unticking a user deletes its per-node password; ticking
+it again creates a new one.
 
 ## Synchronisation
 
-The panel sends the full list of active users:
+The panel sends users according to the access mode:
 
 - username;
 - a generated password **for this node only**;
@@ -131,6 +146,8 @@ The panel sends the full list of active users:
 
 The list replaces users configured manually on the node. If the server has users outside the panel,
 move them into the panel before syncing.
+
+If “only selected” has no ticked users, sync clears the user list and stops mita on the node.
 
 Disabled and expired users are omitted and removed from the node. Sync runs after user changes, on
 the manual button and periodically in the background. Changing the local password deletes the old
@@ -144,9 +161,40 @@ and deletes its per-node passwords. Enabling the node again creates fresh passwo
 disconnects clients that still hold an old configuration. Removing a node from the panel does not
 itself revoke users on the server.
 
+## Network settings
+
+The node form sets:
+
+- public mita ports;
+- MTU (0 or 1280–1400);
+- optional traffic pattern.
+
+On save and sync the agent applies them to the local mita configuration. Changing ports or traffic
+pattern restarts mita. Egress, cascades and DNS on the node are not changed. Update `noctra-node` to
+0.9.1: an older agent cannot apply network fields.
+
+Nodes created before 0.9.1 are treated as having no applied network settings: background sync keeps
+their local configuration until the node form is saved once. This protects existing installations from
+accidentally clearing a traffic pattern.
+
+## Health check and stale-node exclusion
+
+The panel periodically checks the agent and mita. A node is healthy when:
+
+- it is included in the subscription;
+- the last check succeeded;
+- status is `online`;
+- the check is no older than 15 minutes.
+
+An offline or stale node is **omitted from new subscription responses**. Clients with an existing
+configuration may keep trying it. The **Check** button refreshes the status manually; background sync
+updates it automatically.
+
 ## Subscriptions
 
 - Clash/mihomo and Hiddify receive managed nodes together with the current server and `AUTO`.
+- A node is omitted from a user's new subscription when the user is not selected for it or the node
+  has no fresh successful health check.
 - Each node uses its own password in the profile.
 - `client.json` creates separate profiles when passwords differ; switching is manual.
 - The short Hiddify link and `mierus://` describe the current server only.
@@ -155,17 +203,15 @@ itself revoke users on the server.
 
 ## Limits
 
-- the user set is global: every active user is sent to every enabled node; per-node user selection
-  is not implemented yet;
-- network ports and traffic pattern are configured locally on the node;
-- the panel does not sync egress, cascades or mita updates;
+- user access is controlled per node with the all/selected mode;
+- the panel syncs ports, MTU and traffic pattern, but not egress, cascades or mita updates;
 - quotas and traffic are counted on each node separately; the panel does not aggregate them, so the
   limit is not global across all nodes;
 - the panel does not manage the server over SSH;
 - an unreachable agent marks the node offline, but already issued client configurations may keep
   working;
-- a compromised node sees its own per-node passwords and the user list, but not other nodes'
-  addresses or tokens.
+- a compromised node sees its own per-node passwords and the selected user list, but not other
+  nodes' addresses or tokens.
 
 ## Troubleshooting
 

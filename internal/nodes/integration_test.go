@@ -39,7 +39,10 @@ func TestPanelClientAndAgentIntegration(t *testing.T) {
 	}
 	result, err := client.Sync(context.Background(), []nodeapi.User{{
 		Name: "alice", Password: "only-this-node-password",
-	}})
+	}}, &nodeapi.Network{
+		PortBindings: []mita.PortBinding{{Port: 43333, Protocol: "TCP"}},
+		MTU:          1300,
+	})
 	if err != nil || !result.OK {
 		t.Fatalf("sync: %v %#v", err, result)
 	}
@@ -53,5 +56,8 @@ func TestPanelClientAndAgentIntegration(t *testing.T) {
 	}
 	if len(cfg.Users) != 1 || cfg.Users[0].Password != "only-this-node-password" {
 		t.Fatalf("agent did not apply the user: %#v", cfg.Users)
+	}
+	if len(cfg.PortBindings) != 1 || cfg.PortBindings[0].Port != 43333 || cfg.MTU != 1300 {
+		t.Fatalf("agent did not apply network settings: %#v", cfg)
 	}
 }

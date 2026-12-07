@@ -120,6 +120,48 @@ func TestAgentSyncPreservesNetworkConfig(t *testing.T) {
 	}
 }
 
+func TestAgentSyncAppliesNetwork(t *testing.T) {
+	agent, mock := testAgent(t)
+	srv := httptest.NewServer(agent.Handler())
+	defer srv.Close()
+	body, _ := json.Marshal(nodeapi.SyncRequest{
+		Users: []nodeapi.User{{Name: "alice", Password: "node-password"}},
+		Network: &nodeapi.Network{
+			PortBindings:   []mita.PortBinding{{Port: 43333, Protocol: "TCP"}},
+			MTU:            1300,
+			TrafficPattern: &mita.TrafficPattern{Seed: 7},
+		},
+	})
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/v1/sync", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+strings.Repeat("t", 40))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d", resp.StatusCode)
+	}
+	raw, err := mock.DescribeConfig(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := mita.ParseServerConfig(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.PortBindings) != 1 || cfg.PortBindings[0].Port != 43333 {
+		t.Fatalf("ports were not applied: %#v", cfg.PortBindings)
+	}
+	if cfg.MTU != 1300 {
+		t.Fatalf("MTU was not applied: %d", cfg.MTU)
+	}
+	if cfg.TrafficPattern == nil || cfg.TrafficPattern.Seed != 7 {
+		t.Fatalf("traffic pattern was not applied: %#v", cfg.TrafficPattern)
+	}
+}
+
 func TestInitCreatesPrivateConfig(t *testing.T) {
 	dir := t.TempDir()
 	res, err := Init(InitOptions{Dir: dir, Listen: "127.0.0.1:2097", MitaBin: "/usr/bin/mita"})

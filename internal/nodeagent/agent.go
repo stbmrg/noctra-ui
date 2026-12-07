@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -195,7 +196,11 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, nodeapi.APIError{Error: err.Error()})
 		return
 	}
-	status, err := s.applyUsers(ctx, req.Users)
+	if err := validateNetwork(req.Network); err != nil {
+		writeJSON(w, http.StatusBadRequest, nodeapi.APIError{Error: err.Error()})
+		return
+	}
+	status, err := s.applyUsers(ctx, req.Users, req.Network)
 	if err != nil {
 		writeJSON(w, http.StatusBadGateway, nodeapi.APIError{Error: err.Error()})
 		return
@@ -237,7 +242,56 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-func (s *Server) applyUsers(ctx context.Context, users []nodeapi.User) (string, error) {
+func validateNetwork(network *nodeapi.Network) error {
+	if network == nil {
+		return nil
+	}
+	if len(network.PortBindings) == 0 {
+		return errors.New("network must contain at least one port binding")
+	}
+	for _, b := range network.PortBindings {
+		proto := strings.ToUpper(strings.TrimSpace(b.Protocol))
+		if proto != "TCP" && proto != "UDP" {
+			return fmt.Errorf("invalid transport %q", b.Protocol)
+		}
+		if b.PortRange != "" {
+			parts := strings.SplitN(b.PortRange, "-", 2)
+			if len(parts) != 2 {
+				return fmt.Errorf("invalid port range %q", b.PortRange)
+			}
+			lo, err := strconv.Atoi(strings.TrimSpace(parts[0]))
+			if err != nil || lo < 1025 || lo > 65535 {
+				return fmt.Errorf("invalid port range %q", b.PortRange)
+			}
+			hi, err := strconv.Atoi(strings.TrimSpace(parts[1]))
+			if err != nil || hi < 1025 || hi > 65535 || lo >= hi {
+				return fmt.Errorf("invalid port range %q", b.PortRange)
+			}
+		} else if b.Port < 1025 || b.Port > 65535 {
+			return fmt.Errorf("invalid port %d", b.Port)
+		}
+	}
+	if network.MTU != 0 && (network.MTU < 1280 || network.MTU > 1400) {
+		return errors.New("MTU must be 0 or 1280..1400")
+	}
+	return nil
+}
+
+func networkFingerprint(cfg *mita.ServerConfig) string {
+	if cfg == nil {
+		return ""
+	}
+	clone := *cfg
+	clone.Users = nil
+	clone.Egress = nil
+	clone.DNS = nil
+	clone.AdvancedSettings = nil
+	clone.LoggingLevel = ""
+	b, _ := json.Marshal(clone)
+	return string(b)
+}
+
+func (s *Server) applyUsers(ctx context.Context, users []nodeapi.User, network *nodeapi.Network) (string, error) {
 	if !s.runner.Available() {
 		return "", errors.New("mita binary is not available")
 	}
@@ -249,6 +303,13 @@ func (s *Server) applyUsers(ctx context.Context, users []nodeapi.User) (string, 
 	if err != nil {
 		return "", fmt.Errorf("parse mita config: %w", err)
 	}
+	beforeNetwork := networkFingerprint(cfg)
+	if network != nil {
+		cfg.PortBindings = network.PortBindings
+		cfg.MTU = network.MTU
+		cfg.TrafficPattern = network.TrafficPattern
+	}
+	restart := beforeNetwork != networkFingerprint(cfg)
 	cfg.Users = make([]mita.User, 0, len(users))
 	for _, u := range users {
 		cfg.Users = append(cfg.Users, mita.User{
@@ -281,6 +342,12 @@ func (s *Server) applyUsers(ctx context.Context, users []nodeapi.User) (string, 
 	status, err := s.runner.Status(ctx)
 	if err != nil {
 		return "UNKNOWN", nil
+	}
+	if restart && status == "RUNNING" {
+		if err := s.runner.Stop(ctx); err != nil {
+			return status, fmt.Errorf("stop mita after network change: %w", err)
+		}
+		status = "STOPPED"
 	}
 	if status != "RUNNING" {
 		if err := s.runner.Start(ctx); err != nil {

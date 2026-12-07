@@ -13,11 +13,21 @@ type User struct {
 	AllowLoopbackIP bool         `json:"allowLoopbackIP,omitempty"`
 }
 
+// Network is the node-local mita network configuration. It deliberately does
+// not contain egress, cascades or panel rules.
+type Network struct {
+	PortBindings   []mita.PortBinding   `json:"portBindings"`
+	MTU            int32                `json:"mtu,omitempty"`
+	TrafficPattern *mita.TrafficPattern `json:"trafficPattern,omitempty"`
+}
+
 // SyncRequest replaces the complete user list on a node. Passwords are
 // generated per node by the panel; an agent never receives credentials that
-// belong to another node.
+// belong to another node. Network is omitted for older clients and preserves
+// the node's existing ports/MTU/traffic pattern.
 type SyncRequest struct {
-	Users []User `json:"users"`
+	Users   []User   `json:"users"`
+	Network *Network `json:"network,omitempty"`
 }
 
 // Health is a non-secret status response.

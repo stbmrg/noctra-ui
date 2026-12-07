@@ -1217,6 +1217,22 @@
     });
   }
 
+  // managed nodes: the user picker only applies in "selected" mode
+  const nodeUserMode = $("[data-node-user-mode]");
+  if (nodeUserMode) {
+    const userBox = $("[data-node-users]");
+    const syncNodeUserMode = () => {
+      if (!userBox) return;
+      const selected = nodeUserMode.value === "selected";
+      userBox.hidden = !selected;
+      $$('input[name="node_user"]', userBox).forEach((box) => {
+        box.disabled = !selected;
+      });
+    };
+    nodeUserMode.addEventListener("change", syncNodeUserMode);
+    syncNodeUserMode();
+  }
+
   // SSH terminal
   const terminalForm = $("#terminal-form");
   if (terminalForm) {

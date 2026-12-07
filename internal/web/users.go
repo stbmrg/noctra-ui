@@ -140,6 +140,7 @@ func (s *Server) handleUserUpdate(w http.ResponseWriter, r *http.Request) {
 		s.rotateNodeCredentials(oldUsername)
 		if oldUsername != u.Username {
 			s.rotateNodeCredentials(u.Username)
+			_ = s.st.DeleteNodeAccessByUsername(oldUsername)
 		}
 	}
 	actor := actorName(adminFrom(r))

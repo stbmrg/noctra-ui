@@ -48,14 +48,49 @@ func (s *Server) ensureNodeUser(nodeID int64, username string) (string, error) {
 // nodeUsers builds the user list for one node. Every node receives a distinct
 // password for a given username; a compromised node cannot reuse a credential
 // on another node.
+func (s *Server) nodeAccessSet(node *store.Node) (map[string]bool, error) {
+	if node.UserMode != "selected" {
+		return nil, nil
+	}
+	names, err := s.st.ListNodeAccess(node.ID)
+	if err != nil {
+		return nil, err
+	}
+	set := make(map[string]bool, len(names))
+	for _, name := range names {
+		set[name] = true
+	}
+	return set, nil
+}
+
+func (s *Server) nodeAllowsUser(node *store.Node, username string) bool {
+	if node.UserMode != "selected" {
+		return true
+	}
+	names, err := s.st.ListNodeAccess(node.ID)
+	if err != nil {
+		return false
+	}
+	for _, name := range names {
+		if name == username {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Server) nodeUsers(node *store.Node) ([]nodeapi.User, error) {
 	users, err := s.st.ListUsers()
 	if err != nil {
 		return nil, err
 	}
+	access, err := s.nodeAccessSet(node)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]nodeapi.User, 0, len(users))
 	for _, u := range users {
-		if !nodeUserActive(u) {
+		if !nodeUserActive(u) || (access != nil && !access[u.Username]) {
 			continue
 		}
 		password, err := s.ensureNodeUser(node.ID, u.Username)
@@ -74,19 +109,30 @@ func (s *Server) nodeUsers(node *store.Node) ([]nodeapi.User, error) {
 	return out, nil
 }
 
+func nodeNetwork(node *store.Node) *nodeapi.Network {
+	if node == nil || !node.NetworkConfigured {
+		return nil
+	}
+	return &nodeapi.Network{
+		PortBindings:   node.PortBindings,
+		MTU:            node.MTU,
+		TrafficPattern: node.TrafficPattern,
+	}
+}
+
 func (s *Server) syncNode(ctx context.Context, node *store.Node) error {
 	users, err := s.nodeUsers(node)
 	if err != nil {
 		return err
 	}
-	return s.syncNodeWithUsers(ctx, node, users)
+	return s.syncNodeWithUsers(ctx, node, users, nodeNetwork(node))
 }
 
-func (s *Server) syncNodeWithUsers(ctx context.Context, node *store.Node, users []nodeapi.User) error {
+func (s *Server) syncNodeWithUsers(ctx context.Context, node *store.Node, users []nodeapi.User, network *nodeapi.Network) error {
 	if s.nodes == nil {
 		return fmt.Errorf("node manager is unavailable")
 	}
-	result, err := s.nodes.Sync(ctx, node, users)
+	result, err := s.nodes.Sync(ctx, node, users, network)
 	now := time.Now().UTC().Format(time.RFC3339)
 	if err != nil {
 		_ = s.st.SetNodeStatus(node.ID, "offline", err.Error(), now, "")
@@ -97,7 +143,7 @@ func (s *Server) syncNodeWithUsers(ctx context.Context, node *store.Node, users 
 		if msg == "" {
 			msg = "node rejected the user list"
 		}
-		_ = s.st.SetNodeStatus(node.ID, "online", msg, now, now)
+		_ = s.st.SetNodeStatus(node.ID, "offline", msg, now, "")
 		return fmt.Errorf("%s", msg)
 	}
 	_ = s.st.SetNodeStatus(node.ID, "online", "", now, now)
@@ -172,7 +218,7 @@ func (s *Server) syncNodesAsync() {
 // revokeNode removes every user from the agent and stops mita. It is a
 // deliberate destructive action for a node that must no longer serve clients.
 func (s *Server) revokeNode(ctx context.Context, node *store.Node) error {
-	if err := s.syncNodeWithUsers(ctx, node, nil); err != nil {
+	if err := s.syncNodeWithUsers(ctx, node, nil, nil); err != nil {
 		return err
 	}
 	// Remove the credentials too: if the node is enabled again, the next

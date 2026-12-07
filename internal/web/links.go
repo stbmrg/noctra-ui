@@ -92,11 +92,15 @@ func (s *Server) subscriptionProfiles(r *http.Request, v *userView) []share.Prof
 
 	if nodes, err := s.st.ListNodes(); err == nil {
 		for _, n := range nodes {
-			if n == nil || !n.Enabled || n.LastSync == "" || len(n.PortBindings) == 0 {
+			if n == nil || !n.Enabled || n.LastSync == "" || !nodeHealthy(n) || len(n.PortBindings) == 0 {
 				continue
 			}
 			host := strings.TrimSpace(n.PublicHost)
 			if host == "" {
+				continue
+			}
+			access, err := s.nodeAccessSet(n)
+			if err != nil || (access != nil && !access[v.User.Username]) {
 				continue
 			}
 			cred, err := s.st.NodeUserByUsername(n.ID, v.User.Username)
@@ -111,6 +115,7 @@ func (s *Server) subscriptionProfiles(r *http.Request, v *userView) []share.Prof
 			p.Host = host
 			p.Ports = n.PortBindings
 			p.Password = password
+			p.MTU = n.MTU
 			p.Remark = n.Name + " · mieru"
 			p.HostIsDomain = net.ParseIP(host) == nil
 			add(p, maxSubscriptionServers)

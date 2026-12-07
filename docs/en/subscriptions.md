@@ -31,8 +31,9 @@ The Hiddify subscription is unchanged.
 
 ## Multiple servers
 
-For servers managed by the panel use **Nodes**: the `noctra-node` agent synchronises users and each
-node gets a separate password. See [Managed nodes](nodes.md).
+For servers managed by the panel use **Nodes**: the `noctra-node` agent synchronises selected users,
+ports, MTU and traffic pattern, and each node gets a separate password. Nodes without a recent
+successful check are automatically excluded from new subscriptions. See [Managed nodes](nodes.md).
 
 The section below covers **static additional servers** under **Connections → Additional servers**:
 they are not managed by the panel and use the current user password. Each entry has a name, an IP
@@ -59,8 +60,8 @@ one multi-server profile; the short Hiddify link and `mierus://` describe the cu
 - the panel does not check server health or switch traffic; the client does that;
 - for **static** endpoints, quotas, traffic, expiry and user disabling apply only to the current
   server: when you change a password, disable or delete a user, repeat it on every server;
-- for **managed nodes** the panel syncs quotas, expiry and disabling, but does not aggregate traffic
-  from every node;
+- for **managed nodes** the panel syncs selected users, quotas, expiry and disabling, but does not
+  aggregate traffic from every node;
 - the additional server list is shared by every user of the panel;
 - servers from the same provider or network may fail together.
 

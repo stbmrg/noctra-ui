@@ -35,10 +35,10 @@ func (m *Manager) Check(ctx context.Context, n *store.Node) (nodeapi.Health, err
 	return c.Health(ctx)
 }
 
-func (m *Manager) Sync(ctx context.Context, n *store.Node, users []nodeapi.User) (nodeapi.SyncResponse, error) {
+func (m *Manager) Sync(ctx context.Context, n *store.Node, users []nodeapi.User, network *nodeapi.Network) (nodeapi.SyncResponse, error) {
 	c, err := m.client(n)
 	if err != nil {
 		return nodeapi.SyncResponse{}, err
 	}
-	return c.Sync(ctx, users)
+	return c.Sync(ctx, users, network)
 }

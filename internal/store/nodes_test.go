@@ -59,6 +59,53 @@ func TestNodesAndNodeUsers(t *testing.T) {
 	}
 }
 
+func TestNodeAccess(t *testing.T) {
+	st, err := Open(filepath.Join(t.TempDir(), "panel.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	n := &Node{Name: "one", AgentURL: "https://10.0.0.1:2097", PublicHost: "198.51.100.1", TokenEnc: "e"}
+	if err := st.SaveNode(n); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetNodeAccess(n.ID, []string{"alice", "bob", "alice"}); err != nil {
+		t.Fatal(err)
+	}
+	names, err := st.ListNodeAccess(n.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(names) != 2 || names[0] != "alice" || names[1] != "bob" {
+		t.Fatalf("unexpected access list: %#v", names)
+	}
+	if err := st.DeleteNodeAccessByUsername("alice"); err != nil {
+		t.Fatal(err)
+	}
+	names, _ = st.ListNodeAccess(n.ID)
+	if len(names) != 1 || names[0] != "bob" {
+		t.Fatalf("access was not deleted: %#v", names)
+	}
+	if err := st.SetNodeUser(n.ID, "alice", "a"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetNodeUser(n.ID, "bob", "b"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.PruneNodeUsers(n.ID, []string{"bob"}); err != nil {
+		t.Fatal(err)
+	}
+	if cred, _ := st.NodeUserByUsername(n.ID, "alice"); cred != nil {
+		t.Fatal("unselected user credential was not pruned")
+	}
+	if cred, _ := st.NodeUserByUsername(n.ID, "bob"); cred == nil {
+		t.Fatal("selected user credential was pruned")
+	}
+}
+
 func TestDeleteNodeUsersByUsername(t *testing.T) {
 	st, err := Open(filepath.Join(t.TempDir(), "panel.db"))
 	if err != nil {
