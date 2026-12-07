@@ -126,6 +126,9 @@ func (s *Server) startBackground() {
 func (s *Server) backgroundTick(ctx context.Context) {
 	s.snapshotTraffic(ctx)
 	s.disableExpiredUsers(ctx)
+	if s.routingMode() == "ru-direct" {
+		s.rules.SyncIfDue(ctx)
+	}
 	_ = s.checkMitaUpdates(ctx, false)
 	s.checkPanelUpdates(ctx, false)
 	s.runScheduledBackup(ctx)

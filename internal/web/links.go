@@ -66,6 +66,19 @@ func (s *Server) profileFor(r *http.Request, v *userView) share.Profile {
 	}
 }
 
+func (s *Server) routingConfig(r *http.Request) share.RoutingConfig {
+	base := s.rulesBaseURL(r)
+	return share.RoutingConfig{
+		Mode:           s.routingMode(),
+		RuDomainsURL:   s.rules.URL("ru-domains", "mrs", base),
+		RuWhitelistURL: s.rules.URL("ru-whitelist", "mrs", base),
+		RuIPURL:        s.rules.URL("ru-ip", "mrs", base),
+		CustomDirect:   s.setting("routing_direct", ""),
+		CustomProxy:    s.setting("routing_proxy", ""),
+		CustomBlock:    s.setting("routing_block", ""),
+	}
+}
+
 func (s *Server) buildLinks(r *http.Request, v *userView) (linkSet, error) {
 	p := s.profileFor(r, v)
 	standard, err := p.StandardLink()
@@ -73,7 +86,7 @@ func (s *Server) buildLinks(r *http.Request, v *userView) (linkSet, error) {
 		return linkSet{}, err
 	}
 	base := s.baseURL(r)
-	sub := base + "/sub/" + v.User.SubToken
+	sub := base + "/" + s.subBasePath() + "/" + v.User.SubToken
 	ls := linkSet{
 		Hiddify:    p.HiddifyLink(),
 		Simple:     p.SimpleLink(),

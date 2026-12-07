@@ -98,6 +98,10 @@ func Run() error {
 			if updateMenu(reader) == menuNavExit {
 				return nil
 			}
+		case "11":
+			if confirm(reader, "Отключить 2FA для администратора? / Disable 2FA for the administrator? [y/N]: ") {
+				resetAdminTOTP()
+			}
 		case "0", "q", "Q":
 			return nil
 		default:
@@ -119,6 +123,7 @@ func printMenu() {
 	fmt.Println("  8) Бэкапы / Backups")
 	fmt.Println("  9) Переустановить панель / Reinstall panel")
 	fmt.Println(" 10) Обновить / Update")
+	fmt.Println(" 11) Сбросить 2FA / Reset 2FA")
 	fmt.Println("  0) Выход / Exit")
 }
 
@@ -201,6 +206,9 @@ func loadStoredPassword(dataDir string) (login, password string, stored bool, er
 		return "", "", false, err
 	}
 	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		return "", "", false, err
+	}
 	admin, err := st.AdminByID(1)
 	if err != nil {
 		return "", "", false, err
@@ -324,6 +332,10 @@ func resetAdminPassword(r *bufio.Reader) bool {
 		return false
 	}
 	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		fmt.Printf("Ошибка миграции / migration error: %v\n", err)
+		return false
+	}
 	admin, err := st.AdminByID(1)
 	if err != nil || admin == nil {
 		fmt.Println("Администратор не найден / administrator not found")
@@ -352,6 +364,33 @@ func resetAdminPassword(r *bufio.Reader) bool {
 	fmt.Println("Пароль администратора сброшен / administrator password reset:")
 	fmt.Printf("  login:    %s\n", admin.Username)
 	fmt.Printf("  password: %s\n", password)
+	return true
+}
+
+func resetAdminTOTP() bool {
+	st, err := store.Open(filepath.Join(dataDir, "panel.db"))
+	if err != nil {
+		fmt.Printf("Ошибка базы / database error: %v\n", err)
+		return false
+	}
+	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		fmt.Printf("Ошибка миграции / migration error: %v\n", err)
+		return false
+	}
+	admin, err := st.AdminByID(1)
+	if err != nil || admin == nil {
+		fmt.Println("Администратор не найден / administrator not found")
+		return false
+	}
+	if err := st.ClearAdminTOTP(admin.ID); err != nil {
+		fmt.Printf("Ошибка сброса 2FA / reset error: %v\n", err)
+		return false
+	}
+	_ = st.DeleteAdminSessions(admin.ID, "")
+	_ = st.SetSetting("require_2fa", "off")
+	_ = st.Audit(admin.Username, "totp_reset_cli", "", "cli")
+	fmt.Println("2FA отключена. Войдите по паролю. / 2FA disabled. Sign in with the password.")
 	return true
 }
 

@@ -57,7 +57,7 @@ sudo bash /tmp/noctra-install.sh
 | `--no-tls` | off | serve over HTTP only |
 | `--tls-cert PATH` / `--tls-key PATH` | — | serve the panel over HTTPS directly |
 | `--panel-url URL` | — | public base URL used in subscription links (e.g. `https://panel.example.com`) |
-| `--version V` | `0.8.0` | panel version to download |
+| `--version V` | `0.8.1` | panel version to download |
 | `--ref REF` | `refs/heads/main` | git ref (branch, tag, commit) for downloads |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | download source repository (forks) |
 | `--binary PATH` | — | install a local binary, skip download |
@@ -223,6 +223,18 @@ panel.example.com {
 
 Caddy/nginx must send `X-Forwarded-Proto: https`; the panel uses it for secure cookies.
 Subscription links use `--panel-url`, so set it to the public HTTPS URL.
+
+For local monitoring you can add a loopback listener:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
+  | sudo bash -s -- --listen 127.0.0.1 --local-addr 127.0.0.1:2097
+```
+
+`/healthz` and `/metrics` on this address do not require a token, so it must bind to localhost
+only. The public `/healthz` and `/metrics` endpoints remain for compatibility. The trusted
+proxy list for `X-Forwarded-For`/`X-Forwarded-Proto` is under **Settings → Access and client
+routing** (loopback by default).
 
 ## Coexistence with Hiddify Manager
 

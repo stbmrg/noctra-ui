@@ -173,7 +173,36 @@ Large lists are split automatically into parts of **3,000 entries**, named seque
 entries** and **5 MB per import**. Duplicates are removed; every part keeps the action, proxies and
 enabled state of the source rule.
 
-## Users
+## Sign-in security
+
+Enable TOTP under **Settings → Two-factor authentication**. After enabling, sign-in requires
+the password and a six-digit code; ten recovery codes are shown once. Reusing a code is
+rejected. 2FA can only be reset from the SSH menu:
+
+```bash
+sudo noctra-ui
+# option 11 — Reset 2FA
+```
+
+**Settings → Access and client routing** contains `trusted_proxies`. `X-Forwarded-For` and
+`X-Forwarded-Proto` are accepted only from those IPs/CIDRs. Behind Caddy/nginx keep loopback
+(`127.0.0.1/32,::1/128`) and pass headers only from the proxy itself. This fixes the real
+client IP for rate limiting and `Secure` cookies.
+
+## Client routing
+
+**Russia direct** affects the Clash/mihomo subscription:
+
+- Russian domains and IPs go direct;
+- everything else goes through `PROXY`;
+- Russian rule-set DNS uses `77.88.8.8`, the rest uses DoH;
+- custom **direct / proxy / block** lists are configured in settings.
+
+Rules apply after the client refreshes its subscription. The Hiddify subscription (`/hiddify`)
+is unchanged for now: Hiddify manages TUN, DNS and routing itself. The legacy all-through-proxy
+mode is unchanged and remains the default.
+
+
 
 | Field | Meaning |
 |---|---|

@@ -102,7 +102,7 @@ func (s *Server) handleSubscription(w http.ResponseWriter, r *http.Request) {
 		p := s.profileFor(r, v)
 		w.Header().Set("Content-Type", "text/yaml; charset=utf-8")
 		w.Header().Set("Content-Disposition", `inline; filename="mieru.yaml"`)
-		w.Write([]byte(p.ClashYAML()))
+		w.Write([]byte(p.ClashYAMLRouted(s.routingConfig(r))))
 	case "json":
 		p := s.profileFor(r, v)
 		b, err := p.ClientJSON()
@@ -151,7 +151,7 @@ func (s *Server) handleSubscriptionPage(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if format := subscriptionFormatForUA(r.UserAgent()); format != "" {
-		http.Redirect(w, r, strings.TrimRight(r.URL.Path, "/")+"/"+format, http.StatusTemporaryRedirect)
+		http.Redirect(w, r, "/"+s.subBasePath()+"/"+r.PathValue("token")+"/"+format, http.StatusTemporaryRedirect)
 		return
 	}
 	links, err := s.buildLinks(r, v)

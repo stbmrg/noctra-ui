@@ -16,9 +16,9 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 > The panel does not use Xray and is not a 3x-ui fork. It manages the official `mita` daemon
 > through its CLI and stores its own metadata (users, tokens, audit) in SQLite.
 
-> **0.8.0 is the first full Noctra UI release.** A panel for `mieru` with an A → B cascade,
-> a Via cascade rule action, list import and Hiddify/Clash subscriptions. One Go binary,
-> no Xray, CDN or separate web stack.
+> **0.8.1 — security and client-routing update.** Adds TOTP, trusted proxies,
+> a separate subscriptions path, Russia-direct rules for Clash/mihomo and local
+> health/metrics. The first full release was **0.8.0**.
 
 ## Why Noctra UI
 
@@ -47,6 +47,10 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
   When there are no active users, the dashboard and Diagnostics show a prompt to create the first one.
 - **Transports**: explicit TCP and UDP switches with independent port lists and a guard that
   prevents disabling both transports or leaving an enabled transport without ports.
+- **Sign-in security**: TOTP/2FA with recovery codes, trusted proxies and real client IP,
+  and a separate subscriptions path with legacy `/sub/` compatibility.
+- **Client routing**: Russia-direct mode for Clash/mihomo, Russian rule sets, an MIT-only
+  rules mirror and custom direct/proxy/block lists.
 - **Traffic**: 1/7/30-day usage from `mita get users`, quota status, 30-day trend chart.
 - **Client configs**: Hiddify/sing-box JSON, mihomo/Clash Meta YAML, official `mieru://` (protobuf),
   `mierus://` (simple), `client.json`, QR codes and per-user subscriptions.
@@ -218,7 +222,7 @@ reported through [Issues](https://github.com/stbmrg/noctra-ui/issues).
 
 ## Status
 
-The current stable release is **0.8.0**, the first full release of the project. Active development. The source code is open; release archives are built in GitHub Actions and
+The current stable release is **0.8.1**. The first full release was **0.8.0**. Active development. The source code is open; release archives are built in GitHub Actions and
 published as Release Assets. See [CHANGELOG.md](CHANGELOG.md) for the full list of changes. You can inspect
 the source and build the panel yourself before installing it.
 

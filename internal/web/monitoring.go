@@ -126,7 +126,10 @@ func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
 	defer cancel()
-	m := s.monitoringSnapshot(ctx)
+	s.writeMetrics(w, s.monitoringSnapshot(ctx))
+}
+
+func (s *Server) writeMetrics(w http.ResponseWriter, m monitoringSnapshot) {
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 	var b strings.Builder
 	fmt.Fprintf(&b, "# HELP noctra_up Noctra UI process is up.\n# TYPE noctra_up gauge\nnoctra_up 1\n")

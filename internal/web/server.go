@@ -18,6 +18,7 @@ import (
 	"github.com/stbmrg/noctra-ui/internal/cascade"
 	"github.com/stbmrg/noctra-ui/internal/config"
 	"github.com/stbmrg/noctra-ui/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/rules"
 	"github.com/stbmrg/noctra-ui/internal/store"
 	"github.com/stbmrg/noctra-ui/internal/sysmon"
 )
@@ -42,6 +43,7 @@ type Server struct {
 	sys      *sysmon.Sampler
 	sysOnce  sync.Once
 	cascades *cascade.Manager
+	rules    *rules.Manager
 }
 
 func defaultStr(def, v string) string {
@@ -61,6 +63,7 @@ func divide(a, b int) int {
 func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *Server {
 	s := &Server{cfg: cfg, st: st, mita: runner, key: key, jobs: newJobManager()}
 	s.cascades = cascade.NewManager(cfg.DataDir, cfg.MieruBin)
+	s.rules = rules.NewManager(cfg.DataDir)
 	s.backups = backup.NewManager(backup.DefaultRoot, cfg.DataDir, cfg.Version)
 	funcs := template.FuncMap{
 		"human":        mita.HumanBytes,
@@ -86,7 +89,7 @@ func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *S
 		"shortVersion": shortPanelVersion,
 	}
 	s.pages = buildTemplates(funcs, []string{
-		"login", "dashboard", "users", "user", "connections", "server", "outbounds", "terminal", "diagnostics", "settings", "backups", "config_history", "config_version", "whatsnew", "updates", "sub",
+		"login", "login2fa", "dashboard", "users", "user", "connections", "server", "outbounds", "terminal", "diagnostics", "settings", "backups", "config_history", "config_version", "whatsnew", "updates", "sub",
 	})
 	s.startBackground()
 	return s
@@ -188,9 +191,12 @@ func (s *Server) Handler() http.Handler {
 	})
 	mux.HandleFunc("GET /login", s.handleLoginPage)
 	mux.HandleFunc("POST /login", s.handleLogin)
+	mux.HandleFunc("GET /login/2fa", s.handleLogin2FA)
+	mux.HandleFunc("POST /login/2fa", s.handleLogin2FA)
 	mux.HandleFunc("POST /logout", s.handleLogout)
 	mux.HandleFunc("GET /sub/{token}", s.handleSubscriptionPage)
 	mux.HandleFunc("GET /sub/{token}/{format}", s.handleSubscription)
+	mux.HandleFunc("GET /sub/rules/{name}", s.handleRuleAsset)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /metrics", s.handleMetrics)
 	mux.HandleFunc("GET /api/monitoring", s.handleMonitoringJSON)
@@ -239,6 +245,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /settings", s.auth(http.HandlerFunc(s.handleSettingsSave)))
 	mux.Handle("POST /settings/updates", s.auth(http.HandlerFunc(s.handleUpdateSettings)))
 	mux.Handle("POST /settings/password", s.auth(http.HandlerFunc(s.handlePasswordChange)))
+	mux.Handle("POST /settings/2fa/start", s.auth(http.HandlerFunc(s.handleTOTPStart)))
+	mux.Handle("POST /settings/2fa/enable", s.auth(http.HandlerFunc(s.handleTOTPEnable)))
+	mux.Handle("POST /settings/2fa/policy", s.auth(http.HandlerFunc(s.handleTOTPPolicy)))
 	mux.Handle("POST /settings/monitoring", s.auth(http.HandlerFunc(s.handleMonitoringSettings)))
 	mux.Handle("POST /settings/monitoring/token", s.auth(http.HandlerFunc(s.handleMonitoringToken)))
 	mux.Handle("GET /backups", s.auth(http.HandlerFunc(s.handleBackups)))
@@ -254,7 +263,37 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/jobs/{id}", s.auth(http.HandlerFunc(s.handleAPIJob)))
 	mux.Handle("GET /api/traffic", s.auth(http.HandlerFunc(s.handleAPITraffic)))
 
-	return s.securityHeaders(s.loadSession(mux))
+	return s.securityHeaders(s.subPathRouter(s.loadSession(mux)))
+}
+
+// subPathRouter keeps legacy /sub URLs working while exposing the current
+// subscription prefix from settings. The panel itself remains at its existing
+// paths; only subscription URLs move.
+func (s *Server) subPathRouter(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		base := s.subBasePath()
+		if base == "" || base == "sub" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		prefix := "/" + base
+		if r.URL.Path == prefix {
+			target := prefix + "/"
+			if r.URL.RawQuery != "" {
+				target += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, target, http.StatusTemporaryRedirect)
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, prefix+"/") {
+			clone := r.Clone(r.Context())
+			clone.URL.Path = "/sub/" + strings.TrimPrefix(r.URL.Path, prefix+"/")
+			clone.URL.RawPath = ""
+			next.ServeHTTP(w, clone)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) securityHeaders(next http.Handler) http.Handler {
@@ -310,6 +349,13 @@ func (s *Server) auth(next http.Handler) http.Handler {
 			http.Redirect(w, r, "/settings?force=1", http.StatusSeeOther)
 			return
 		}
+		if admin != nil && s.require2FA() && !admin.TOTPEnabled {
+			allowed := r.URL.Path == "/settings" || r.URL.Path == "/settings/2fa/start" || r.URL.Path == "/settings/2fa/enable" || r.URL.Path == "/settings/2fa/policy" || r.URL.Path == "/logout"
+			if !allowed {
+				http.Redirect(w, r, "/settings?force=2fa", http.StatusSeeOther)
+				return
+			}
+		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			if err := s.checkCSRF(r); err != nil {
 				http.Error(w, T(s.lang(r), "errors.csrf"), http.StatusForbidden)
@@ -341,11 +387,68 @@ func (s *Server) checkCSRF(r *http.Request) error {
 }
 
 func (s *Server) clientIP(r *http.Request) string {
+	remote := remoteHost(r)
+	if remote == "" {
+		return r.RemoteAddr
+	}
+	if !s.trustedProxy(remote) {
+		return remote
+	}
+	xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For"))
+	if xff == "" {
+		return remote
+	}
+	parts := strings.Split(xff, ",")
+	for i := len(parts) - 1; i >= 0; i-- {
+		ip := strings.TrimSpace(parts[i])
+		if net.ParseIP(ip) == nil {
+			continue
+		}
+		if !s.trustedProxy(ip) {
+			return ip
+		}
+	}
+	return remote
+}
+
+func remoteHost(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
 	}
 	return host
+}
+
+func (s *Server) trustedProxy(ip string) bool {
+	parsed := net.ParseIP(strings.TrimSpace(ip))
+	if parsed == nil {
+		return false
+	}
+	raw := s.setting("trusted_proxies", "127.0.0.1/32,::1/128")
+	for _, entry := range strings.FieldsFunc(raw, func(r rune) bool { return r == ',' || r == '\n' || r == ' ' || r == '\t' }) {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		if strings.Contains(entry, "/") {
+			_, network, err := net.ParseCIDR(entry)
+			if err == nil && network.Contains(parsed) {
+				return true
+			}
+			continue
+		}
+		if candidate := net.ParseIP(entry); candidate != nil && candidate.Equal(parsed) {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Server) requestSecure(r *http.Request) bool {
+	if r.TLS != nil {
+		return true
+	}
+	return s.trustedProxy(remoteHost(r)) && strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Forwarded-Proto")), "https")
 }
 
 func (s *Server) lang(r *http.Request) string {
@@ -377,6 +480,45 @@ func (s *Server) setting(key, def string) string {
 		return v
 	}
 	return def
+}
+
+func validBasePath(v string) bool {
+	if len(v) < 1 || len(v) > 32 {
+		return false
+	}
+	for _, r := range v {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
+func (s *Server) subBasePath() string {
+	v := strings.Trim(strings.TrimSpace(s.setting("sub_base_path", "sub")), "/")
+	if !validSubPath(v) {
+		return "sub"
+	}
+	return v
+}
+
+func validSubPath(v string) bool {
+	if !validBasePath(v) {
+		return false
+	}
+	switch v {
+	case "login", "login2fa", "static", "api", "server", "settings", "outbounds", "users", "terminal", "diagnostics", "backups", "updates", "connections", "lang", "theme", "healthz", "metrics", "manifest.webmanifest", "sw.js":
+		return false
+	}
+	return true
+}
+
+func (s *Server) routingMode() string {
+	if s.setting("routing_mode", "all") == "ru-direct" {
+		return "ru-direct"
+	}
+	return "all"
 }
 
 func (s *Server) publicHost(r *http.Request) string {
@@ -415,10 +557,7 @@ func (s *Server) baseURL(r *http.Request) string {
 		return strings.TrimRight(v, "/")
 	}
 	scheme := "http"
-	if r.TLS != nil {
-		scheme = "https"
-	}
-	if r.Header.Get("X-Forwarded-Proto") == "https" {
+	if s.requestSecure(r) {
 		scheme = "https"
 	}
 	return scheme + "://" + r.Host

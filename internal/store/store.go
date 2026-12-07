@@ -57,6 +57,7 @@ func (s *Store) ClearRuntimeData() error {
 		`DELETE FROM audit`,
 		`DELETE FROM sessions`,
 		`DELETE FROM login_attempts`,
+		`DELETE FROM login_challenges`,
 	} {
 		if _, err := s.db.Exec(stmt); err != nil {
 			return err
@@ -149,6 +150,14 @@ func (s *Store) Migrate() error {
 			ts INTEGER NOT NULL
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_login_ip_ts ON login_attempts(ip, ts)`,
+		`CREATE TABLE IF NOT EXISTS login_challenges (
+			token_hash TEXT PRIMARY KEY,
+			admin_id INTEGER NOT NULL,
+			expires_at INTEGER NOT NULL,
+			attempts INTEGER NOT NULL DEFAULT 0,
+			created_at INTEGER NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_login_challenges_expiry ON login_challenges(expires_at)`,
 		`CREATE TABLE IF NOT EXISTS config_versions (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			ts TEXT NOT NULL,
@@ -167,6 +176,19 @@ func (s *Store) Migrate() error {
 	}
 	if err := s.ensureColumn("users", "tags", "TEXT NOT NULL DEFAULT ''"); err != nil {
 		return fmt.Errorf("migrate tags: %w", err)
+	}
+	for _, column := range []struct {
+		name string
+		def  string
+	}{
+		{"totp_secret_enc", "TEXT NOT NULL DEFAULT ''"},
+		{"totp_enabled", "INTEGER NOT NULL DEFAULT 0"},
+		{"totp_last_step", "INTEGER NOT NULL DEFAULT 0"},
+		{"totp_recovery", "TEXT NOT NULL DEFAULT ''"},
+	} {
+		if err := s.ensureColumn("admins", column.name, column.def); err != nil {
+			return fmt.Errorf("migrate %s: %w", column.name, err)
+		}
 	}
 	return nil
 }
@@ -236,12 +258,16 @@ func (s *Store) AllSettings() (map[string]string, error) {
 // ---------- admins ----------
 
 type Admin struct {
-	ID           int64
-	Username     string
-	PasswordHash string
-	MustChange   bool
-	CreatedAt    string
-	LastLogin    string
+	ID            int64
+	Username      string
+	PasswordHash  string
+	MustChange    bool
+	CreatedAt     string
+	LastLogin     string
+	TOTPSecretEnc string
+	TOTPEnabled   bool
+	TOTPLastStep  int64
+	TOTPRecovery  string
 }
 
 func (s *Store) CountAdmins() (int, error) {
@@ -262,17 +288,20 @@ func (s *Store) CreateAdmin(username, hash string, mustChange bool) (*Admin, err
 }
 
 func (s *Store) AdminByUsername(username string) (*Admin, error) {
-	return s.scanAdmin(`SELECT id, username, password_hash, must_change, created_at, last_login FROM admins WHERE username = ?`, username)
+	return s.scanAdmin(`SELECT id, username, password_hash, must_change, created_at, last_login,
+		totp_secret_enc, totp_enabled, totp_last_step, totp_recovery FROM admins WHERE username = ?`, username)
 }
 
 func (s *Store) AdminByID(id int64) (*Admin, error) {
-	return s.scanAdmin(`SELECT id, username, password_hash, must_change, created_at, last_login FROM admins WHERE id = ?`, id)
+	return s.scanAdmin(`SELECT id, username, password_hash, must_change, created_at, last_login,
+		totp_secret_enc, totp_enabled, totp_last_step, totp_recovery FROM admins WHERE id = ?`, id)
 }
 
 func (s *Store) scanAdmin(query string, arg any) (*Admin, error) {
 	var a Admin
-	var must int
-	err := s.db.QueryRow(query, arg).Scan(&a.ID, &a.Username, &a.PasswordHash, &must, &a.CreatedAt, &a.LastLogin)
+	var must, totp int
+	err := s.db.QueryRow(query, arg).Scan(&a.ID, &a.Username, &a.PasswordHash, &must, &a.CreatedAt, &a.LastLogin,
+		&a.TOTPSecretEnc, &totp, &a.TOTPLastStep, &a.TOTPRecovery)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -280,6 +309,7 @@ func (s *Store) scanAdmin(query string, arg any) (*Admin, error) {
 		return nil, err
 	}
 	a.MustChange = must != 0
+	a.TOTPEnabled = totp != 0
 	return &a, nil
 }
 
@@ -290,6 +320,66 @@ func (s *Store) UpdateAdminPassword(id int64, hash string, mustChange bool) erro
 
 func (s *Store) TouchAdminLogin(id int64) error {
 	_, err := s.db.Exec(`UPDATE admins SET last_login = ? WHERE id = ?`, time.Now().UTC().Format(timeLayout), id)
+	return err
+}
+
+func (s *Store) SetAdminTOTP(id int64, secretEnc string, enabled bool, recovery string) error {
+	_, err := s.db.Exec(`UPDATE admins SET totp_secret_enc = ?, totp_enabled = ?, totp_recovery = ? WHERE id = ?`,
+		secretEnc, boolInt(enabled), recovery, id)
+	return err
+}
+
+func (s *Store) SetAdminTOTPStep(id int64, step int64) error {
+	_, err := s.db.Exec(`UPDATE admins SET totp_last_step = ? WHERE id = ?`, step, id)
+	return err
+}
+
+func (s *Store) ClearAdminTOTP(id int64) error {
+	_, err := s.db.Exec(`UPDATE admins SET totp_secret_enc = '', totp_enabled = 0, totp_last_step = 0, totp_recovery = '' WHERE id = ?`, id)
+	return err
+}
+
+// ---------- login challenges ----------
+
+type LoginChallenge struct {
+	TokenHash string
+	AdminID   int64
+	ExpiresAt int64
+	Attempts  int
+	CreatedAt int64
+}
+
+func (s *Store) CreateLoginChallenge(ch *LoginChallenge) error {
+	_, err := s.db.Exec(`INSERT INTO login_challenges(token_hash, admin_id, expires_at, attempts, created_at)
+		VALUES(?,?,?,?,?)`, ch.TokenHash, ch.AdminID, ch.ExpiresAt, ch.Attempts, ch.CreatedAt)
+	return err
+}
+
+func (s *Store) LoginChallengeByHash(hash string) (*LoginChallenge, error) {
+	var ch LoginChallenge
+	err := s.db.QueryRow(`SELECT token_hash, admin_id, expires_at, attempts, created_at FROM login_challenges WHERE token_hash = ?`, hash).
+		Scan(&ch.TokenHash, &ch.AdminID, &ch.ExpiresAt, &ch.Attempts, &ch.CreatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &ch, nil
+}
+
+func (s *Store) IncrementLoginChallengeAttempts(hash string) error {
+	_, err := s.db.Exec(`UPDATE login_challenges SET attempts = attempts + 1 WHERE token_hash = ?`, hash)
+	return err
+}
+
+func (s *Store) DeleteLoginChallenge(hash string) error {
+	_, err := s.db.Exec(`DELETE FROM login_challenges WHERE token_hash = ?`, hash)
+	return err
+}
+
+func (s *Store) DeleteExpiredLoginChallenges(now int64) error {
+	_, err := s.db.Exec(`DELETE FROM login_challenges WHERE expires_at < ?`, now)
 	return err
 }
 

@@ -21,6 +21,7 @@ type pageData struct {
 	Flash           string
 	Error           string
 	Warning         string
+	Login           bool
 	Demo            bool
 	Version         string
 	UpdateAvailable bool

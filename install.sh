@@ -5,7 +5,8 @@ set -euo pipefail
 
 REPO="${NOCTRA_REPO:-stbmrg/noctra-ui}"
 REF="${NOCTRA_REF:-refs/heads/main}"
-PANEL_VERSION="${NOCTRA_VERSION:-0.8.0}"
+PANEL_VERSION="${NOCTRA_VERSION:-0.8.1}"
+LOCAL_ADDR="${NOCTRA_LOCAL_ADDR:-}"
 BIN_NAME="noctra-ui"
 PREFIX="/usr/local/bin"
 ETC_DIR="/etc/noctra-ui"
@@ -43,6 +44,7 @@ Usage:
 Options:
   --port N            panel port (default 2096; interactive prompt on a TTY)
   --listen ADDR       listen address (default 0.0.0.0)
+  --local-addr ADDR   optional localhost-only metrics/health address (e.g. 127.0.0.1:2097)
   --domain DOMAIN     domain for the panel certificate / Let's Encrypt
   --email EMAIL       Let's Encrypt account email (optional)
   --self-signed       generate a self-signed certificate (no prompt)
@@ -110,6 +112,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --port) PORT="${2:?}"; PORT_SET="yes"; shift 2 ;;
     --listen) LISTEN="${2:?}"; shift 2 ;;
+    --local-addr) LOCAL_ADDR="${2:?}"; shift 2 ;;
     --domain) PANEL_DOMAIN="${2:?}"; shift 2 ;;
     --email) LETSENCRYPT_EMAIL="${2:?}"; ACME_EMAIL="${2:?}"; shift 2 ;;
     --self-signed) TLS_MODE="self"; shift ;;
@@ -531,6 +534,7 @@ EXTRA_ARGS=""
 [[ -n "$TLS_CERT" ]] && EXTRA_ARGS+=" --tls-cert ${TLS_CERT}"
 [[ -n "$TLS_KEY" ]] && EXTRA_ARGS+=" --tls-key ${TLS_KEY}"
 [[ -n "$PANEL_URL" ]] && EXTRA_ARGS+=" --panel-url ${PANEL_URL}"
+[[ -n "$LOCAL_ADDR" ]] && EXTRA_ARGS+=" --local-addr ${LOCAL_ADDR}"
 cat > "$SERVICE" <<EOF
 [Unit]
 Description=Noctra UI (panel for the mieru proxy)

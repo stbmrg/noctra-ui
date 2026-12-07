@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>{{.Title}} · {{.PanelTitle}}</title>
+  <title>{{.Title}}{{if not .Login}} · {{.PanelTitle}}{{end}}</title>
   <link rel="stylesheet" href="/static/app.css?v={{.Version}}">
   {{if eq .Active "terminal"}}<link rel="stylesheet" href="/static/xterm.css?v={{.Version}}">{{end}}
-  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  {{if not .Login}}<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">{{end}}
   <meta name="theme-color" content="#0b0f18">
 </head>
 <body>

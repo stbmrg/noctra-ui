@@ -1,0 +1,14 @@
+{{define "content"}}
+<div class="auth-card">
+  <h2>{{.T "login.2fa_title"}}</h2>
+  <p class="muted">{{.T "login.2fa_subtitle"}}</p>
+  <form method="post" action="/login/2fa" class="stack">
+    <label class="field">
+      <span>{{.T "login.2fa_code"}}</span>
+      <input class="input mono" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required autofocus>
+    </label>
+    <button class="btn btn-primary btn-block" type="submit">{{.T "login.2fa_submit"}}</button>
+  </form>
+  <div class="auth-foot">mieru</div>
+</div>
+{{end}}

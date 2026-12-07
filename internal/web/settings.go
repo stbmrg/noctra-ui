@@ -3,18 +3,21 @@ package web
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"strings"
 	"time"
 
+	"github.com/stbmrg/noctra-ui/internal/cryptox"
 	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
 type settingsData struct {
 	Settings          map[string]string
 	Forced            bool
+	Forced2FA         bool
 	Audit             []store.AuditEntry
 	BBR               string
 	BBRAvailable      bool
@@ -26,14 +29,20 @@ type settingsData struct {
 	AutoTime          string
 	AutoLastPanel     string
 	AutoLastMita      string
+	TOTPEnabled       bool
+	TOTPPending       bool
+	TOTPQR            string
+	RecoveryCodes     []string
+	Require2FA        bool
 }
 
 func (s *Server) settingsData(r *http.Request) *settingsData {
 	all, _ := s.st.AllSettings()
 	audit, _ := s.st.RecentAudit(30)
-	return &settingsData{
+	d := &settingsData{
 		Settings:          all,
 		Forced:            r.URL.Query().Get("force") == "1",
+		Forced2FA:         r.URL.Query().Get("force") == "2fa",
 		Audit:             audit,
 		BBR:               checkBBR(context.Background()),
 		BBRAvailable:      bbrAvailable(),
@@ -45,7 +54,18 @@ func (s *Server) settingsData(r *http.Request) *settingsData {
 		AutoTime:          s.setting("auto_update_time", "04:00"),
 		AutoLastPanel:     s.setting("auto_update_last_panel", ""),
 		AutoLastMita:      s.setting("auto_update_last_mita", ""),
+		Require2FA:        s.require2FA(),
 	}
+	if admin := adminFrom(r); admin != nil {
+		d.TOTPEnabled = admin.TOTPEnabled
+		if admin.TOTPSecretEnc != "" && !admin.TOTPEnabled {
+			if secret, err := cryptox.Decrypt(s.key, admin.TOTPSecretEnc); err == nil && secret != "" {
+				d.TOTPPending = true
+				d.TOTPQR = qrDataURL(totpProvisioningURL("Noctra UI", admin.Username, secret))
+			}
+		}
+	}
+	return d
 }
 
 func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
@@ -128,6 +148,25 @@ func applyBBR(enable bool) error {
 	return nil
 }
 
+func validProxyList(raw string) bool {
+	for _, entry := range strings.FieldsFunc(raw, func(r rune) bool { return r == ',' || r == '\n' || r == ' ' || r == '\t' }) {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		if strings.Contains(entry, "/") {
+			if _, _, err := net.ParseCIDR(entry); err != nil {
+				return false
+			}
+			continue
+		}
+		if net.ParseIP(entry) == nil {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "settings", pageData{Title: T(s.lang(r), "settings.title"), Active: "settings", Data: s.settingsData(r)})
 }
@@ -137,7 +176,7 @@ func (s *Server) handleLang(w http.ResponseWriter, r *http.Request) {
 	if code != "ru" && code != "en" {
 		code = "ru"
 	}
-	http.SetCookie(w, &http.Cookie{Name: "noctra_lang", Value: code, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil})
+	http.SetCookie(w, &http.Cookie{Name: "noctra_lang", Value: code, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode, Secure: s.requestSecure(r)})
 	redirectBack(w, r)
 }
 
@@ -146,7 +185,7 @@ func (s *Server) handleTheme(w http.ResponseWriter, r *http.Request) {
 	if name != "dark" && name != "light" {
 		name = "dark"
 	}
-	http.SetCookie(w, &http.Cookie{Name: "noctra_theme", Value: name, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil})
+	http.SetCookie(w, &http.Cookie{Name: "noctra_theme", Value: name, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode, Secure: s.requestSecure(r)})
 	redirectBack(w, r)
 }
 
@@ -183,11 +222,59 @@ func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 		"default_handshake":    r.FormValue("default_handshake"),
 		"default_multiplexing": r.FormValue("default_multiplexing"),
 	}
+	if r.Form.Has("sub_base_path") {
+		subPath := strings.Trim(strings.TrimSpace(r.FormValue("sub_base_path")), "/")
+		if !validSubPath(subPath) {
+			s.render(w, r, "settings", pageData{
+				Title: T(lang, "settings.title"), Active: "settings",
+				Error: T(lang, "settings.invalid_sub_path"), Data: s.settingsData(r),
+			})
+			return
+		}
+		updates["sub_base_path"] = subPath
+	}
+	if r.Form.Has("trusted_proxies") {
+		proxies := strings.TrimSpace(r.FormValue("trusted_proxies"))
+		if proxies == "" {
+			proxies = "127.0.0.1/32,::1/128"
+		}
+		if !validProxyList(proxies) {
+			s.render(w, r, "settings", pageData{
+				Title: T(lang, "settings.title"), Active: "settings",
+				Error: T(lang, "settings.invalid_trusted_proxies"), Data: s.settingsData(r),
+			})
+			return
+		}
+		updates["trusted_proxies"] = proxies
+	}
+	if r.Form.Has("routing_mode") {
+		mode := strings.TrimSpace(r.FormValue("routing_mode"))
+		if mode != "ru-direct" {
+			mode = "all"
+		}
+		updates["routing_mode"] = mode
+	}
+	if r.Form.Has("routing_direct") {
+		updates["routing_direct"] = strings.TrimSpace(r.FormValue("routing_direct"))
+	}
+	if r.Form.Has("routing_proxy") {
+		updates["routing_proxy"] = strings.TrimSpace(r.FormValue("routing_proxy"))
+	}
+	if r.Form.Has("routing_block") {
+		updates["routing_block"] = strings.TrimSpace(r.FormValue("routing_block"))
+	}
 	for k, v := range updates {
 		if err := s.st.SetSetting(k, v); err != nil {
 			http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
 			return
 		}
+	}
+	if updates["routing_mode"] == "ru-direct" && s.rules != nil {
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+			defer cancel()
+			_ = s.rules.Sync(ctx)
+		}()
 	}
 	if r.FormValue("bbr_present") == "1" && r.FormValue("bbr_available") == "1" {
 		enabled := r.FormValue("bbr") == "on"
@@ -200,7 +287,7 @@ func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	secure := r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
+	secure := s.requestSecure(r)
 	http.SetCookie(w, &http.Cookie{Name: "noctra_lang", Value: lang, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode, Secure: secure})
 	http.SetCookie(w, &http.Cookie{Name: "noctra_theme", Value: theme, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode, Secure: secure})
 	if admin := adminFrom(r); admin != nil {

@@ -18,6 +18,17 @@ formats so that Hiddify, Clash-family clients and the official mieru client can 
 The base URL comes from **Settings → Panel base URL** (or `--panel-url` during installation). If it is
 empty, the panel uses the current request host.
 
+## Subscriptions path
+
+The default is `/sub/<token>`. Under **Settings → Access and client routing** you can use
+another prefix, for example `/s7K2mQ/<token>`. Legacy `/sub/<token>` URLs keep working, so
+previously issued links do not break.
+
+Clash/mihomo routing is configured in the same place: **All through proxy** (the old behaviour)
+or **Russia direct**. Russia direct emits rule providers and a DNS policy; MIT-compatible
+sources are mirrored at `/{sub}/rules/...`. If the mirror is not ready, upstream URLs are used.
+The Hiddify subscription is unchanged.
+
 ## Headers
 
 Every subscription response includes:

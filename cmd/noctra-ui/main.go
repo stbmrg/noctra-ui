@@ -101,7 +101,7 @@ func run(cfg *config.Config) error {
 		IdleTimeout:       90 * time.Second,
 	}
 
-	errCh := make(chan error, 1)
+	errCh := make(chan error, 2)
 	go func() {
 		if cfg.TLSCert != "" && cfg.TLSKey != "" {
 			cert, err := tls.LoadX509KeyPair(cfg.TLSCert, cfg.TLSKey)
@@ -118,6 +118,20 @@ func run(cfg *config.Config) error {
 		errCh <- httpSrv.ListenAndServe()
 	}()
 
+	var localSrv *http.Server
+	if cfg.LocalAddr != "" {
+		localSrv = &http.Server{
+			Addr:              cfg.LocalAddr,
+			Handler:           srv.LocalHandler(),
+			ReadHeaderTimeout: 10 * time.Second,
+			IdleTimeout:       30 * time.Second,
+		}
+		go func() {
+			log.Printf("Noctra UI local health/metrics on http://%s", cfg.LocalAddr)
+			errCh <- localSrv.ListenAndServe()
+		}()
+	}
+
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
 	select {
@@ -130,6 +144,9 @@ func run(cfg *config.Config) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 		defer cancel()
 		_ = httpSrv.Shutdown(ctx)
+		if localSrv != nil {
+			_ = localSrv.Shutdown(ctx)
+		}
 	}
 	return nil
 }
@@ -150,6 +167,13 @@ func seed(st *store.Store, cfg *config.Config) error {
 		"auto_mita_update":     "off",
 		"auto_update_time":     "04:00",
 		"monitoring_enabled":   "off",
+		"trusted_proxies":      "127.0.0.1/32,::1/128",
+		"sub_base_path":        "sub",
+		"routing_mode":         "all",
+		"routing_direct":       "",
+		"routing_proxy":        "",
+		"routing_block":        "",
+		"require_2fa":          "off",
 	}
 	for k, v := range defaults {
 		if _, ok, err := st.GetSetting(k); err != nil {

@@ -1,6 +1,6 @@
 {{define "content"}}
 <div class="auth-card">
-  <div class="auth-brand"><span class="brand-mark">{{template "i-logo"}}</span><b>{{.PanelTitle}}</b></div>
+  <div class="auth-brand"><b>mieru</b></div>
   <h2>{{.T "login.title"}}</h2>
   <p class="muted">{{.T "login.subtitle"}}</p>
   <form method="post" action="/login" class="stack">
@@ -14,6 +14,6 @@
     </label>
     <button class="btn btn-primary btn-block" type="submit">{{.T "login.submit"}}</button>
   </form>
-  <div class="auth-foot">{{.PanelTitle}} · mieru</div>
+  <div class="auth-foot">mieru</div>
 </div>
 {{end}}

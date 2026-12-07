@@ -1,6 +1,6 @@
 {{define "content"}}
 {{$s := .Data.Settings}}
-{{if .Data.Forced}}<div class="banner banner-warn">{{template "i-alert"}} <b>{{.T "settings.forced"}}</b> {{.T "login.must_change"}}</div>{{end}}
+{{if .Data.Forced2FA}}<div class="banner banner-warn">{{template "i-alert"}} <b>{{.T "settings.forced_2fa"}}</b></div>{{else if .Data.Forced}}<div class="banner banner-warn">{{template "i-alert"}} <b>{{.T "settings.forced"}}</b> {{.T "login.must_change"}}</div>{{end}}
 
 <div class="grid grid-2">
   <section class="card">
@@ -75,6 +75,38 @@
       </label>
       <label class="switch-row"><input type="checkbox" name="logout_all"><span><b>{{.T "settings.logout_all"}}</b><small>{{.T "settings.logout_all_help"}}</small></span></label>
     </div>
+    <h3 class="subhead">{{.T "settings.access_routing"}}</h3>
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "settings.sub_base_path"}}</span>
+        <input class="input mono" name="sub_base_path" value="{{default "sub" (index $s "sub_base_path")}}" maxlength="32" pattern="[A-Za-z0-9_-]+">
+        <small class="hint">{{.T "settings.sub_base_path_help"}}</small>
+      </label>
+      <label class="field"><span>{{.T "settings.trusted_proxies"}}</span>
+        <input class="input mono" name="trusted_proxies" value="{{default "127.0.0.1/32,::1/128" (index $s "trusted_proxies")}}" placeholder="127.0.0.1/32,::1/128">
+        <small class="hint">{{.T "settings.trusted_proxies_help"}}</small>
+      </label>
+    </div>
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "settings.routing_mode"}}</span>
+        <select class="select" name="routing_mode">
+          <option value="all" {{if eq (default "all" (index $s "routing_mode")) "all"}}selected{{end}}>{{.T "settings.routing_all"}}</option>
+          <option value="ru-direct" {{if eq (index $s "routing_mode") "ru-direct"}}selected{{end}}>{{.T "settings.routing_ru_direct"}}</option>
+        </select>
+        <small class="hint">{{.T "settings.routing_mode_help"}}</small>
+      </label>
+    </div>
+    <div class="grid grid-3 compact">
+      <label class="field"><span>{{.T "settings.routing_direct"}}</span>
+        <textarea class="input mono" name="routing_direct" rows="4" placeholder="yandex.ru, 192.168.0.0/16">{{index $s "routing_direct"}}</textarea>
+      </label>
+      <label class="field"><span>{{.T "settings.routing_proxy"}}</span>
+        <textarea class="input mono" name="routing_proxy" rows="4" placeholder="youtube.com">{{index $s "routing_proxy"}}</textarea>
+      </label>
+      <label class="field"><span>{{.T "settings.routing_block"}}</span>
+        <textarea class="input mono" name="routing_block" rows="4" placeholder="ads.example.com">{{index $s "routing_block"}}</textarea>
+      </label>
+    </div>
+    <p class="hint">{{.T "settings.routing_custom_help"}}</p>
     <h3 class="subhead">{{.T "settings.network"}}</h3>
     <label class="switch-row"><input type="checkbox" name="bbr" {{if eq .Data.BBR "bbr"}}checked{{end}} {{if not .Data.BBRAvailable}}disabled{{end}}>
       <span><b>{{.T "settings.bbr"}}</b><small>{{.T "settings.bbr_help"}}</small></span>
@@ -123,6 +155,40 @@
       {{if .Data.MonitoringToken}}<button class="btn btn-ghost" type="submit" formaction="/settings/monitoring/token" data-confirm="{{.T "settings.monitoring_rotate_confirm"}}">{{.T "settings.monitoring_rotate"}}</button>{{end}}
     </div>
   </form>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "settings.totp"}}</h2><span class="badge {{if .Data.TOTPEnabled}}badge-ok{{else}}badge-muted{{end}}">{{if .Data.TOTPEnabled}}{{.T "settings.totp_on"}}{{else}}{{.T "settings.totp_off"}}{{end}}</span></div>
+  <div class="card-body stack">
+    {{if .Data.RecoveryCodes}}
+    <div class="banner banner-warn">{{template "i-alert"}} <div><b>{{.T "settings.totp_recovery_title"}}</b><br>{{.T "settings.totp_recovery_help"}}</div></div>
+    <pre class="code">{{range .Data.RecoveryCodes}}{{.}}{{"\n"}}{{end}}</pre>
+    {{end}}
+    {{if .Data.TOTPEnabled}}
+    <p class="hint">{{.T "settings.totp_enabled_help"}}</p>
+    <form method="post" action="/settings/2fa/policy" class="stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label class="switch-row"><input type="checkbox" name="require_2fa" {{if .Data.Require2FA}}checked{{end}}><span><b>{{.T "settings.totp_require"}}</b><small>{{.T "settings.totp_require_help"}}</small></span></label>
+      <div><button class="btn btn-ghost btn-sm" type="submit">{{.T "common.save"}}</button></div>
+    </form>
+    {{else if .Data.TOTPPending}}
+    <div class="grid grid-2 compact">
+      <div class="qr-box big">{{if .Data.TOTPQR}}<img src="{{safeURL .Data.TOTPQR}}" alt="TOTP QR" width="220" height="220">{{end}}</div>
+      <form method="post" action="/settings/2fa/enable" class="stack">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <p class="hint">{{.T "settings.totp_scan"}}</p>
+        <label class="field"><span>{{.T "settings.totp_code"}}</span><input class="input mono" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label>
+        <div><button class="btn btn-primary" type="submit">{{.T "settings.totp_enable"}}</button></div>
+      </form>
+    </div>
+    {{else}}
+    <p class="hint">{{.T "settings.totp_intro"}}</p>
+    <form method="post" action="/settings/2fa/start">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="btn btn-primary" type="submit">{{.T "settings.totp_start"}}</button>
+    </form>
+    {{end}}
+  </div>
 </section>
 
 <section class="card">

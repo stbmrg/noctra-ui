@@ -1,5 +1,29 @@
 # История изменений / Changelog
 
+## 0.8.1 — безопасность и клиентская маршрутизация / security and client routing
+
+### Русский
+
+- **TOTP/2FA**: вход по коду из приложения-аутентификатора, одноразовые резервные коды, защита от повтора, сброс через `sudo noctra-ui`.
+- **Доверенные прокси**: `X-Forwarded-For` и `X-Forwarded-Proto` читаются только от разрешённых IP/CIDR; исправлены реальный IP для rate-limit и `Secure` cookie за Caddy/nginx.
+- **Отдельный путь подписок**: настраиваемый `sub_base_path`, старые `/sub/...` ссылки продолжают работать.
+- **Россия напрямую**: новый режим подписки для Clash/mihomo с российскими доменами/IP, DNS и rule-providers.
+- **Зеркало правил**: MIT-совместимые списки скачиваются в панель и раздаются по `/{sub}/rules/...`; GPL/безлицензионные источники не зеркалируются.
+- **Свои правила маршрутизации**: direct/proxy/block списки в настройках.
+- **Локальные health/metrics**: отдельный loopback-адрес `--local-addr` для Zabbix/Prometheus.
+- **Нейтральный экран входа**: без названия панели и favicon до аутентификации.
+
+### English
+
+- **TOTP/2FA**: authenticator-app sign-in, one-time recovery codes, replay protection and reset via `sudo noctra-ui`.
+- **Trusted proxies**: `X-Forwarded-For` and `X-Forwarded-Proto` are accepted only from configured IP/CIDR; fixes real client IP for rate limiting and `Secure` cookies behind Caddy/nginx.
+- **Separate subscriptions path**: configurable `sub_base_path`; legacy `/sub/...` links keep working.
+- **Russia direct**: new Clash/mihomo subscription mode with Russian domains/IPs, DNS and rule providers.
+- **Rules mirror**: MIT-compatible lists are downloaded by the panel and served at `/{sub}/rules/...`; GPL/no-license sources are not mirrored.
+- **Custom routing lists**: direct/proxy/block lists in settings.
+- **Local health/metrics**: optional loopback `--local-addr` listener for Zabbix/Prometheus.
+- **Neutral sign-in screen**: no panel name or favicon before authentication.
+
 ## 0.8.0 — стабильный релиз / stable release
 
 **Установка / Install**
