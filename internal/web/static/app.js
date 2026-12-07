@@ -703,12 +703,24 @@
       outboundsForm.dispatchEvent(new Event("input", { bubbles: true }));
     });
 
+    outboundsForm.addEventListener("change", (event) => {
+      const toggle = event.target.closest("[data-rule-enabled]");
+      if (!toggle) return;
+      const row = toggle.closest("[data-egress-row]");
+      if (!row) return;
+      const hidden = row.querySelector('input[name="rule_enabled"]');
+      if (hidden) hidden.value = toggle.checked ? "1" : "0";
+      row.dataset.disabled = toggle.checked ? "false" : "true";
+      outboundsForm.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
     // rule importer: parse a small list in the browser; the server still
     // validates the resulting rule and its total size.
     const importDialog = $("#rule-import-dialog");
-    const IMPORT_MAX_LINES = 3000;
-    const IMPORT_MAX_BYTES = 1024 * 1024;
-    const RULE_MAX_ENTRIES = 10000;
+    const IMPORT_MAX_LINES = 30000;
+    const IMPORT_MAX_BYTES = 5 * 1024 * 1024;
+    const PART_SIZE = 3000;
+    const SERVER_MAX_ENTRIES = 30000;
     let importRow = null;
     let importTimer = 0;
     let importParsed = null;
@@ -778,8 +790,21 @@
       const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
       let format = requestedFormat || "auto";
       if (format === "auto") {
-        if (/^\s*route(?:\s+-p)?\s+add\b/im.test(text)) format = "bat";
+        const trimmed = String(text || "").trim();
+        if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+          try {
+            const parsed = JSON.parse(trimmed);
+            if (Array.isArray(parsed)) format = "amnezia";
+            else if (parsed && Array.isArray(parsed.rules)) format = "singbox";
+            else format = "iplist";
+          } catch (err) {
+            format = "text";
+          }
+        } else if (/^\s*route(?:\s+-p)?\s+add\b/im.test(text)) format = "bat";
         else if (/^\s*kvas\s+add\b/im.test(text)) format = "kvas";
+        else if (/^\s*(?:ipset|nfset)=\//im.test(text)) format = "ipset";
+        else if (/^\s*(?:DOMAIN|DOMAIN-SUFFIX|IP-CIDR|IP-CIDR6),/im.test(text)) format = "clashx";
+        else if (/^\s*add\s+list=/im.test(text) || /^\/ip\s+firewall\s+address-list/im.test(text)) format = "mikrotik";
         else format = "text";
       }
       const domains = new Set();
@@ -791,6 +816,41 @@
         if (result === "duplicate") duplicates++;
         else if (result === "skipped") skipped++;
       };
+      if (format === "singbox" || format === "iplist" || format === "amnezia") {
+        let parsed;
+        try {
+          parsed = JSON.parse(String(text || "").trim());
+        } catch (err) {
+          return { format, domains, ips, skipped, duplicates, lines: 1, error: "json" };
+        }
+        if (format === "singbox") {
+          const rules = Array.isArray(parsed.rules) ? parsed.rules : [];
+          for (const rule of rules) {
+            for (const key of ["domain", "domain_suffix", "domain_keyword"]) {
+              if (!Array.isArray(rule[key])) continue;
+              for (const value of rule[key]) add(value);
+            }
+            if (!Array.isArray(rule.ip_cidr)) continue;
+            for (const value of rule.ip_cidr) add(value);
+          }
+        } else if (format === "iplist") {
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            for (const [domain, addresses] of Object.entries(parsed)) {
+              add(domain);
+              const list = Array.isArray(addresses) ? addresses : [addresses];
+              for (const value of list) add(value);
+            }
+          }
+        } else {
+          const items = Array.isArray(parsed) ? parsed : [];
+          for (const item of items) {
+            if (!item || typeof item !== "object") continue;
+            if (item.hostname) add(item.hostname);
+            if (item.ip) add(item.ip);
+          }
+        }
+        return { format, domains, ips, skipped, duplicates, lines: 1 };
+      }
       for (const rawLine of lines) {
         const line = rawLine.trim();
         if (!line || line.startsWith("#") || line.startsWith(";") || /^rem\b/i.test(line) || /^@echo\b/i.test(line)) continue;
@@ -808,6 +868,28 @@
           const match = line.match(/^kvas\s+add\s+(\S+)(?:\s+(\S+))?/i);
           if (!match) { skipped++; continue; }
           if (match[2] && /^(n|no|false|0)$/i.test(match[2])) continue;
+          add(match[1]);
+          continue;
+        }
+        if (format === "ipset") {
+          const match = line.match(/^(?:ipset|nfset)=\/([^/]+)\//i);
+          if (!match) { skipped++; continue; }
+          for (const value of match[1].split(",")) add(value);
+          continue;
+        }
+        if (format === "clashx") {
+          const parts = line.split(",").map((value) => value.trim());
+          if (parts.length < 2) { skipped++; continue; }
+          const kind = parts[0].toUpperCase();
+          const value = parts[1];
+          if (kind === "DOMAIN" || kind === "DOMAIN-SUFFIX" || kind === "HOST") add(value);
+          else if (kind === "IP-CIDR" || kind === "IP-CIDR6" || kind === "IP") add(value);
+          else skipped++;
+          continue;
+        }
+        if (format === "mikrotik") {
+          const match = line.match(/\baddress=([^\s]+)/i);
+          if (!match) { skipped++; continue; }
           add(match[1]);
           continue;
         }
@@ -840,6 +922,37 @@
         ips: splitRuleValues(ipsField ? ipsField.value : ""),
       };
     };
+    const ruleNameField = (row) => row.querySelector('[name="rule_name"]');
+    const ruleEntryCount = (row) => {
+      const values = currentRuleValues(row);
+      return values.domains.length + values.ips.length;
+    };
+    const allRuleRows = () => $$("#egress-rules [data-egress-row]");
+    const serverEntryCount = () => allRuleRows().reduce((sum, row) => sum + ruleEntryCount(row), 0);
+    const splitPartName = (row, defaultName) => {
+      const field = ruleNameField(row);
+      const raw = field ? field.value.trim() : "";
+      let base = raw.replace(/\s+\d+$/, "").trim() || defaultName;
+      if (base.length > 74) base = base.slice(0, 74).trim();
+      const used = new Set(allRuleRows()
+        .filter((candidate) => candidate !== row)
+        .map((candidate) => {
+          const candidateField = ruleNameField(candidate);
+          return candidateField ? candidateField.value.trim().toLowerCase() : "";
+        })
+        .filter(Boolean));
+      let candidate = base;
+      let suffix = 2;
+      while (true) {
+        let collision = false;
+        for (let i = 1; i <= 100; i += 1) {
+          if (used.has((candidate + " " + i).toLowerCase())) { collision = true; break; }
+        }
+        if (!collision) return candidate;
+        candidate = base + " (" + suffix + ")";
+        suffix += 1;
+      }
+    };
 
     const updateImportPreview = () => {
       if (!importDialog || !importRow) return;
@@ -852,8 +965,10 @@
       const batWarning = $("[data-import-bat-warning]", importDialog);
       const batConfirmWrap = $("[data-import-bat-confirm-wrap]", importDialog);
       const batConfirm = $("[data-import-bat-confirm]", importDialog);
+      const splitWarning = $("[data-import-split-warning]", importDialog);
       if (error) error.hidden = true;
       if (preview) preview.hidden = true;
+      if (splitWarning) splitWarning.hidden = true;
       if (apply) apply.disabled = true;
       if (!text.trim()) {
         if (batWarning) batWarning.hidden = true;
@@ -881,9 +996,24 @@
         setImportError(importDialog.dataset.msgEmpty || "");
         return;
       }
-      if (total > RULE_MAX_ENTRIES) {
-        setImportError((importDialog.dataset.msgRuleLimit || "%d").replace("%d", String(RULE_MAX_ENTRIES)));
+      const targetCurrent = ruleEntryCount(importRow);
+      const finalServerTotal = serverEntryCount() - targetCurrent + total;
+      if (finalServerTotal > SERVER_MAX_ENTRIES) {
+        setImportError(importDialog.dataset.msgServerLimit || "");
         return;
+      }
+      const parts = Math.ceil(total / PART_SIZE);
+      const baseName = splitPartName(importRow, importDialog.dataset.defaultPartName || "Import");
+      const splitText = $("[data-import-split-text]", importDialog);
+      const splitNames = $("[data-import-split-names]", importDialog);
+      if (splitWarning) splitWarning.hidden = parts <= 1;
+      if (parts > 1) {
+        if (splitText) {
+          let message = importDialog.dataset.msgSplit || "";
+          message = message.replace("%d", String(total)).replace("%d", String(parts));
+          splitText.textContent = message;
+        }
+        if (splitNames) splitNames.textContent = baseName + " 1 … " + baseName + " " + parts;
       }
       if (preview) {
         const setCount = (selector, value) => { const node = $(selector, importDialog); if (node) node.textContent = String(value); };
@@ -897,9 +1027,25 @@
         setImportError(importDialog.dataset.msgBatAck || "");
         return;
       }
-      importParsed = { parsed, mode, total };
+      importParsed = { parsed, mode, total, parts, baseName, finalDomains, finalIps };
       if (apply) apply.disabled = false;
     };
+    const splitEntries = (domains, ips) => {
+      const entries = [];
+      domains.forEach((value) => entries.push({ domain: value }));
+      ips.forEach((value) => entries.push({ ip: value }));
+      const parts = [];
+      for (let i = 0; i < entries.length; i += PART_SIZE) {
+        const chunk = { domains: [], ips: [] };
+        for (const entry of entries.slice(i, i + PART_SIZE)) {
+          if (entry.domain) chunk.domains.push(entry.domain);
+          else chunk.ips.push(entry.ip);
+        }
+        parts.push(chunk);
+      }
+      return parts;
+    };
+
     const importTitle = $("[data-import-title]", importDialog);
     const importBaseTitle = importTitle ? importTitle.textContent : "";
     function openRuleImport(row) {
@@ -934,13 +1080,51 @@
       const domainsField = importRow.querySelector('[name="rule_domains"]');
       const ipsField = importRow.querySelector('[name="rule_ips"]');
       if (!domainsField || !ipsField) return;
-      const existing = currentRuleValues(importRow);
-      const finalDomains = new Set(importParsed.mode === "replace" ? [] : existing.domains);
-      const finalIps = new Set(importParsed.mode === "replace" ? [] : existing.ips);
-      importParsed.parsed.domains.forEach((value) => finalDomains.add(value));
-      importParsed.parsed.ips.forEach((value) => finalIps.add(value));
-      domainsField.value = Array.from(finalDomains).join("\n");
-      ipsField.value = Array.from(finalIps).join("\n");
+      const parts = splitEntries(importParsed.finalDomains, importParsed.finalIps);
+      if (!parts.length) return;
+      const fillRow = (row, part, name) => {
+        const nameField = row.querySelector('[name="rule_name"]');
+        const domainsInput = row.querySelector('[name="rule_domains"]');
+        const ipsInput = row.querySelector('[name="rule_ips"]');
+        const header = row.querySelector(".egress-row-head b");
+        if (nameField && name) nameField.value = name;
+        if (domainsInput) domainsInput.value = part.domains.join("\n");
+        if (ipsInput) ipsInput.value = part.ips.join("\n");
+        if (header && name) header.textContent = name;
+      };
+      const targetNameField = importRow.querySelector('[name="rule_name"]');
+      const targetAction = importRow.querySelector('[name="rule_action"]');
+      const targetProxies = importRow.querySelector('[name="rule_proxies"]');
+      const targetEnabledField = importRow.querySelector('input[name="rule_enabled"]');
+      const targetEnabled = targetEnabledField ? targetEnabledField.value !== "0" : true;
+      if (parts.length === 1) {
+        fillRow(importRow, parts[0], "");
+      } else {
+        const firstName = importParsed.baseName + " 1";
+        fillRow(importRow, parts[0], firstName);
+        if (targetNameField) targetNameField.value = firstName;
+        let anchor = importRow;
+        for (let i = 1; i < parts.length; i += 1) {
+          const template = document.getElementById("egress-rule-template");
+          if (!template) break;
+          const clone = template.content.firstElementChild.cloneNode(true);
+          const partName = importParsed.baseName + " " + (i + 1);
+          fillRow(clone, parts[i], partName);
+          const cloneName = clone.querySelector('[name="rule_name"]');
+          const cloneAction = clone.querySelector('[name="rule_action"]');
+          const cloneProxies = clone.querySelector('[name="rule_proxies"]');
+          const cloneEnabled = clone.querySelector('input[name="rule_enabled"]');
+          const cloneToggle = clone.querySelector('[data-rule-enabled]');
+          if (cloneName) cloneName.value = partName;
+          if (cloneAction && targetAction) cloneAction.value = targetAction.value;
+          if (cloneProxies && targetProxies) cloneProxies.value = targetProxies.value;
+          if (cloneEnabled) cloneEnabled.value = targetEnabled ? "1" : "0";
+          if (cloneToggle) cloneToggle.checked = targetEnabled;
+          clone.dataset.disabled = targetEnabled ? "false" : "true";
+          anchor.insertAdjacentElement("afterend", clone);
+          anchor = clone;
+        }
+      }
       outboundsForm.dispatchEvent(new Event("input", { bubbles: true }));
       if (importDialog) importDialog.close();
       toast(importDialog ? importDialog.dataset.msgDone || "" : "");

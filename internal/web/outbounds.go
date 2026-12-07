@@ -123,9 +123,14 @@ func (s *Server) handleOutboundsSave(w http.ResponseWriter, r *http.Request) {
 	rActions := r.Form["rule_action"]
 	rProxies := r.Form["rule_proxies"]
 	rNames := r.Form["rule_name"]
+	rEnabled := r.Form["rule_enabled"]
 	ruleNames := make(map[string]bool)
 	totalEntries := 0
 	for i := range rDomains {
+		enabled := true
+		if i < len(rEnabled) {
+			enabled = rEnabled[i] != "0" && !strings.EqualFold(rEnabled[i], "off")
+		}
 		ruleName := ""
 		if i < len(rNames) {
 			ruleName = strings.TrimSpace(rNames[i])
@@ -180,7 +185,7 @@ func (s *Server) handleOutboundsSave(w http.ResponseWriter, r *http.Request) {
 				errs = append(errs, fmt.Sprintf(T(lang, "outbounds.err_unknown_proxy"), pn))
 			}
 		}
-		rules = append(rules, mita.EgressRule{Name: ruleName, IPRanges: ips, DomainNames: domains, Action: action, ProxyNames: proxyNames})
+		rules = append(rules, mita.EgressRule{Name: ruleName, Disabled: !enabled, IPRanges: ips, DomainNames: domains, Action: action, ProxyNames: proxyNames})
 	}
 
 	var egress *mita.Egress

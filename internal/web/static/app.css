@@ -919,6 +919,8 @@ body.drawer-open .drawer-backdrop { opacity: 1; pointer-events: auto; }
 }
 .import-preview b { color: var(--text); }
 .import-modal input[type="file"] { padding: 8px; }
+.egress-row[data-disabled="true"] { opacity: .65; }
+.egress-row[data-disabled="true"] .egress-row-head b { text-decoration: line-through; }
 
   gap: 8px;
   flex-wrap: wrap;

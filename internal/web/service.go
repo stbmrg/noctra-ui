@@ -120,19 +120,26 @@ func (s *Server) buildConfig(ctx context.Context) ([]byte, error) {
 	if err := s.applyCascadeEgress(&cfg); err != nil {
 		return nil, err
 	}
-	stripEgressRuleNames(&cfg)
+	prepareEgressRules(&cfg)
 	return json.MarshalIndent(cfg, "", "  ")
 }
 
-// rule names are panel-only UX metadata; mita expects the protobuf JSON
-// schema without them.
-func stripEgressRuleNames(cfg *mita.ServerConfig) {
+// Rule names and the disabled flag are panel-only UX metadata; mita expects
+// the protobuf JSON schema without them. Disabled rules are not sent at all.
+func prepareEgressRules(cfg *mita.ServerConfig) {
 	if cfg == nil || cfg.Egress == nil {
 		return
 	}
-	for i := range cfg.Egress.Rules {
-		cfg.Egress.Rules[i].Name = ""
+	rules := cfg.Egress.Rules[:0]
+	for _, rule := range cfg.Egress.Rules {
+		if rule.Disabled {
+			continue
+		}
+		rule.Name = ""
+		rule.Disabled = false
+		rules = append(rules, rule)
 	}
+	cfg.Egress.Rules = rules
 }
 
 func networkFingerprint(c *mita.ServerConfig) string {
@@ -150,6 +157,7 @@ func networkFingerprint(c *mita.ServerConfig) string {
 		e.Rules = append([]mita.EgressRule(nil), e.Rules...)
 		for i := range e.Rules {
 			e.Rules[i].Name = ""
+			e.Rules[i].Disabled = false
 		}
 		clone.Egress = &e
 	}

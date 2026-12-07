@@ -189,6 +189,9 @@ func parseEgress(text string) (*mita.Egress, []string) {
 		names[p.Name] = true
 	}
 	for _, rule := range e.Rules {
+		if rule.Disabled {
+			continue
+		}
 		switch rule.Action {
 		case "", "PROXY", "DIRECT", "REJECT":
 		default:

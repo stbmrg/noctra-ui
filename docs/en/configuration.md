@@ -131,6 +131,9 @@ This is similar to a Hydra Route Neo rule group: the name is for readability and
 mita. The panel sends only domains, IP/CIDR, action and proxy names to mita; the name stays in the
 panel and is stripped from the mita configuration. Rule names must be unique.
 
+The **Enabled** checkbox keeps a rule in the panel without sending it to mita. The order of enabled
+rules is preserved.
+
 Rules are evaluated top to bottom. If `YouTube` is above a catch-all rule, its traffic goes through
 the selected proxy; if it is below, the first match wins. The cascade is appended after all rules, so
 a `DIRECT` or `REJECT` rule can override it.
@@ -140,19 +143,27 @@ CIDR lists. Bulk list import can be added separately.
 
 ### Importing a list into a rule
 
-Each rule row has an **Import** button. Choose a file or paste text. The first batch supports:
+Each rule row has an **Import** button. Choose a file or paste text. Supported formats:
 
 - **Text / Comma** — domains, IPs or CIDR, one per line or comma-separated;
 - **Keenetic Routes (.bat)** — IPv4/CIDR only;
 - **Keenetic KVAS** — domains and IPv4/CIDR;
-- **Keenetic DNS** — domains only, including wildcards.
+- **Keenetic DNS** — domains only, including wildcards;
+- **Dnsmasq ipset / nfset** — domains from `ipset=` lines;
+- **ClashX** — `DOMAIN-SUFFIX`, `DOMAIN`, `IP-CIDR`;
+- **Sing-box rule-set JSON** — `domain`/`domain_suffix`/`ip_cidr`;
+- **iplist JSON** — a domain → IP list object;
+- **MikroTik Script** — `address-list add`;
+- **Amnezia JSON** — `hostname`/`ip`.
 
 For `.bat` the panel shows a warning that domains and IPv6 are not included. For a site such as
 YouTube, prefer KVAS/Keenetic DNS or add domains with a second import. Continuing with `.bat`
 requires an acknowledgement.
 
-Limits: **3,000 lines and 1 MB per import**, **10,000 entries per rule** and **30,000 entries total**.
-Duplicates are removed. Import fills only domains and IP/CIDR; click **Save and apply** afterwards.
+Large lists are split automatically into parts of **3,000 entries**, named sequentially:
+`YouTube 1`, `YouTube 2`, …. A warning shows the number of parts. The server limit is **30,000
+entries** and **5 MB per import**. Duplicates are removed; every part keeps the action, proxies and
+enabled state of the source rule.
 
 ## Users
 

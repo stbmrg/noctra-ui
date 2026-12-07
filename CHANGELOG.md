@@ -1,5 +1,33 @@
 # История изменений / Changelog
 
+## 0.7.2 — в разработке / in development
+
+### Русский
+
+- Правила подключений получили названия: можно создать группу `YouTube`, добавить в неё домены и
+  IP/CIDR и выбрать одно действие. Названия хранятся только в панели и не передаются mita.
+- У каждого правила появился чекбокс «Включено»; выключенные правила не попадают в конфиг mita.
+- Импорт списков в правило: Text/Comma, Keenetic Routes (.bat), Keenetic KVAS, Keenetic DNS,
+  Dnsmasq ipset/nfset, ClashX, Sing-box JSON, iplist JSON, MikroTik Script и Amnezia JSON.
+- Крупные списки разбиваются автоматически на части по 3000 записей с именами `YouTube 1`,
+  `YouTube 2`, …; показывается предупреждение с количеством частей. Для `.bat` отдельное
+  предупреждение: домены и IPv6 не импортируются.
+- Страница «Подключения» перестроена: приоритет «правила → каскад → напрямую», вводный блок
+  сворачивается, сохранение ручных правил перенесено в нижнюю панель формы.
+
+### English
+
+- Connection rules can be named: create a `YouTube` group with domains and IP/CIDR entries and one
+  action. Names are panel-only metadata and are not sent to mita.
+- Each rule has an **Enabled** checkbox; disabled rules are not sent to mita.
+- Import lists into a rule: Text/Comma, Keenetic Routes (.bat), Keenetic KVAS, Keenetic DNS,
+  Dnsmasq ipset/nfset, ClashX, Sing-box JSON, iplist JSON, MikroTik Script and Amnezia JSON.
+- Large lists are split automatically into parts of 3,000 entries named `YouTube 1`, `YouTube 2`, …;
+  a warning shows the number of parts. `.bat` has a separate warning that domains and IPv6 are not
+  imported.
+- The Connections page was restructured: priority “rules → cascade → direct”, a collapsible intro and
+  manual-form save moved to the bottom panel.
+
 ## 0.7.1 — в разработке / in development
 
 ### Русский
@@ -16,13 +44,6 @@
 - Установщик вместе с mita ставит клиент `mieru`, необходимый для каскада.
 - При активном каскаде обновление требует явного подтверждения, а автообновление панели и mieru
   приостанавливается; в окне обновления показывается предупреждение о возможном разрыве каскада.
-- Правила подключений получили названия: можно создать группу `YouTube`, добавить в неё домены и
-  IP/CIDR и выбрать одно действие. Названия хранятся только в панели и не передаются mita.
-- В правило можно импортировать списки: Text/Comma, Keenetic Routes (.bat), Keenetic KVAS и
-  Keenetic DNS. Для `.bat` показывается предупреждение об отсутствии доменов; лимиты — 3000 строк
-  за импорт, 10 000 записей в правиле и 30 000 суммарно.
-- Страница «Подключения» перестроена: приоритет «правила → каскад → напрямую», вводный блок
-  сворачивается, а сохранение ручных правил перенесено в нижнюю панель формы.
 - Добавлено руководство по каскадам.
 
 ### English
@@ -39,13 +60,6 @@
 - The installer now installs the `mieru` client together with mita.
 - With an active cascade, updates require explicit confirmation and panel/mieru auto-update is paused;
   the update dialog warns that cascade connections may drop.
-- Connection rules can be named: create a `YouTube` group with domains and IP/CIDR entries and one
-  action. Names are panel-only metadata and are not sent to mita.
-- A rule can import lists: Text/Comma, Keenetic Routes (.bat), Keenetic KVAS and Keenetic DNS.
-  `.bat` shows a warning that domains are not included; limits are 3,000 lines per import, 10,000
-  entries per rule and 30,000 total.
-- The Connections page was restructured: priority “rules → cascade → direct”, a collapsible intro and
-  manual-form save moved to the bottom panel.
 - Added a cascade guide.
 
 ## 0.7.0 — 2026-12-06

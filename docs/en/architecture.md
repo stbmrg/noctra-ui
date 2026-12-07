@@ -88,8 +88,8 @@ the problem.
 
 - **Connections** is a dedicated page; SOCKS5 proxies and rules are stored in `server_config` as the
   `egress` structure, but the UI edits them as fields instead of raw JSON. Saving validates proxy
-  names and rule order before applying the mita configuration. Rule names are panel metadata; the
-  `name` field is stripped before the config is sent to mita.
+  names and rule order before applying the mita configuration. Rule names and the disabled flag are
+  panel metadata; they are stripped before the config is sent to mita, and disabled rules are omitted.
 - **Cascades** use the separate `cascades` table and a local mieru client. The panel creates
   `noctra-cascade@<id>.service`, generates a config with SOCKS5 on `127.0.0.1`, and appends managed
   egress after user rules. Only one cascade can be active at a time.
