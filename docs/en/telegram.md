@@ -41,8 +41,30 @@ revealed and there is no user list.
 - User passwords and private keys are never available to the bot.
 - The panel base URL (`panel_base_url`) must be set, otherwise the bot asks to configure it.
 
+
+## Admin commands (disabled by default)
+
+Enabled separately: **Settings → Telegram → Admin commands** plus a chat ID list.
+They work only in **private chats** from that list; groups are ignored.
+
+| Command | Action |
+|---|---|
+| `/status` | panel, mita, users, nodes, backup, certificate, updates |
+| `/nodes` | node list: status, last sync, “not delivered” |
+| `/diag` | mita: status, systemd, version |
+| `/sync` | sync all nodes |
+| `/sync <node>` | sync one node |
+| `/backup` | create a backup (requires the panel backup password) |
+| `/update` | install an available update — with a button confirmation |
+| `/revoke <node>` | revoke users and disable the node — with confirmation |
+| `/help` | command list |
+
+Confirmations live for 2 minutes, are bound to the chat and are single-use. Every command and
+decision is written to the audit log (`telegram:<chat_id>`). Tokens, passwords and subscription
+links are never shown in replies.
+
 ## Limitations
 
-- No admin commands via the bot: all management stays in the panel (by design).
+- Admin commands work only from an explicit private-chat allowlist, are disabled by default, and updates/revocations require a button confirmation.
 - Telegram sees message metadata — outside the panel's control.
 - The bot sends text links, not QR images; the QR page is available via a link.

@@ -1,5 +1,45 @@
 # История изменений / Changelog
 
+## 0.11.0 — админ-команды в Telegram / Telegram admin commands (в разработке / in development)
+
+### Русский
+
+- **Админ-команды через Telegram**: `/status`, `/nodes`, `/diag`, `/sync [нода]`, `/backup`,
+  `/update`, `/revoke <нода>`, `/help`. Работают только из отдельного allowlist **личных чатов**
+  и по умолчанию выключены.
+- **Подтверждение опасных действий**: установка обновления панели и отзыв пользователей
+  выполняются после нажатия inline-кнопки. Подтверждение живёт 2 минуты, привязано к чату
+  и одноразово.
+- **Аудит**: каждая команда и решение пишутся как `telegram:<chat_id>`.
+- **Общая функция обновления** `performPanelUpdate` — один и тот же путь для веб-панели и бота.
+- **Bot API**: inline-кнопки, `answerCallbackQuery`, `editMessageText`; polling получает
+  `callback_query`.
+- **Настройки**: блок «Админ-команды» с предупреждением о рисках; строгая проверка chat ID
+  (опечатка в списке больше не игнорируется молча).
+- Документация: раздел «Админ-команды» (команды и безопасность), обновлены ограничения
+  и таблица возможностей.
+- Тесты: allowlist/только-личные-чаты/выключенный тумблер, `/status`, создание кнопки
+  подтверждения, чужой чат не расходует подтверждение, истёкшее действие, `/help`.
+
+### English
+
+- **Telegram admin commands**: `/status`, `/nodes`, `/diag`, `/sync [node]`, `/backup`,
+  `/update`, `/revoke <node>`, `/help`. They work only from a separate **private-chat**
+  allowlist and are disabled by default.
+- **Dangerous actions require confirmation**: panel updates and user revocation run only after
+  an inline button press. A confirmation lives for 2 minutes, is bound to the chat and is
+  single-use.
+- **Audit**: every command and decision is written as `telegram:<chat_id>`.
+- **Shared update flow** `performPanelUpdate` — the same path for the web panel and the bot.
+- **Bot API**: inline keyboards, `answerCallbackQuery`, `editMessageText`; polling now receives
+  `callback_query` updates.
+- **Settings**: an “Admin commands” block with a risk warning; strict chat ID validation
+  (a typo in the list is no longer silently ignored).
+- Docs: an “Admin commands” section (commands and security), updated limitations and the
+  capabilities table.
+- Tests: allowlist / private-only / disabled toggle, `/status`, confirmation keyboard creation,
+  a foreign chat cannot consume a confirmation, expired actions, `/help`.
+
 ## 0.10.1 — аудит интерфейса и безопасность / UI and security audit (в разработке / in development)
 
 ### Русский
