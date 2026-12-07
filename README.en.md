@@ -42,7 +42,7 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 - **Diagnostics**: mieru/systemd status, service-status check, NTP, BBR, listening ports, metrics, journal,
   audit log, reload/restart/stop/start.
 - **Network checks**: ping a domain/IP, TCP port check (telnet-like) and traceroute from the panel.
-- **Connections**: a separate page for SOCKS5 proxies, Direct/Block rules and a server cascade
+- **Connections**: a separate page for SOCKS5 proxies, Direct/Block/Via cascade rules and a server cascade
   A → B through a local mieru connector (no public SOCKS5 between the servers).
 - **Web SSH terminal**: connect from the panel to another server; credentials stay in an encrypted browser vault.
 - **PWA**: install the panel as an app from Chrome/Edge/Safari (requires HTTPS).
@@ -201,7 +201,7 @@ reported through [Issues](https://github.com/stbmrg/noctra-ui/issues).
 
 ## Status
 
-The current stable release is **0.7.0**. Active development. The source code is open; release archives are built in GitHub Actions and
+The current stable release is **0.8.0**. Active development. The source code is open; release archives are built in GitHub Actions and
 published as Release Assets. See [CHANGELOG.md](CHANGELOG.md) for the full list of changes. You can inspect
 the source and build the panel yourself before installing it.
 

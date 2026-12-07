@@ -1,5 +1,25 @@
 # История изменений / Changelog
 
+## 0.8.0 — стабильный релиз / stable release
+
+### Русский
+
+- Стабильный релиз, объединяющий изменения 0.7.1–0.7.5.
+- Каскад серверов A → B: весь трафик, выбранные домены/IP или **только по правилам**.
+- Действие правила **«Через каскад»**: отдельное правило можно направить на выходной B без включения каскада для всего трафика.
+- Понятный приоритет: ваши правила → автоматическое правило каскада → напрямую; fail closed при недоступном каскаде.
+- Именованные правила, импорт списков (Keenetic, ClashX, sing-box, MikroTik, Amnezia и другие), автоматическое разбиение больших списков и отключение отдельных правил.
+- Обновлены страница «Подключения», карточка рекомендаций на странице «Сервер» и документация с FAQ.
+
+### English
+
+- Stable release combining the 0.7.1–0.7.5 changes.
+- Server cascade A → B: all traffic, selected domains/IPs, or **only via rules**.
+- **Via cascade** rule action: send one rule through exit B without routing all traffic through the cascade.
+- Clear priority: your rules → automatic cascade rule → direct; fail closed when the cascade is unavailable.
+- Named rules, list import (Keenetic, ClashX, sing-box, MikroTik, Amnezia and more), automatic splitting of large lists and per-rule disable.
+- Updated Connections page, the Server recommendations card and the documentation with an FAQ.
+
 ## 0.7.5 — в разработке / in development
 
 ### Русский
