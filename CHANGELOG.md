@@ -1,5 +1,23 @@
 # История изменений / Changelog
 
+## 0.9.5 — словарь для новичков / beginner glossary (в разработке / in development)
+
+### Русский
+
+- **Словарь простыми словами** на страницах «Ноды» и «Подключения»: mita, нода, агент,
+  подписка, TCP/UDP, MTU, traffic pattern, multiplexing, handshake mode, AUTO (failover),
+  каскад, ревизия, окно подтверждения и статус degraded — коротко и без жаргона.
+- **Таблица «Возможности и ограничения 0.9.x»** в документации: что уже работает и какие
+  ограничения важно знать до настройки (квоты per-server, нет HA, egress не синхронизируется).
+
+### English
+
+- **Plain-language glossary** on the Nodes and Connections pages: mita, node, agent,
+  subscription, TCP/UDP, MTU, traffic pattern, multiplexing, handshake mode, AUTO (failover),
+  cascade, revision, confirmation window and degraded status — short and jargon-free.
+- **A “Capabilities and limitations 0.9.x” table** in the documentation: what already works and
+  which limits matter before setup (per-server quotas, no HA, egress is not synchronised).
+
 ## 0.9.4 — правки интерфейса и changelog обновлений / UI fixes and update changelog (в разработке / in development)
 
 ### Русский

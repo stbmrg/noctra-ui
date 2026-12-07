@@ -1,4 +1,4 @@
-# Noctra UI 0.9.4 documentation
+# Noctra UI 0.9.5 documentation
 
 [Русский](../ru/index.md) · **English**
 
@@ -34,6 +34,24 @@ separate `noctra-node` agent. The source is open in the
 | Access | root (the installer and mita need it) |
 | RAM | 512 MB for the panel; 1 GB+ recommended with mita |
 | Ports | panel port (2096/tcp) + mieru ports (42242/tcp, 20200-20210/udp by default); managed nodes also need a private agent port (chosen at init) |
+
+## Capabilities and limitations (0.9.x)
+
+| Capability | Status | Note |
+|---|---|---|
+| Users, quotas, Hiddify/Clash subscriptions, TCP/UDP | ✅ | core panel features |
+| Managed nodes: agent, per-node passwords, revisions | ✅ | 15-minute health, “not delivered” badge |
+| Commit-confirm and a test node for rollouts | ✅ | 10-minute window, automatic rollback |
+| One subscription across several servers | ✅ | Clash/mihomo AUTO, Hiddify urltest; client.json — manual switching |
+| Cascade A → B | ✅ | the user on B is created manually; the panel does not manage B |
+| “Russia direct” mode | ✅ | Clash/mihomo only |
+| Backups, updates, diagnostics | ✅ | What's new shows the offered version's changelog |
+| Cluster-wide quota | ❌ | quotas and traffic are counted per server |
+| Panel high availability (HA) | ❌ | single instance, SQLite |
+| Egress and cascade sync to nodes | ❌ | configured on the panel |
+| mita updates on nodes from the panel | ❌ | update on the server manually |
+
+See the Nodes, Subscriptions and Cascades sections for details.
 
 ## Five-minute quick start
 
