@@ -70,8 +70,7 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 ## Source code and build
 
 The project is fully open: panel source, templates, static assets and the installer are in this
-repository. Release archives are not stored in `dist/` — GitHub Actions builds Linux binaries
-(amd64/arm64) and attaches them to the GitHub Release Assets for every `v*` tag.
+repository.
 
 ```bash
 git clone https://github.com/stbmrg/noctra-ui.git
