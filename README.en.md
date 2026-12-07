@@ -16,6 +16,24 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 > The panel does not use Xray and is not a 3x-ui fork. It manages the official `mita` daemon
 > through its CLI and stores its own metadata (users, tokens, audit) in SQLite.
 
+> **0.8.0 is the first full Noctra UI release.** A panel for `mieru` with an A → B cascade,
+> a Via cascade rule action, list import and Hiddify/Clash subscriptions. One Go binary,
+> no Xray, CDN or separate web stack.
+
+## Why Noctra UI
+
+- **Built for mieru, not Xray.** It drives the official `mita` daemon and supports TCP/UDP,
+  traffic patterns, multiple ports and mieru updates from the panel.
+- **For networks with blocking and DPI.** Keep TCP and UDP enabled together; `traffic pattern`,
+  MTU and user hint help survive TCP freezing and active probing. Practical notes:
+  [Russia: blocking reality](docs/en/russia.md).
+- **Separate entry and exit.** An A → B cascade runs a local mieru connector and can send all
+  traffic, selected sites or individual rules through the exit server.
+- **Ready client subscriptions.** Hiddify/sing-box JSON, mihomo/Clash Meta YAML, `mieru://`,
+  `mierus://`, QR codes and per-user subscription URLs.
+- **One binary and simple operations.** SQLite, systemd, the `sudo noctra-ui` SSH menu,
+  backups, diagnostics, updates and rollback without a separate stack.
+
 ## Features
 
 - **One-command installation** on Ubuntu 24.04+, Debian 12+, RHEL/Rocky 9+ (amd64/arm64): asks for the language and panel port, and offers a trusted short-lived Let’s Encrypt IP certificate (auto-renewed by `acme.sh`), Let’s Encrypt for a domain, or self-signed.
@@ -201,7 +219,7 @@ reported through [Issues](https://github.com/stbmrg/noctra-ui/issues).
 
 ## Status
 
-The current stable release is **0.8.0**. Active development. The source code is open; release archives are built in GitHub Actions and
+The current stable release is **0.8.0**, the first full release of the project. Active development. The source code is open; release archives are built in GitHub Actions and
 published as Release Assets. See [CHANGELOG.md](CHANGELOG.md) for the full list of changes. You can inspect
 the source and build the panel yourself before installing it.
 

@@ -32,6 +32,7 @@ jobs:
       - name: Publish release assets
         uses: softprops/action-gh-release@v2
         with:
+          name: Noctra UI ${{ github.ref_name }}
           body_path: release-body.md
           files: |
             dist/v*/*.tar.gz

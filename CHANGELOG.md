@@ -2,6 +2,12 @@
 
 ## 0.8.0 — стабильный релиз / stable release
 
+**Установка / Install**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh | sudo bash
+```
+
 ### Русский
 
 - Стабильный релиз, объединяющий изменения 0.7.1–0.7.5.
