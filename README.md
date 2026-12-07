@@ -13,7 +13,7 @@
 Лёгкая альтернатива 3x-ui для одного протокола: пользователи, квоты, трафик, транспорты TCP/UDP,
 подписки и конфигурации, совместимые с Hiddify и Clash.
 
-> **Ветка `dev` — бета 0.13.1.** Здесь новые функции до стабильного релиза; стабильная версия — 0.8.5 в [stbmrg/noctra-ui](https://github.com/stbmrg/noctra-ui). Бета-сборки публикуются в [releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
+> **Ветка `dev` — бета 0.13.2.** Здесь новые функции до стабильного релиза; стабильная версия — 0.8.5 в [stbmrg/noctra-ui](https://github.com/stbmrg/noctra-ui). Бета-сборки публикуются в [releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
 >
 > **0.13.1 — Scanner Shield:** случайные ловушки (15–30 портов на установку) и баны сканеров на портах mieru; плюс защита подписки и глобальный лимит IP из 0.12.0.
 > Панель не использует Xray и не является форком 3x-ui. Она управляет официальным демоном `mita`

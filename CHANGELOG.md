@@ -1,5 +1,18 @@
 # История изменений / Changelog
 
+## 0.13.2 — ровные карточки
+
+### Русский
+
+- Исправлено: карточки в compact-сетках (например, «Как защищена связь» и «Пароли
+  пользователей» на странице нод) снова одинаковой высоты; поля и переключатели при этом
+  остаются по высоте контента.
+
+### English
+
+- Fixed: cards in compact grids (for example “How the link is protected” and “User passwords”
+  on the nodes page) are equal height again; fields and switches keep their content height.
+
 ## 0.13.1 — фикс очистки Scanner Shield
 
 ### Русский
