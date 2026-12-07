@@ -18,6 +18,10 @@
   <small class="muted">{{.T "outbounds.priority_help"}}</small>
 </div>
 
+{{if and $d.HasCascadeRule (not $d.CascadeActive) (not $d.Errors)}}
+<div class="banner banner-warn">{{template "i-alert"}} {{.T "outbounds.cascade_rule_no_active"}}</div>
+{{end}}
+
 <details class="card" id="how-it-works">
   <summary class="card-head"><h2>{{.T "outbounds.intro_title"}}</h2><span class="badge badge-muted">{{.T "outbounds.badge"}}</span></summary>
   <div class="card-body stack">
@@ -30,6 +34,7 @@
         <p class="hint">{{.T "outbounds.example2"}}</p>
         <p class="hint">{{.T "outbounds.example3"}}</p>
         <p class="hint">{{.T "outbounds.example4"}}</p>
+        <p class="hint">{{.T "outbounds.example5"}}</p>
       </div>
     </div>
   </div>
@@ -56,7 +61,7 @@
         <div class="cascade-row-main">
           <b>{{.Name}}</b>
           <span class="badge {{if .Enabled}}badge-ok{{else}}badge-muted{{end}}">{{if .Enabled}}{{$.T "cascade.enabled"}}{{else}}{{$.T "cascade.disabled"}}{{end}}</span>
-          <small class="muted mono">127.0.0.1:{{.LocalSocksPort}} · {{if eq .RouteMode "all"}}{{$.T "cascade.route_all_short"}}{{else}}{{$.T "cascade.route_rules_short"}}{{end}}</small>
+          <small class="muted mono">127.0.0.1:{{.LocalSocksPort}} · {{if eq .RouteMode "all"}}{{$.T "cascade.route_all_short"}}{{else if eq .RouteMode "rules"}}{{$.T "cascade.route_rules_short"}}{{else}}{{$.T "cascade.route_manual_short"}}{{end}}</small>
           {{if .Status}}<small class="muted">{{$.T "cascade.service"}}: {{systemdText .Status $.Lang}}</small>{{end}}
           {{if .LastError}}<small class="cascade-error">{{.LastError}}</small>{{end}}
         </div>
@@ -90,7 +95,9 @@
           <select class="select" name="route_mode">
             <option value="all" {{if or (not $e) (eq $e.RouteMode "all")}}selected{{end}}>{{.T "cascade.route_all"}}</option>
             <option value="rules" {{if and $e (eq $e.RouteMode "rules")}}selected{{end}}>{{.T "cascade.route_rules"}}</option>
+            <option value="manual" {{if and $e (eq $e.RouteMode "manual")}}selected{{end}}>{{.T "cascade.route_manual"}}</option>
           </select>
+          <small class="hint">{{.T "cascade.route_help"}}</small>
         </label>
         <div class="field rule-state-field"><span>{{.T "cascade.state"}}</span><label class="check"><input type="checkbox" name="enabled" {{if or (not $e) $e.Enabled}}checked{{end}}> {{.T "cascade.enable_label"}}</label></div>
       </div>
@@ -98,6 +105,7 @@
         <label class="field"><span>{{.T "cascade.domains"}}</span><textarea class="input mono" name="route_domains" rows="3" placeholder="youtube.com, youtu.be, googlevideo.com">{{if $e}}{{$e.RouteDomains}}{{end}}</textarea></label>
         <label class="field"><span>{{.T "cascade.ips"}}</span><textarea class="input mono" name="route_ips" rows="3" placeholder="8.8.8.8/32">{{if $e}}{{$e.RouteIPs}}{{end}}</textarea></label>
       </div>
+      <p class="hint">{{.T "cascade.route_fields_help"}}</p>
       <p class="hint">{{.T "cascade.managed_help"}}</p>
       <div><button class="btn btn-primary" type="submit">{{.T "common.save"}}</button></div>
     </form>
@@ -167,6 +175,7 @@
               <select class="select" name="rule_action">
                 <option value="DIRECT" {{if eq .Action "DIRECT"}}selected{{end}}>{{$.T "outbounds.direct"}}</option>
                 <option value="PROXY" {{if eq .Action "PROXY"}}selected{{end}}>{{$.T "outbounds.proxy"}}</option>
+                <option value="CASCADE" {{if eq .Action "CASCADE"}}selected{{end}}>{{$.T "outbounds.via_cascade"}}</option>
                 <option value="REJECT" {{if eq .Action "REJECT"}}selected{{end}}>{{$.T "outbounds.reject"}}</option>
               </select>
               <small class="hint">{{$.T "outbounds.action_help"}}</small>
@@ -230,6 +239,7 @@
         <select class="select" name="rule_action">
           <option value="DIRECT">{{.T "outbounds.direct"}}</option>
           <option value="PROXY">{{.T "outbounds.proxy"}}</option>
+          <option value="CASCADE">{{.T "outbounds.via_cascade"}}</option>
           <option value="REJECT">{{.T "outbounds.reject"}}</option>
         </select>
         <small class="hint">{{.T "outbounds.action_help"}}</small>

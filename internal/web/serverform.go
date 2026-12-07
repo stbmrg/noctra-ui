@@ -193,7 +193,7 @@ func parseEgress(text string) (*mita.Egress, []string) {
 			continue
 		}
 		switch rule.Action {
-		case "", "PROXY", "DIRECT", "REJECT":
+		case "", "PROXY", "DIRECT", "REJECT", "CASCADE":
 		default:
 			return nil, []string{"egress: unknown action " + rule.Action}
 		}

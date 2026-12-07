@@ -253,6 +253,11 @@ Re-run `install.sh`; data in `/etc/noctra-ui` is preserved.
 **Is the traffic pattern applied to clients?**
 No, it is a server-side setting; links do not include it.
 
+**Why does a Via cascade rule not apply?**
+The Via cascade action requires an enabled cascade, and manual rules are evaluated before the automatic
+cascade rule. A `YouTube` rule above it with Direct or Via SOCKS5 overrides the cascade. See
+[Server cascade](cascades.md#routing-and-rule-priority) for details.
+
 **How do I check ping, a port or a route?**
 Open **Diagnostics → Checks** and choose Ping, TCP port or Traceroute. Checks run from the panel server.
 
@@ -274,5 +279,6 @@ table in the panel database.
 
 - [Installation](installation.md)
 - [Configuration](configuration.md)
+- [Server cascade](cascades.md)
 - [Clients](clients.md)
 - [Backups](backups.md)

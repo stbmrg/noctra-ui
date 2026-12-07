@@ -81,6 +81,11 @@ func TestEgressRules(t *testing.T) {
 	if len(rule.DomainNames) != 2 || len(rule.IPRanges) != 2 {
 		t.Fatalf("unexpected selected rule: %+v", rule)
 	}
+	manual := &store.Cascade{ID: 9, RouteMode: "manual", RouteDomains: "ignored.example", RouteIPs: "8.8.8.8/32"}
+	rule = EgressRuleFor(manual)
+	if len(rule.DomainNames) != 0 || len(rule.IPRanges) != 0 || len(rule.ProxyNames) != 0 {
+		t.Fatalf("manual cascade must not add a managed rule: %+v", rule)
+	}
 }
 
 func TestWaitForSocks(t *testing.T) {

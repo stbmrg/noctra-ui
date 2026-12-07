@@ -2,6 +2,8 @@ package web
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -64,6 +66,26 @@ func cascadeNames(list []*store.Cascade) string {
 	return strings.Join(names, ", ")
 }
 
+// hasEnabledCascadeRules reports whether the stored panel rules still point at
+// an active cascade. Disabling or deleting that cascade would make the config
+// impossible to apply, so those actions are rejected until the rules change.
+func (s *Server) hasEnabledCascadeRules() bool {
+	raw, err := s.st.GetServerConfig()
+	if err != nil || strings.TrimSpace(raw) == "" {
+		return false
+	}
+	var cfg mita.ServerConfig
+	if json.Unmarshal([]byte(raw), &cfg) != nil || cfg.Egress == nil {
+		return false
+	}
+	for _, rule := range cfg.Egress.Rules {
+		if !rule.Disabled && rule.Action == "CASCADE" {
+			return true
+		}
+	}
+	return false
+}
+
 // cascadeUpdateNeedsConfirmation is enforced server-side, not only in the
 // confirmation dialog: an active cascade means an update can interrupt real
 // traffic, and the admin must acknowledge that explicitly.
@@ -118,7 +140,9 @@ func (s *Server) handleCascadeSave(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.FormValue("name"))
 	link := strings.TrimSpace(r.FormValue("link"))
 	routeMode := strings.TrimSpace(r.FormValue("route_mode"))
-	if routeMode != "rules" {
+	switch routeMode {
+	case "all", "rules", "manual":
+	default:
 		routeMode = "all"
 	}
 	socksPort := parseCascadePort(r.FormValue("local_socks_port"), 1181)
@@ -149,6 +173,10 @@ func (s *Server) handleCascadeSave(w http.ResponseWriter, r *http.Request) {
 	}
 	if routeMode == "rules" && strings.TrimSpace(r.FormValue("route_domains")) == "" && strings.TrimSpace(r.FormValue("route_ips")) == "" {
 		s.renderCascadeError(w, r, lang, id, T(lang, "cascade.err_routes"))
+		return
+	}
+	if existing != nil && existing.Enabled && !enabled && s.hasEnabledCascadeRules() {
+		s.renderCascadeError(w, r, lang, id, T(lang, "cascade.err_rules_active"))
 		return
 	}
 	if _, err := cascade.BuildClientConfig(ctx, s.cfg.MieruBin, link, socksPort, rpcPort); err != nil {
@@ -212,7 +240,12 @@ func (s *Server) handleCascadeToggle(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/outbounds?e=cascade.not_found", http.StatusSeeOther)
 		return
 	}
-	c.Enabled = r.FormValue("enabled") == "on"
+	enable := r.FormValue("enabled") == "on"
+	if c.Enabled && !enable && s.hasEnabledCascadeRules() {
+		http.Redirect(w, r, "/outbounds?e=cascade.err_rules_active", http.StatusSeeOther)
+		return
+	}
+	c.Enabled = enable
 	if c.Enabled {
 		_ = s.st.DisableOtherCascades(c.ID)
 		s.stopOtherCascades(ctx, c.ID)
@@ -250,6 +283,10 @@ func (s *Server) handleCascadeDelete(w http.ResponseWriter, r *http.Request) {
 	id := int64(parseIntDefault(r.FormValue("id"), 0))
 	c, _ := s.st.CascadeByID(id)
 	if c != nil {
+		if c.Enabled && s.hasEnabledCascadeRules() {
+			http.Redirect(w, r, "/outbounds?e=cascade.err_rules_active", http.StatusSeeOther)
+			return
+		}
 		_ = s.cascades.Remove(ctx, c)
 		_ = s.st.DeleteCascade(id)
 		_ = s.applyConfig(ctx)
@@ -279,18 +316,51 @@ func (s *Server) applyCascadeEgress(cfg *mita.ServerConfig) error {
 	if err != nil {
 		return err
 	}
+	var active *store.Cascade
 	for _, c := range list {
-		if !c.Enabled {
+		if c.Enabled {
+			active = c
+			break
+		}
+	}
+	if active == nil {
+		if cfg.Egress != nil {
+			for _, rule := range cfg.Egress.Rules {
+				if !rule.Disabled && rule.Action == "CASCADE" {
+					return fmt.Errorf("rule %q: the Via cascade action requires an active cascade", rule.Name)
+				}
+			}
+		}
+		return nil
+	}
+	managedRule := cascade.EgressRuleFor(active)
+	needsProxy := len(managedRule.IPRanges) > 0 || len(managedRule.DomainNames) > 0
+	if !needsProxy && cfg.Egress != nil {
+		for _, rule := range cfg.Egress.Rules {
+			if !rule.Disabled && rule.Action == "CASCADE" {
+				needsProxy = true
+				break
+			}
+		}
+	}
+	if !needsProxy {
+		return nil
+	}
+	if cfg.Egress == nil {
+		cfg.Egress = &mita.Egress{}
+	}
+	proxy := cascade.EgressProxyFor(active)
+	cfg.Egress.Proxies = append(cfg.Egress.Proxies, proxy)
+	if len(managedRule.IPRanges) > 0 || len(managedRule.DomainNames) > 0 {
+		cfg.Egress.Rules = append(cfg.Egress.Rules, managedRule)
+	}
+	for i := range cfg.Egress.Rules {
+		r := &cfg.Egress.Rules[i]
+		if r.Disabled || r.Action != "CASCADE" {
 			continue
 		}
-		if cfg.Egress == nil {
-			cfg.Egress = &mita.Egress{}
-		}
-		cfg.Egress.Proxies = append(cfg.Egress.Proxies, cascade.EgressProxyFor(c))
-		rule := cascade.EgressRuleFor(c)
-		if len(rule.IPRanges) > 0 || len(rule.DomainNames) > 0 {
-			cfg.Egress.Rules = append(cfg.Egress.Rules, rule)
-		}
+		r.Action = "PROXY"
+		r.ProxyNames = []string{proxy.Name}
 	}
 	return nil
 }

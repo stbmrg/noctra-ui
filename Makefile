@@ -1,4 +1,4 @@
-VERSION ?= 0.7.4
+VERSION ?= 0.7.5
 GO ?= go
 MODULE := github.com/stbmrg/noctra-ui
 LDFLAGS := -s -w -X $(MODULE)/internal/config.Version=$(VERSION)

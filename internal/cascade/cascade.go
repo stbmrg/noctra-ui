@@ -89,18 +89,23 @@ func EgressProxyFor(c *store.Cascade) mita.EgressProxy {
 }
 
 // EgressRuleFor returns the managed rule for a cascade. User rules are placed
-// before it so an explicit DIRECT/BLOCK rule still wins.
+// before it so an explicit DIRECT/BLOCK rule still wins. The "manual" route
+// mode adds no managed rule: only rules with the CASCADE action use the tunnel.
 func EgressRuleFor(c *store.Cascade) mita.EgressRule {
 	name := fmt.Sprintf("cascade-%d", c.ID)
 	rule := mita.EgressRule{Action: "PROXY", ProxyNames: []string{name}}
-	if c.RouteMode != "rules" {
+	switch c.RouteMode {
+	case "manual":
+		return mita.EgressRule{}
+	case "rules":
+		rule.IPRanges = splitList(c.RouteIPs)
+		rule.DomainNames = splitList(c.RouteDomains)
+		return rule
+	default:
 		rule.IPRanges = []string{"*"}
 		rule.DomainNames = []string{"*"}
 		return rule
 	}
-	rule.IPRanges = splitList(c.RouteIPs)
-	rule.DomainNames = splitList(c.RouteDomains)
-	return rule
 }
 
 func splitList(v string) []string {

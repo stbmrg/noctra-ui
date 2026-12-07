@@ -47,6 +47,13 @@ func TestParseTransports(t *testing.T) {
 	}
 }
 
+func TestParseEgressAllowsCascadeAction(t *testing.T) {
+	e, errs := parseEgress(`{"rules":[{"domainNames":["youtube.com"],"action":"CASCADE"}]}`)
+	if len(errs) != 0 || e == nil || len(e.Rules) != 1 || e.Rules[0].Action != "CASCADE" {
+		t.Fatalf("CASCADE rule rejected: e=%+v errs=%v", e, errs)
+	}
+}
+
 func TestParsePortBindings(t *testing.T) {
 	form := url.Values{
 		"pb_protocol": {"TCP", "UDP"},

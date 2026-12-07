@@ -92,7 +92,8 @@ the problem.
   panel metadata; they are stripped before the config is sent to mita, and disabled rules are omitted.
 - **Cascades** use the separate `cascades` table and a local mieru client. The panel creates
   `noctra-cascade@<id>.service`, generates a config with SOCKS5 on `127.0.0.1`, and appends managed
-  egress after user rules. Only one cascade can be active at a time.
+  egress after user rules (except in Only via rules mode). The `CASCADE` rule action is panel metadata:
+  it becomes `PROXY cascade-<id>` when the config is built. Only one cascade can be active at a time.
 - **Terminal** uses the `/terminal/ws` WebSocket; the panel opens the SSH connection and relays the PTY
   stream to xterm.js. Passwords/keys are not stored on the server; the browser vault is encrypted with
   a key issued by the panel. Host keys use TOFU.

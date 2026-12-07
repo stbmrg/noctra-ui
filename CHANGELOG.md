@@ -1,5 +1,21 @@
 # История изменений / Changelog
 
+## 0.7.5 — в разработке / in development
+
+### Русский
+
+- Добавлено действие правила **«Через каскад»**: конкретное правило можно направить на выходной сервер B без включения каскада «весь трафик».
+- Добавлен режим каскада **«Только по правилам»**: создаётся только локальный прокси, автоматическое правило не добавляется.
+- Обновлены карточка рекомендаций на странице «Сервер», подсказки в «Подключениях» и документация: приоритет правил, пример YouTube через B и FAQ по каскаду.
+- Действие «Через каскад» требует включённого каскада; панель не даёт выключить или удалить активный каскад, пока такое правило включено (fail closed).
+
+### English
+
+- Added the **Via cascade** rule action, so a specific rule can use exit server B without enabling all-traffic cascade routing.
+- Added the **Only via rules** cascade mode: only the local proxy is created, and no automatic rule is added.
+- Updated the Server recommendations card, Connections help and documentation: rule priority, a YouTube-through-B example and a cascade FAQ.
+- The Via cascade action requires an enabled cascade; the panel rejects disabling or deleting the active cascade while such a rule is enabled (fail closed).
+
 ## 0.7.4 — в разработке / in development
 
 ### Русский

@@ -12,10 +12,12 @@ import (
 )
 
 type outboundsPageData struct {
-	Proxies []mita.EgressProxy
-	Rules   []mita.EgressRule
-	Errors  []string
-	Cascade *cascadeView
+	Proxies        []mita.EgressProxy
+	Rules          []mita.EgressRule
+	Errors         []string
+	Cascade        *cascadeView
+	CascadeActive  bool
+	HasCascadeRule bool
 }
 
 func (s *Server) outboundsData() *outboundsPageData {
@@ -25,6 +27,13 @@ func (s *Server) outboundsData() *outboundsPageData {
 		if json.Unmarshal([]byte(raw), &cfg) == nil && cfg.Egress != nil {
 			d.Proxies = cfg.Egress.Proxies
 			d.Rules = cfg.Egress.Rules
+		}
+	}
+	d.CascadeActive = len(s.activeCascades()) > 0
+	for _, rule := range d.Rules {
+		if rule.Action == "CASCADE" && !rule.Disabled {
+			d.HasCascadeRule = true
+			break
 		}
 	}
 	return d
@@ -126,6 +135,7 @@ func (s *Server) handleOutboundsSave(w http.ResponseWriter, r *http.Request) {
 	rEnabled := r.Form["rule_enabled"]
 	ruleNames := make(map[string]bool)
 	totalEntries := 0
+	hasActiveCascade := len(s.activeCascades()) > 0
 	for i := range rDomains {
 		enabled := true
 		if i < len(rEnabled) {
@@ -177,18 +187,27 @@ func (s *Server) handleOutboundsSave(w http.ResponseWriter, r *http.Request) {
 			errs = append(errs, fmt.Sprintf(T(lang, "outbounds.err_total_too_large"), maxTotalEgressEntries))
 			break
 		}
-		if action != "DIRECT" && action != "PROXY" && action != "REJECT" {
+		switch action {
+		case "DIRECT", "REJECT", "CASCADE":
+			proxyNames = nil
+		case "PROXY":
+			if len(proxyNames) == 0 {
+				errs = append(errs, T(lang, "outbounds.err_proxy_required"))
+				continue
+			}
+			for _, pn := range proxyNames {
+				if !names[pn] {
+					errs = append(errs, fmt.Sprintf(T(lang, "outbounds.err_unknown_proxy"), pn))
+				}
+			}
+		default:
 			errs = append(errs, T(lang, "outbounds.err_action"))
 			continue
 		}
-		if action == "PROXY" && len(proxyNames) == 0 {
-			errs = append(errs, T(lang, "outbounds.err_proxy_required"))
+		if action == "CASCADE" && enabled && !hasActiveCascade {
+			errs = append(errs, T(lang, "outbounds.err_cascade_required"))
+			rules = append(rules, mita.EgressRule{Name: ruleName, IPRanges: ips, DomainNames: domains, Action: action})
 			continue
-		}
-		for _, pn := range proxyNames {
-			if !names[pn] {
-				errs = append(errs, fmt.Sprintf(T(lang, "outbounds.err_unknown_proxy"), pn))
-			}
 		}
 		rules = append(rules, mita.EgressRule{Name: ruleName, Disabled: !enabled, IPRanges: ips, DomainNames: domains, Action: action, ProxyNames: proxyNames})
 	}
@@ -230,9 +249,21 @@ func (s *Server) handleOutboundsSave(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/outbounds?m=outbounds.saved", http.StatusSeeOther)
 		return
 	}
+	d := s.outboundsData()
+	d.Proxies = proxies
+	d.Rules = rules
+	d.Errors = errs
+	d.HasCascadeRule = false
+	for _, rule := range rules {
+		if rule.Action == "CASCADE" && !rule.Disabled {
+			d.HasCascadeRule = true
+			break
+		}
+	}
+	d.Cascade = s.cascadeViewData(r.Context(), 0)
 	s.render(w, r, "outbounds", pageData{
 		Title: T(lang, "outbounds.title"), Active: "outbounds",
 		Error: T(lang, "outbounds.validation"),
-		Data:  &outboundsPageData{Proxies: proxies, Rules: rules, Errors: errs},
+		Data:  d,
 	})
 }

@@ -127,6 +127,12 @@ IP/CIDR:  142.250.0.0/15, 172.217.0.0/16
 Action:   Via SOCKS5 → germany
 ```
 
+When a cascade is enabled, the action can be **Via cascade** instead of SOCKS5. It
+sends the rule through exit server B; no proxy name is needed. To keep the rest of
+the traffic out of the cascade, select the **Only via rules** route in the cascade
+card. The Via cascade action requires an enabled cascade; without one the
+configuration cannot be applied.
+
 This is similar to a Hydra Route Neo rule group: the name is for readability and ordering, not for
 mita. The panel sends only domains, IP/CIDR, action and proxy names to mita; the name stays in the
 panel and is stripped from the mita configuration. Rule names must be unique.
@@ -135,8 +141,10 @@ The **Enabled** checkbox keeps a rule in the panel without sending it to mita. T
 rules is preserved.
 
 Rules are evaluated top to bottom. If `YouTube` is above a catch-all rule, its traffic goes through
-the selected proxy; if it is below, the first match wins. The cascade is appended after all rules, so
-a `DIRECT` or `REJECT` rule can override it.
+the selected proxy; if it is below, the first match wins. The automatic cascade rule is appended after
+all rules (in All traffic and Only the listed domains and IPs modes), so a `DIRECT`, `REJECT` or
+`PROXY` rule can override it. In Only via rules mode there is no automatic rule: only rules with the
+Via cascade action use B.
 
 GeoIP/GeoSite tags and automatic category expansion are not supported yet; paste ready domain and
 CIDR lists. Bulk list import can be added separately.

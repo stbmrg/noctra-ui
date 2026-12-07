@@ -55,6 +55,12 @@ func TestOutboundsRendersCascadeCard(t *testing.T) {
 	if !strings.Contains(body, "youtube.com, youtu.be") {
 		t.Fatal("rule examples must use YouTube domains")
 	}
+	if !strings.Contains(body, "Через каскад") || !strings.Contains(body, `value="CASCADE"`) {
+		t.Fatal("rule action must offer the cascade target")
+	}
+	if !strings.Contains(body, `value="manual"`) {
+		t.Fatal("cascade route mode must offer rules-only mode")
+	}
 
 	cfg := &mita.ServerConfig{}
 	if err := s.applyCascadeEgress(cfg); err != nil {
@@ -65,6 +71,160 @@ func TestOutboundsRendersCascadeCard(t *testing.T) {
 	}
 	if len(cfg.Egress.Rules) != 1 || cfg.Egress.Rules[0].Action != "PROXY" {
 		t.Fatalf("managed cascade rule missing: %+v", cfg.Egress)
+	}
+}
+
+func TestCascadeManualModeTargetsOnlyCascadeRules(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "panel.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SaveCascade(&store.Cascade{Name: "exit-b", Enabled: true, LinkEnc: "enc", LocalSocksPort: 1181, RPCPort: 8964, RouteMode: "manual"}); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{st: st}
+	cfg := &mita.ServerConfig{Egress: &mita.Egress{Rules: []mita.EgressRule{
+		{Name: "YouTube", DomainNames: []string{"youtube.com"}, Action: "CASCADE"},
+		{Name: "Local", IPRanges: []string{"192.168.0.0/16"}, Action: "DIRECT"},
+	}}}
+	if err := s.applyCascadeEgress(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Egress.Proxies) != 1 || cfg.Egress.Proxies[0].Name != "cascade-1" {
+		t.Fatalf("cascade proxy missing: %+v", cfg.Egress.Proxies)
+	}
+	if len(cfg.Egress.Rules) != 2 {
+		t.Fatalf("manual route must not add a managed rule: %+v", cfg.Egress.Rules)
+	}
+	first := cfg.Egress.Rules[0]
+	if first.Action != "PROXY" || len(first.ProxyNames) != 1 || first.ProxyNames[0] != "cascade-1" {
+		t.Fatalf("CASCADE rule was not mapped to the managed proxy: %+v", first)
+	}
+	if cfg.Egress.Rules[1].Action != "DIRECT" {
+		t.Fatalf("ordinary rule changed: %+v", cfg.Egress.Rules[1])
+	}
+}
+
+func TestCascadeRuleActionNeedsActiveCascade(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "panel.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{st: st}
+	cfg := &mita.ServerConfig{Egress: &mita.Egress{Rules: []mita.EgressRule{
+		{Name: "YouTube", DomainNames: []string{"youtube.com"}, Action: "CASCADE"},
+	}}}
+	err = s.applyCascadeEgress(cfg)
+	if err == nil || !strings.Contains(err.Error(), "requires an active cascade") {
+		t.Fatalf("want missing-cascade error, got %v", err)
+	}
+}
+
+func TestCascadeRuleValidationKeepsRuleOnError(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "panel.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	s := New(&config.Config{Version: "0.7.5", DataDir: t.TempDir()}, st, mita.NewCLI("/bin/true"), []byte("01234567890123456789012345678901"))
+	form := url.Values{
+		"rule_name":    {"YouTube"},
+		"rule_domains": {"youtube.com"},
+		"rule_ips":     {""},
+		"rule_action":  {"CASCADE"},
+		"rule_proxies": {""},
+		"rule_enabled": {"1"},
+	}
+	req := httptest.NewRequest(http.MethodPost, "/outbounds", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	s.handleOutboundsSave(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "Для действия «Через каскад» сначала включите каскад") {
+		t.Fatal("missing cascade validation error")
+	}
+	if !strings.Contains(body, `value="YouTube"`) || !strings.Contains(body, `value="CASCADE" selected`) {
+		t.Fatal("the submitted rule must remain editable after the error")
+	}
+}
+
+func TestBuildConfigMapsCascadeRuleAction(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "panel.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SaveCascade(&store.Cascade{Name: "exit-b", Enabled: true, LinkEnc: "enc", LocalSocksPort: 1181, RPCPort: 8964, RouteMode: "manual"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetServerConfig(`{"egress":{"rules":[{"name":"YouTube","domainNames":["youtube.com"],"action":"CASCADE"}]}}`); err != nil {
+		t.Fatal(err)
+	}
+	s := New(&config.Config{Version: "0.7.5", DataDir: t.TempDir()}, st, mita.NewCLI("/bin/true"), []byte("01234567890123456789012345678901"))
+	raw, err := s.buildConfig(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(raw)
+	if !strings.Contains(body, `"name": "cascade-1"`) || !strings.Contains(body, `"action": "PROXY"`) || !strings.Contains(body, `"proxyNames": [`) {
+		t.Fatalf("CASCADE rule was not rendered as a cascade proxy rule: %s", body)
+	}
+	if strings.Contains(body, `"action": "CASCADE"`) || strings.Contains(body, `"name": "YouTube"`) {
+		t.Fatalf("panel metadata leaked into mita config: %s", body)
+	}
+}
+
+func TestCascadeToggleBlockedWhenRulesNeedIt(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "panel.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	c := &store.Cascade{Name: "exit-b", Enabled: true, LinkEnc: "enc", LocalSocksPort: 1181, RPCPort: 8964, RouteMode: "manual"}
+	if err := st.SaveCascade(c); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetServerConfig(`{"egress":{"rules":[{"name":"YouTube","domainNames":["youtube.com"],"action":"CASCADE"}]}}`); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{st: st}
+	if !s.hasEnabledCascadeRules() {
+		t.Fatal("enabled CASCADE rule was not detected")
+	}
+	form := url.Values{"id": {"1"}, "enabled": {""}}
+	req := httptest.NewRequest(http.MethodPost, "/outbounds/cascade/toggle", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	s.handleCascadeToggle(rec, req)
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	if loc := rec.Header().Get("Location"); !strings.Contains(loc, "cascade.err_rules_active") {
+		t.Fatalf("unexpected redirect: %s", loc)
+	}
+	got, err := st.CascadeByID(1)
+	if err != nil || got == nil || !got.Enabled {
+		t.Fatalf("cascade should stay enabled: %+v, %v", got, err)
 	}
 }
 
