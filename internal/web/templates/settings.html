@@ -318,7 +318,7 @@
   <form class="card-body" method="post" action="/settings/shield/regenerate">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <p class="hint">{{.T "settings.shield_regenerate_hint"}}</p>
-    <button class="btn btn-ghost" type="submit">{{.T "settings.shield_regenerate"}}</button>
+    <button class="btn btn-ghost" type="submit" {{if .Data.ShieldEnabled}}disabled title="{{.T "settings.shield_regenerate_disabled"}}"{{end}}>{{.T "settings.shield_regenerate"}}</button>
   </form>
   {{if .Data.ShieldBans}}
   <div class="card-body stack">

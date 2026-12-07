@@ -1,5 +1,50 @@
 # История изменений / Changelog
 
+## 1.0.0 — первый стабильный релиз / first stable release
+
+### Русский
+
+Первый стабильный релиз после 0.8.5: собраны все возможности ветки 0.9–0.13 и проведён полный
+аудит проекта.
+
+- **Надёжность нод:** ревизии конфигурации, commit-confirm с автоматическим откатом,
+  canary/тестовая нода при раскатке, диагностический паспорт, повторная доставка и защита от
+  рассинхронизации.
+- **Интерфейс:** полная локализация RU/EN, глоссарий, единые числовые степперы, CSP-safe JS
+  (без inline-скриптов), аккуратные сетки и карточки, понятные подсказки.
+- **Telegram:** уведомления о нодах, бэкапах, обновлениях и лимитах; самообслуживание
+  `/start <код>`; админ-команды `/status`, `/nodes`, `/diag`, `/sync`, `/backup`, `/update`,
+  `/revoke` с allowlist и подтверждениями.
+- **Безопасность:** CSP, CSRF для выхода, защита CSV от формул, pruning служебных таблиц,
+  TOTP/2FA, trusted proxies, аудит.
+- **Лимиты IP:** защита подписки по уникальным IP (хэши, уведомления/приостановка,
+  автовозврат) и глобальный nftables-лимит с подтверждением.
+- **Scanner Shield:** случайные ловушки 15–30 портов на установку, детект через nftables,
+  баны только на портах mieru/ловушек, авто-отключение при конфликте.
+- **Документация и релиз:** обновлены README, документация, скриншоты, проверены ссылки,
+  установщик и CLI; миграции совместимы с 0.8.x–0.13.x, перед обновлением рекомендуется бэкап.
+
+### English
+
+The first stable release after 0.8.5: everything from the 0.9–0.13 branch plus a full project
+audit.
+
+- **Node reliability:** config revisions, commit-confirm with automatic rollback, canary/test
+  node during rollouts, a diagnostic passport, retries and drift protection.
+- **Interface:** complete RU/EN localisation, glossary, unified number steppers, CSP-safe JS
+  (no inline scripts), tidy grids and cards, clearer hints.
+- **Telegram:** notifications for nodes, backups, updates and limits; `/start <code>`
+  self-service; admin commands `/status`, `/nodes`, `/diag`, `/sync`, `/backup`, `/update`,
+  `/revoke` with an allowlist and confirmations.
+- **Security:** CSP, logout CSRF, CSV formula-injection protection, service-table pruning,
+  TOTP/2FA, trusted proxies, audit trail.
+- **IP limits:** subscription guard by unique IPs (hashes, notify/suspend, automatic restore) and
+  a global nftables limit with explicit confirmation.
+- **Scanner Shield:** per-install random traps (15–30 ports), nftables detection, bans only on
+  the mieru/trap ports, automatic disable on conflict.
+- **Docs and release:** README, documentation, screenshots, links, installer and CLI verified;
+  migrations are compatible with 0.8.x–0.13.x; a backup is recommended before upgrading.
+
 ## 0.13.2 — ровные карточки
 
 ### Русский

@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/ipguard"
@@ -95,7 +96,18 @@ func (s *Server) shieldDeleteBan(ctx context.Context, ip string) error {
 	if a.Is6() {
 		set = "banned6"
 	}
-	return s.nft().DeleteElement(ctx, ipguard.ShieldTable, set, ip)
+	err := s.nft().DeleteElement(ctx, ipguard.ShieldTable, set, ip)
+	if err != nil && !nftElementMissing(err) {
+		return err
+	}
+	return nil
+}
+
+// nftElementMissing treats "delete element" on an already expired entry as a
+// success so the unban button does not show a spurious error.
+func nftElementMissing(err error) bool {
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "no such file") || strings.Contains(msg, "does not exist") || strings.Contains(msg, "no such")
 }
 
 func (s *Server) shieldFlushBans(ctx context.Context) error {

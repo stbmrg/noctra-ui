@@ -2,7 +2,7 @@
 
 [![Release](https://img.shields.io/github/v/release/stbmrg/noctra-ui?display_name=tag&sort=semver&style=flat-square)](https://github.com/stbmrg/noctra-ui/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
-[![Go 1.24+](https://img.shields.io/badge/Go-1.24%2B-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
+[![Go 1.26+](https://img.shields.io/badge/Go-1.26%2B-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
 [![Linux amd64/arm64](https://img.shields.io/badge/Linux-amd64%20%7C%20arm64-2ea043?style=flat-square&logo=linux&logoColor=white)](https://github.com/stbmrg/noctra-ui/releases)
 [![Release build](https://github.com/stbmrg/noctra-ui/actions/workflows/release.yml/badge.svg)](https://github.com/stbmrg/noctra-ui/actions/workflows/release.yml)
 [![Discussions](https://img.shields.io/badge/Discussions-open-6f5cff?style=flat-square&logo=github)](https://github.com/stbmrg/noctra-ui/discussions)
@@ -13,42 +13,18 @@
 Лёгкая альтернатива 3x-ui для одного протокола: пользователи, квоты, трафик, транспорты TCP/UDP,
 подписки и конфигурации, совместимые с Hiddify и Clash.
 
-> **Ветка `dev` — бета 0.13.2.** Здесь новые функции до стабильного релиза; стабильная версия — 0.8.5 в [stbmrg/noctra-ui](https://github.com/stbmrg/noctra-ui). Бета-сборки публикуются в [releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
+> **Noctra UI 1.0.0 — стабильный релиз.** Ветка `dev` — бета следующих версий; бета-сборки публикуются в [noctra-ui-dev/releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
 >
-> **0.13.1 — Scanner Shield:** случайные ловушки (15–30 портов на установку) и баны сканеров на портах mieru; плюс защита подписки и глобальный лимит IP из 0.12.0.
-> Панель не использует Xray и не является форком 3x-ui. Она управляет официальным демоном `mita`
-> через его CLI и хранит собственные метаданные (пользователи, токены, аудит) в SQLite.
-
-> **0.9.2 — одноразовый код подключения ноды.** Ноду можно подключить вручную по токену
-> или одним кодом из панели: агент сам зарегистрируется и получит постоянный токен.
-> На ноду отправляются только выбранные пользователи; мёртвые ноды исключаются из подписок.
-> Порты, MTU и traffic pattern синхронизируются через `noctra-node`, без SSH.
-> Первый полноценный релиз — **0.8.0**.
+> Управление mieru, ноды, подписки, Telegram, лимиты IP и Scanner Shield — в одном бинарнике без Xray и лишнего стека.
 
 ## Почему Noctra UI
 
-- **Заточен под mieru, а не Xray.** Управляет официальным `mita`, поддерживает TCP/UDP,
-  traffic patterns, несколько портов и обновление mieru из панели.
-- **Для сетей с блокировками и DPI.** TCP и UDP можно держать включёнными одновременно,
-  а `traffic pattern`, MTU и user hint помогают переживать заморозку TCP и активное
-  зондирование. Практические заметки — в разделе [Россия: блокировки](docs/ru/russia.md).
-- **Вход и выход можно разделить.** Каскад A → B поднимает локальный mieru-коннектор и
-  позволяет направить на выходной сервер весь трафик, выбранные сайты или отдельные правила.
-- **Telegram-бот.** Уведомления администратору (обновления, ошибки бэкапа, статусы нод, авто-откат)
-  и самообслуживание пользователей: `/start <код>` присылает ссылки, трафик и срок действия.
-  Токен хранится зашифрованным, бот по умолчанию выключен.
-- **Готовые подписки для клиентов.** Hiddify/sing-box JSON, mihomo/Clash Meta YAML,
-  `mieru://`, `mierus://`, QR-коды и персональные URL подписок.
-- **Несколько серверов в одной подписке.** Добавьте резервные серверы, и Clash/mihomo
-  будет автоматически переключаться через `AUTO`/`fallback`, а Hiddify получит несколько
-  outbounds и `urltest`. Это клиентский failover; управляемые ноды с синхронизацией — в разделе
-  [«Ноды»](docs/ru/nodes.md).
-- **Управляемые ноды.** Агент `noctra-node` синхронизирует выбранных пользователей, порты,
-  MTU и traffic pattern, отдаёт статус и не получает данные других нод. Подключение — вручную
-  по токену или по одноразовому коду из панели. Связь — HTTPS + SHA256 pinning, без SSH.
-  Мёртвые ноды автоматически исключаются из новых подписок.
-- **Один бинарник и понятная эксплуатация.** SQLite, systemd, SSH-меню `sudo noctra-ui`,
-  резервные копии, диагностика, обновления и откат без отдельного стека.
+- **Создана под mieru.** Официальный `mita`, TCP/UDP, traffic pattern, порты и диапазоны, обновление mieru — без Xray и лишнего стека.
+- **Для сетей с DPI.** TCP и UDP одновременно, client-side port hopping по диапазону, traffic pattern, MTU и user hint; Scanner Shield и защита подписки против сканеров и утечек.
+- **Один бинарник, минимум эксплуатации.** SQLite, systemd, установка одной командой, SSH-меню, бэкапы и обновления с pre-update backup и автооткатом.
+- **Надёжные раскатки.** Managed nodes с отдельными паролями и HTTPS pinning, ревизии, commit-confirm, тестовая нода и автоматический откат.
+- **Клиенты и подписки.** Hiddify/sing-box, mihomo/Clash, `mieru://`, QR, несколько серверов с failover и режим «Россия напрямую».
+- **Понятный контроль.** TOTP, аудит, Prometheus/Zabbix, диагностика, сессии, Telegram-уведомления и самообслуживание пользователей.
 
 ## Возможности
 
@@ -83,6 +59,7 @@
   A → B через локальный mieru-коннектор (без публичного SOCKS5 между серверами).
 - **SSH-терминал в браузере**: подключение к другому серверу; доступы хранятся в зашифрованном vault браузера.
 - **PWA**: установка панели как приложения из Chrome/Edge/Safari (требуется HTTPS).
+- **Лимиты IP и Scanner Shield**: защита подписки по уникальным IP, глобальный nftables-лимит, случайные ловушки на установку и баны сканеров.
 - **Безопасность**: bcrypt для пароля администратора, шифрованная AES-256-GCM копия для меню управления, сессии с CSRF, rate-limit входа, шифрование паролей клиентов, CSP, аудит действий.
 - **RU/EN** интерфейс с локализованным календарём, тёмная/светлая тема, онлайн-статус, закреплённая кнопка сохранения, переключатель BBR, адаптивная вёрстка, без CDN и внешних ресурсов.
 
@@ -100,7 +77,7 @@ go build -trimpath -ldflags "-s -w -X github.com/stbmrg/noctra-ui/internal/confi
   -o build/noctra-node ./cmd/noctra-node
 ```
 
-Требуется Go 1.24+. Проверка перед сборкой: `go vet ./... && go test ./...`.
+Требуется Go 1.26+. Проверка перед сборкой: `go vet ./... && go test ./...`.
 
 Релизный workflow: [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
@@ -115,7 +92,7 @@ go build -trimpath -ldflags "-s -w -X github.com/stbmrg/noctra-ui/internal/confi
 | ![Пользователь](docs/screenshots/user-detail.png) | ![Сервер](docs/screenshots/server.png) |
 | ![Настройки, английский](docs/screenshots/settings-en.png) | ![Диагностика и проверки](docs/screenshots/diagnostics.png) |
 | ![Подключения](docs/screenshots/outbounds.png) | ![SSH-терминал](docs/screenshots/terminal.png) |
-| ![Мобильная версия](docs/screenshots/mobile.png) | |
+| ![Мобильная версия](docs/screenshots/mobile.png) | ![Scanner Shield](docs/screenshots/scanner-shield.png) |
 
 </details>
 
@@ -241,7 +218,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh 
 
 ## Статус
 
-Текущая версия в разработке — **0.9.2**; последний стабильный релиз — **0.8.5**. Первый полноценный релиз — **0.8.0**. Активная разработка. Исходный код открыт, релизные архивы собираются в GitHub Actions и
+Текущая стабильная версия — **1.0.0**. Ветка `dev` — бета следующих версий. Первый полноценный релиз — **0.8.0**. Исходный код открыт, релизные архивы собираются в GitHub Actions и
 публикуются в Release Assets. Полный список изменений — в [CHANGELOG.md](CHANGELOG.md). Перед установкой можно
 проверить исходники и собрать панель самостоятельно.
 

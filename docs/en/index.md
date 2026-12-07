@@ -1,4 +1,4 @@
-# Noctra UI 0.13.2 documentation
+# Noctra UI 1.0.0 documentation
 
 [Русский](../ru/index.md) · **English**
 
@@ -35,7 +35,7 @@ separate `noctra-node` agent. The source is open in the
 | RAM | 512 MB for the panel; 1 GB+ recommended with mita |
 | Ports | panel port (2096/tcp) + mieru ports (42242/tcp, 20200-20210/udp by default); managed nodes also need a private agent port (chosen at init) |
 
-## Capabilities and limitations (0.9.x)
+## Capabilities and limitations (1.0.0)
 
 | Capability | Status | Note |
 |---|---|---|
@@ -56,6 +56,7 @@ separate `noctra-node` agent. The source is open in the
 | Panel high availability (HA) | ❌ | single instance, SQLite |
 | Egress and cascade sync to nodes | ❌ | configured on the panel |
 | mita updates on nodes from the panel | ❌ | update on the server manually |
+| Public REST API | ❌ | web sessions, `/metrics` and service endpoints only |
 
 See the Nodes, Subscriptions and Cascades sections for details.
 
