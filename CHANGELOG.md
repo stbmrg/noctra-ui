@@ -1,5 +1,37 @@
 # История изменений / Changelog
 
+## 0.13.0 — Scanner Shield
+
+### Русский
+
+- **Scanner Shield.** Ловушечные порты генерируются случайно при первой установке: 15–30
+  уникальных закрытых портов из диапазона 20000–65000, без пересечения с mieru, панелью,
+  SSH и занятыми портами. Ядро через nftables записывает IP, стучавшиеся в ловушки; в режиме
+  бана они блокируются только на портах mieru и ловушках — панель и SSH не затрагиваются.
+- Режимы «только наблюдать» и «банить», окно детекта, срок бана, whitelist IP/CIDR
+  (текущий IP админа добавляется автоматически), включение с предупреждением и подтверждением.
+- Перегенерация ловушек (только при выключенном shield), список банов с остатком времени,
+  разбан по IP и «разблокировать всё», аудит и Telegram-событие «Scanner Shield».
+- Если ловушка позже совпадёт с портом mieru/панели или будет занята другим сервисом,
+  shield сам выключается и присылает алерт.
+- Ограничение: ловушки ловят массовые сканеры и перебор диапазонов; точечное probing реальных
+  портов mieru неотличимо от клиентов. Mieru и подписки не меняются.
+
+### English
+
+- **Scanner Shield.** Trap ports are generated randomly on the first install: 15–30 unique
+  closed ports in 20000–65000, never overlapping mieru, the panel, SSH or busy ports. The kernel
+  records scanner IPs via nftables; in ban mode they are blocked only on the mieru and trap
+  ports — the panel and SSH are untouched.
+- Monitor and ban modes, detection window, ban duration, IP/CIDR whitelist (the admin's current
+  IP is added automatically), enabling with a warning and explicit confirmation.
+- Trap regeneration (only while off), ban list with remaining time, per-IP unban and “Unban all”,
+  audit and the “Scanner Shield” Telegram event.
+- If a trap later collides with a mieru/panel port or is taken by another service, the shield
+  disables itself and alerts the administrator.
+- Limitation: traps catch mass scanners and range sweeps; targeted probing of the real mieru
+  ports is indistinguishable from clients. mieru and subscriptions are unchanged.
+
 ## 0.12.0 — лимиты IP / IP limits
 
 ### Русский

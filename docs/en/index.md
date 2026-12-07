@@ -1,4 +1,4 @@
-# Noctra UI 0.12.0 documentation
+# Noctra UI 0.13.0 documentation
 
 [Русский](../ru/index.md) · **English**
 
@@ -50,6 +50,7 @@ separate `noctra-node` agent. The source is open in the
 | Subscription guard by unique IPs | ✅ | hashed IPs, notify/suspend, automatic restore |
 | Global unique-IP limit (nftables) | ✅ | off by default, confirmation required to enable |
 | Per-user concurrent IP/session limit | ❌ | mieru 3.40 does not expose user↔IP |
+| Scanner Shield: traps and scanner bans | ✅ | 15–30 random ports per install, monitor by default |
 | Prometheus `/metrics` and the Zabbix template | ✅ | token; local `--local-addr` listener without a token |
 | Cluster-wide quota | ❌ | quotas and traffic are counted per server |
 | Panel high availability (HA) | ❌ | single instance, SQLite |
@@ -114,6 +115,7 @@ go test ./...
 | [Clients](clients.md) | Hiddify, Karing/Clash, official mieru, links and import steps, QR |
 | [Subscriptions](subscriptions.md) | endpoints, formats, headers, tokens, expiry |
 | [IP limits](guard.md) | subscription guard, global nftables limit, notifications, limitations |
+| [Scanner Shield](shield.md) | per-install random traps, scanner detection and bans |
 | [Operations and security](operations.md) | systemd, logs, diagnostics, network checks, terminal, PWA, hardening |
 | [Backups](backups.md) | manual and scheduled copies, password, restore, moving to a new server |
 | [Updates](updates.md) | panel and mieru update center, stable versions, release notes, auto-update and rollback |
