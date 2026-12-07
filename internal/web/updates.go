@@ -1049,6 +1049,66 @@ func (s *Server) handlePanelCheck(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/?m=panel.check_done", http.StatusSeeOther)
 }
 
+var (
+	errPanelUpdateUnsupported = errors.New("panel update is not supported on this host")
+	errPanelUpdateInProgress  = errors.New("panel update is already in progress")
+	errPanelUpdateNone        = errors.New("no panel update available")
+)
+
+// performPanelUpdate runs the panel self-update flow outside an HTTP request.
+// It is shared by the Telegram admin bot; the HTTP handler keeps its own
+// request-oriented error rendering. Returns the installed version and whether
+// the pre-update backup failed.
+func (s *Server) performPanelUpdate(ctx context.Context, actor, ip string) (string, bool, error) {
+	if !s.panelUpdateSupported() {
+		return "", false, errPanelUpdateUnsupported
+	}
+	s.updateMu.Lock()
+	if s.updating {
+		s.updateMu.Unlock()
+		return "", false, errPanelUpdateInProgress
+	}
+	s.updating = true
+	s.updateMu.Unlock()
+	defer func() {
+		s.updateMu.Lock()
+		s.updating = false
+		s.updateMu.Unlock()
+	}()
+	release, err := s.fetchLatestPanelRelease(ctx)
+	if err != nil {
+		_ = s.st.Audit(actor, "panel_update", err.Error(), ip)
+		return "", false, err
+	}
+	if _, available, _, _, _, _ := s.panelUpdateDetails(); !available {
+		return "", false, errPanelUpdateNone
+	}
+	runID, err := s.beginPanelUpdate()
+	if err != nil {
+		_ = s.st.Audit(actor, "panel_update", "status file: "+err.Error(), ip)
+		return "", false, err
+	}
+	backupWarning := false
+	if s.setting("backup_preupdate", "on") == "on" {
+		if file, backupErr := s.createDataBackup(backup.TypePreUpdate); backupErr != nil {
+			backupWarning = true
+			_ = s.st.Audit(actor, "backup_preupdate_failed", backupErr.Error(), ip)
+			_ = s.st.SetSetting("backup_last_status", "pre-update error: "+backupErr.Error())
+		} else {
+			_ = s.st.Audit(actor, "backup_preupdate", file.Name, ip)
+			_ = s.st.SetSetting("backup_last_status", "ok: "+file.Name)
+		}
+	}
+	version, err := s.installPanelUpdate(ctx, release, runID)
+	if err != nil {
+		s.finishPanelUpdate(runID, update.StateFailed, err.Error())
+		_ = s.st.Audit(actor, "panel_update", err.Error(), ip)
+		return "", backupWarning, err
+	}
+	_ = s.st.Audit(actor, "panel_update", "v"+version, ip)
+	return version, backupWarning, nil
+}
+
 func (s *Server) handlePanelInstall(w http.ResponseWriter, r *http.Request) {
 	admin := adminFrom(r)
 	actor := ""

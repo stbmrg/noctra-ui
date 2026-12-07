@@ -16,56 +16,60 @@ import (
 )
 
 type settingsData struct {
-	Settings          map[string]string
-	Forced            bool
-	Forced2FA         bool
-	Audit             []store.AuditEntry
-	BBR               string
-	BBRAvailable      bool
-	MonitoringEnabled bool
-	MonitoringToken   string
-	UpdateChannel     string
-	AutoPanel         string
-	AutoMita          string
-	AutoTime          string
-	AutoLastPanel     string
-	AutoLastMita      string
-	TOTPEnabled       bool
-	TOTPPending       bool
-	TOTPQR            string
-	RecoveryCodes     []string
-	Require2FA        bool
-	TelegramEnabled   bool
-	TelegramTokenSet  bool
-	TelegramChats     string
-	TelegramProxy     string
-	TelegramEvents    string
+	Settings             map[string]string
+	Forced               bool
+	Forced2FA            bool
+	Audit                []store.AuditEntry
+	BBR                  string
+	BBRAvailable         bool
+	MonitoringEnabled    bool
+	MonitoringToken      string
+	UpdateChannel        string
+	AutoPanel            string
+	AutoMita             string
+	AutoTime             string
+	AutoLastPanel        string
+	AutoLastMita         string
+	TOTPEnabled          bool
+	TOTPPending          bool
+	TOTPQR               string
+	RecoveryCodes        []string
+	Require2FA           bool
+	TelegramEnabled      bool
+	TelegramTokenSet     bool
+	TelegramChats        string
+	TelegramProxy        string
+	TelegramEvents       string
+	TelegramAdminEnabled bool
+	TelegramAdminChats   string
 }
 
 func (s *Server) settingsData(r *http.Request) *settingsData {
 	all, _ := s.st.AllSettings()
 	audit, _ := s.st.RecentAudit(30)
 	d := &settingsData{
-		Settings:          all,
-		Forced:            r.URL.Query().Get("force") == "1",
-		Forced2FA:         r.URL.Query().Get("force") == "2fa",
-		Audit:             audit,
-		BBR:               checkBBR(context.Background()),
-		BBRAvailable:      bbrAvailable(),
-		MonitoringEnabled: s.monitoringEnabled(),
-		MonitoringToken:   s.monitoringToken(),
-		UpdateChannel:     s.panelChannel(),
-		AutoPanel:         s.setting("auto_panel_update", "off"),
-		AutoMita:          s.setting("auto_mita_update", "off"),
-		AutoTime:          s.setting("auto_update_time", "04:00"),
-		AutoLastPanel:     s.setting("auto_update_last_panel", ""),
-		AutoLastMita:      s.setting("auto_update_last_mita", ""),
-		Require2FA:        s.require2FA(),
-		TelegramEnabled:   s.telegramEnabled(),
-		TelegramTokenSet:  s.telegramToken() != "",
-		TelegramChats:     s.setting("telegram_chat_ids", ""),
-		TelegramProxy:     s.setting("telegram_proxy", ""),
-		TelegramEvents:    s.setting("telegram_events", ""),
+		Settings:             all,
+		Forced:               r.URL.Query().Get("force") == "1",
+		Forced2FA:            r.URL.Query().Get("force") == "2fa",
+		Audit:                audit,
+		BBR:                  checkBBR(context.Background()),
+		BBRAvailable:         bbrAvailable(),
+		MonitoringEnabled:    s.monitoringEnabled(),
+		MonitoringToken:      s.monitoringToken(),
+		UpdateChannel:        s.panelChannel(),
+		AutoPanel:            s.setting("auto_panel_update", "off"),
+		AutoMita:             s.setting("auto_mita_update", "off"),
+		AutoTime:             s.setting("auto_update_time", "04:00"),
+		AutoLastPanel:        s.setting("auto_update_last_panel", ""),
+		AutoLastMita:         s.setting("auto_update_last_mita", ""),
+		Require2FA:           s.require2FA(),
+		TelegramEnabled:      s.telegramEnabled(),
+		TelegramTokenSet:     s.telegramToken() != "",
+		TelegramChats:        s.setting("telegram_chat_ids", ""),
+		TelegramProxy:        s.setting("telegram_proxy", ""),
+		TelegramEvents:       s.setting("telegram_events", ""),
+		TelegramAdminEnabled: s.telegramAdminEnabled(),
+		TelegramAdminChats:   s.setting("telegram_admin_chats", ""),
 	}
 	if admin := adminFrom(r); admin != nil {
 		d.TOTPEnabled = admin.TOTPEnabled

@@ -41,8 +41,7 @@ func (s *Server) telegramToken() string {
 	return strings.TrimSpace(plain)
 }
 
-func (s *Server) telegramChatIDs() []int64 {
-	raw, _, _ := s.st.GetSetting("telegram_chat_ids")
+func parseTelegramChatIDs(raw string) []int64 {
 	out := make([]int64, 0, 4)
 	for _, part := range strings.FieldsFunc(raw, func(r rune) bool {
 		return r == ',' || r == ';' || r == ' ' || r == '\n' || r == '\t'
@@ -52,6 +51,36 @@ func (s *Server) telegramChatIDs() []int64 {
 		}
 	}
 	return out
+}
+
+// parseTelegramChatIDsStrict rejects the whole list when any token is not a
+// numeric chat id, so a typo cannot silently drop a recipient.
+func parseTelegramChatIDsStrict(raw string) ([]int64, bool) {
+	out := make([]int64, 0, 4)
+	for _, part := range strings.FieldsFunc(raw, func(r rune) bool {
+		return r == ',' || r == ';' || r == ' ' || r == '\n' || r == '\t'
+	}) {
+		v, err := strconv.ParseInt(strings.TrimSpace(part), 10, 64)
+		if err != nil || v == 0 {
+			return nil, false
+		}
+		out = append(out, v)
+	}
+	return out, true
+}
+
+func (s *Server) telegramChatIDs() []int64 {
+	raw, _, _ := s.st.GetSetting("telegram_chat_ids")
+	return parseTelegramChatIDs(raw)
+}
+
+func (s *Server) telegramAdminEnabled() bool {
+	return s.setting("telegram_admin_enabled", "off") == "on"
+}
+
+func (s *Server) telegramAdminChats() []int64 {
+	raw, _, _ := s.st.GetSetting("telegram_admin_chats")
+	return parseTelegramChatIDs(raw)
 }
 
 func (s *Server) telegramProxy() string {
@@ -197,6 +226,9 @@ func (s *Server) startTelegramBot() {
 				if u.Message != nil {
 					s.handleTelegramUpdate(u.Message)
 				}
+				if u.CallbackQuery != nil {
+					s.handleTelegramCallback(u.CallbackQuery)
+				}
 			}
 			if len(updates) > 0 {
 				_ = s.st.SetSetting("telegram_bot_offset", strconv.FormatInt(offset, 10))
@@ -275,6 +307,16 @@ func (s *Server) handleTelegramUpdate(msg *telegram.Message) {
 	if i := strings.Index(cmd, "@"); i > 0 {
 		cmd = cmd[:i]
 	}
+	if s.adminAllowed(chatID, msg.Chat.Type) {
+		if cmd == "/help" {
+			s.telegramReply(chatID, T(lang, "tg.adm_help"))
+			return
+		}
+		if isTelegramAdminCommand(cmd) {
+			s.handleTelegramAdminCommand(chatID, cmd, fields[1:], lang)
+			return
+		}
+	}
 	var token string
 	switch {
 	case cmd == "/start" || cmd == "/link":
@@ -341,16 +383,28 @@ func (s *Server) handleTelegramUpdate(msg *telegram.Message) {
 func (s *Server) handleTelegramSettings(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
 	chatsRaw := strings.TrimSpace(r.FormValue("telegram_chat_ids"))
-	ids := make([]string, 0, 4)
-	for _, part := range strings.FieldsFunc(chatsRaw, func(r rune) bool {
-		return r == ',' || r == ';' || r == ' ' || r == '\n' || r == '\t'
-	}) {
-		v, err := strconv.ParseInt(strings.TrimSpace(part), 10, 64)
-		if err != nil || v == 0 {
-			http.Redirect(w, r, "/settings?e=settings.telegram_bad_chats", http.StatusSeeOther)
-			return
-		}
+	chatIDs, ok := parseTelegramChatIDsStrict(chatsRaw)
+	if !ok {
+		http.Redirect(w, r, "/settings?e=settings.telegram_bad_chats", http.StatusSeeOther)
+		return
+	}
+	ids := make([]string, 0, len(chatIDs))
+	for _, v := range chatIDs {
 		ids = append(ids, strconv.FormatInt(v, 10))
+	}
+	adminEnabled := r.FormValue("telegram_admin_enabled") == "on"
+	adminChats, ok := parseTelegramChatIDsStrict(strings.TrimSpace(r.FormValue("telegram_admin_chats")))
+	if !ok {
+		http.Redirect(w, r, "/settings?e=settings.telegram_bad_chats", http.StatusSeeOther)
+		return
+	}
+	if adminEnabled && len(adminChats) == 0 {
+		http.Redirect(w, r, "/settings?e=settings.telegram_admin_no_chats", http.StatusSeeOther)
+		return
+	}
+	adminIDs := make([]string, 0, len(adminChats))
+	for _, v := range adminChats {
+		adminIDs = append(adminIDs, strconv.FormatInt(v, 10))
 	}
 	proxy := strings.TrimSpace(r.FormValue("telegram_proxy"))
 	if proxy != "" {
@@ -390,6 +444,12 @@ func (s *Server) handleTelegramSettings(w http.ResponseWriter, r *http.Request) 
 	_ = s.st.SetSetting("telegram_chat_ids", strings.Join(ids, ","))
 	_ = s.st.SetSetting("telegram_proxy", proxy)
 	_ = s.st.SetSetting("telegram_events", strings.Join(events, ","))
+	_ = s.st.SetSetting("telegram_admin_chats", strings.Join(adminIDs, ","))
+	if adminEnabled {
+		_ = s.st.SetSetting("telegram_admin_enabled", "on")
+	} else {
+		_ = s.st.SetSetting("telegram_admin_enabled", "off")
+	}
 	if enabled {
 		_ = s.st.SetSetting("telegram_enabled", "on")
 	} else {

@@ -62,6 +62,9 @@ type Server struct {
 	tgQueue    chan tgMessage
 	tgCooldown map[string]time.Time
 	tgRate     map[int64][]time.Time
+
+	tgPendingMu sync.Mutex
+	tgPending   map[string]tgPendingAction
 }
 
 func defaultStr(def, v string) string {

@@ -171,8 +171,27 @@ func (c *Client) Send(ctx context.Context, chatID int64, text string) error {
 
 // Update is a single getUpdates item.
 type Update struct {
-	UpdateID int64    `json:"update_id"`
-	Message  *Message `json:"message,omitempty"`
+	UpdateID      int64          `json:"update_id"`
+	Message       *Message       `json:"message,omitempty"`
+	CallbackQuery *CallbackQuery `json:"callback_query,omitempty"`
+}
+
+// CallbackQuery is an inline-keyboard button press.
+type CallbackQuery struct {
+	ID      string   `json:"id"`
+	Data    string   `json:"data"`
+	Message *Message `json:"message,omitempty"`
+	From    *struct {
+		ID       int64  `json:"id"`
+		Username string `json:"username"`
+	} `json:"from,omitempty"`
+}
+
+// Button is one inline-keyboard button. Data is delivered back through a
+// callback query, so it must stay short (64 bytes).
+type Button struct {
+	Text string `json:"text"`
+	Data string `json:"callback_data"`
 }
 
 type Message struct {
@@ -188,10 +207,43 @@ type Message struct {
 	} `json:"from,omitempty"`
 }
 
+// SendKeyboard posts a message with inline callback buttons.
+func (c *Client) SendKeyboard(ctx context.Context, chatID int64, text string, rows [][]Button) error {
+	markup := map[string]any{"inline_keyboard": rows}
+	payload := map[string]any{
+		"chat_id":                  chatID,
+		"text":                     text,
+		"disable_web_page_preview": true,
+		"reply_markup":             markup,
+	}
+	return c.do(ctx, "sendMessage", payload, nil)
+}
+
+// AnswerCallback confirms a callback query so the client stops the spinner.
+func (c *Client) AnswerCallback(ctx context.Context, id, text string) error {
+	payload := map[string]any{"callback_query_id": id}
+	if strings.TrimSpace(text) != "" {
+		payload["text"] = text
+	}
+	return c.do(ctx, "answerCallbackQuery", payload, nil)
+}
+
+// EditMessage replaces the text of a previously sent message (used to drop
+// stale inline keyboards after a decision).
+func (c *Client) EditMessage(ctx context.Context, chatID, messageID int64, text string) error {
+	payload := map[string]any{
+		"chat_id":                  chatID,
+		"message_id":               messageID,
+		"text":                     text,
+		"disable_web_page_preview": true,
+	}
+	return c.do(ctx, "editMessageText", payload, nil)
+}
+
 // GetUpdates long-polls for new updates. timeoutSec is the Telegram-side
 // long-poll timeout (0 for a short poll).
 func (c *Client) GetUpdates(ctx context.Context, offset int64, timeoutSec int) ([]Update, error) {
-	payload := map[string]any{"timeout": timeoutSec, "allowed_updates": []string{"message"}}
+	payload := map[string]any{"timeout": timeoutSec, "allowed_updates": []string{"message", "callback_query"}}
 	if offset > 0 {
 		payload["offset"] = offset
 	}

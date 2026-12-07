@@ -190,6 +190,13 @@
         <small class="hint">{{.T "settings.telegram_events_help"}}</small>
       </div>
     </div>
+    <h3 class="subhead">{{.T "settings.telegram_admin"}}</h3>
+    <label class="switch-row"><input type="checkbox" name="telegram_admin_enabled" {{if .Data.TelegramAdminEnabled}}checked{{end}}><span><b>{{.T "settings.telegram_admin_enabled"}}</b><small>{{.T "settings.telegram_admin_enabled_help"}}</small></span></label>
+    <label class="field"><span>{{.T "settings.telegram_admin_chats"}}</span>
+      <input class="input mono" name="telegram_admin_chats" value="{{.Data.TelegramAdminChats}}" placeholder="123456789">
+      <small class="hint">{{.T "settings.telegram_admin_chats_help"}}</small>
+    </label>
+    <div class="banner banner-warn">{{template "i-alert"}} {{.T "settings.telegram_admin_warning"}}</div>
     <label class="check"><input type="checkbox" name="telegram_clear_token"> <span>{{.T "settings.telegram_clear"}}</span></label>
     <p class="hint">{{.T "settings.telegram_security"}}</p>
     <div class="actions">
