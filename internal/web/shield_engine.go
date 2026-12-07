@@ -127,6 +127,12 @@ func (s *Server) shieldDisableOnConflict(ctx context.Context, reason string) {
 // shieldTick reads the kernel sets, records status and bans scanners.
 func (s *Server) shieldTick(ctx context.Context) {
 	if !s.shieldEnabled() {
+		s.shieldMu.Lock()
+		applied := s.shieldApplied
+		s.shieldMu.Unlock()
+		if applied {
+			s.shieldRemove(ctx)
+		}
 		return
 	}
 	ports := s.shieldTrapPorts()
