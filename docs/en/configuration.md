@@ -267,3 +267,19 @@ not reset mita counters.
 - [Subscriptions](subscriptions.md)
 - [Operations and security](operations.md)
 
+
+## Panel runtime flags
+
+The `noctra-ui` binary accepts flags; defaults can be overridden with `NOCTRA_*` environment variables.
+
+| Flag | Default | Purpose |
+|---|---|---|
+| `--addr` | `:2096` (`NOCTRA_ADDR`) | public panel address |
+| `--local-addr` | — (`NOCTRA_LOCAL_ADDR`) | loopback listener for `/healthz` and `/metrics` without a token |
+| `--data-dir` | `/etc/noctra-ui` as root (`NOCTRA_DATA_DIR`) | database, `secret.key`, certificates |
+| `--tls-cert` / `--tls-key` | — (`NOCTRA_TLS_CERT` / `NOCTRA_TLS_KEY`) | HTTPS directly, without a reverse proxy |
+| `--mita-bin` | `/usr/bin/mita` (`NOCTRA_MITA_BIN`) | mita binary path |
+| `--mieru-bin` | `/usr/local/bin/mieru` (`NOCTRA_MIERU_BIN`) | mieru client used by cascades |
+| `--panel-url` | — (`NOCTRA_PANEL_URL`) | public base URL for subscription links |
+| `--demo` | off | mock mita backend for UI development |
+| `--version` | — | print the version and exit |

@@ -1,5 +1,42 @@
 # История изменений / Changelog
 
+## 0.10.1 — аудит интерфейса и безопасность / UI and security audit (в разработке / in development)
+
+### Русский
+
+- **PWA-кэш версионирован**: имя кэша service worker содержит версию панели, поэтому после обновления
+  не остаются старые css/js.
+- **CSV-экспорт защищён от формул**: значения, начинающиеся с `=`, `+`, `-`, `@`, таба или CR,
+  экранируются апострофом.
+- **Строгий редирект после смены языка/темы**: разрешены только относительные пути и точный
+  same-origin Referer (устранён обход по подстроке хоста).
+- **CSRF на выходе**: POST `/logout` с активной сессией требует CSRF-токен.
+- **Ошибки рендера больше не утекают в ответ**: внутренние детали пишутся в лог, пользователь видит
+  общее сообщение.
+- **Недостающие строки интерфейса**: `users.format`, `settings.validation`, `users.exists`;
+  при дубле логина показывается понятное «пользователь уже существует».
+- **Обслуживание**: автоматическая очистка неудачных попыток входа (24 ч), просроченных 2FA-челленджей,
+  аудита старше 180 дней и завершённых фоновых задач (1 ч в памяти).
+- **mita**: версия проверяется по формату перед установкой (защита от некорректного ввода).
+- Документация: таблица флагов запуска панели и раздел «Сроки хранения данных».
+
+### English
+
+- **The PWA cache is versioned**: the service worker cache name embeds the panel version, so a new
+  release never keeps serving stale css/js.
+- **CSV export is formula-safe**: values starting with `=`, `+`, `-`, `@`, tab or CR are prefixed
+  with an apostrophe.
+- **Strict redirect after language/theme changes**: only relative paths and an exact same-origin
+  Referer are allowed (the host-substring bypass is fixed).
+- **CSRF on logout**: POST `/logout` with an active session now requires the CSRF token.
+- **Render errors no longer leak**: internal details go to the log, the user sees a generic message.
+- **Missing UI strings added**: `users.format`, `settings.validation`, `users.exists`; a duplicate
+  login now shows a clear “user already exists” message.
+- **Housekeeping**: automatic cleanup of failed logins (24h), expired 2FA challenges, audit entries
+  older than 180 days and finished background jobs (1h in memory).
+- **mita**: the version string is validated before installation.
+- Docs: a panel runtime flags table and a “Data retention” section.
+
 ## 0.10.0 — Telegram-бот и метрики нод / Telegram bot and node metrics (в разработке / in development)
 
 ### Русский

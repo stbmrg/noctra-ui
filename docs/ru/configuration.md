@@ -267,3 +267,19 @@ mita хранит только хеши паролей, поэтому пане�
 - [Подписки](subscriptions.md)
 - [Эксплуатация и безопасность](operations.md)
 
+
+## Флаги запуска панели
+
+Бинарник `noctra-ui` принимает флаги; значения по умолчанию можно переопределить переменными окружения `NOCTRA_*`.
+
+| Флаг | По умолчанию | Назначение |
+|---|---|---|
+| `--addr` | `:2096` (`NOCTRA_ADDR`) | публичный адрес панели |
+| `--local-addr` | — (`NOCTRA_LOCAL_ADDR`) | loopback-листенер `/healthz` и `/metrics` без токена |
+| `--data-dir` | `/etc/noctra-ui` от root (`NOCTRA_DATA_DIR`) | база, `secret.key`, сертификаты |
+| `--tls-cert` / `--tls-key` | — (`NOCTRA_TLS_CERT` / `NOCTRA_TLS_KEY`) | HTTPS напрямую, без reverse proxy |
+| `--mita-bin` | `/usr/bin/mita` (`NOCTRA_MITA_BIN`) | путь к mita |
+| `--mieru-bin` | `/usr/local/bin/mieru` (`NOCTRA_MIERU_BIN`) | клиент mieru для каскадов |
+| `--panel-url` | — (`NOCTRA_PANEL_URL`) | публичный базовый URL для ссылок подписок |
+| `--demo` | выкл | мок mita для разработки интерфейса |
+| `--version` | — | напечатать версию и выйти |

@@ -220,3 +220,11 @@ change. `cubic` is the safe default; `bbr` usually performs better on lossy netw
 | server IP blocked | move to another AS and update DNS/public host |
 
 See [Troubleshooting](troubleshooting.md) for symptoms and commands.
+
+
+## Data retention
+
+- traffic history — 31 days (older points are pruned automatically);
+- audit log — 180 days;
+- failed login attempts — 24 hours;
+- finished background jobs (update and rollout logs) — 1 hour in memory.
