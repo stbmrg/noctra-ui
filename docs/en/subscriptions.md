@@ -54,7 +54,7 @@ one multi-server profile; the short Hiddify link and `mierus://` describe the cu
 - the ports must be open in the firewall;
 - the panel does not check server health or switch traffic; the client does that;
 - quotas, traffic, expiry and user disabling apply only to the current server; remote servers are
-  not synchronised and access there must be revoked separately;
+  not synchronised: when you change a password, disable or delete a user, repeat it on every server;
 - the additional server list is shared by every user of the panel;
 - servers from the same provider or network may fail together.
 
