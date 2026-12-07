@@ -188,6 +188,7 @@ func (s *Server) fetchLatestMitaVersion(ctx context.Context) (string, error) {
 const (
 	panelReleaseRepo         = "stbmrg/noctra-ui"
 	panelLatestReleaseURL    = "https://api.github.com/repos/" + panelReleaseRepo + "/releases/latest"
+	panelStableRepo          = "stbmrg/noctra-ui"
 	panelBetaRepo            = "stbmrg/noctra-ui-dev"
 	panelBetaReleaseURL      = "https://api.github.com/repos/" + panelBetaRepo + "/releases/tags/beta"
 	panelUpdateMaxAssetSize  = 64 << 20
@@ -311,6 +312,57 @@ func panelReleaseCommit(r *panelRelease) string {
 	return ""
 }
 
+// extractChangelogSection returns the first markdown "## " block. When version
+// is non-empty the block must mention it; otherwise the newest block is used.
+func extractChangelogSection(md, version string) string {
+	lines := strings.Split(md, "\n")
+	start := -1
+	for i, line := range lines {
+		if !strings.HasPrefix(line, "## ") {
+			continue
+		}
+		if start >= 0 {
+			return strings.TrimSpace(strings.Join(lines[start:i], "\n"))
+		}
+		if version == "" || strings.Contains(line, version) {
+			start = i
+		}
+	}
+	if start >= 0 {
+		return strings.TrimSpace(strings.Join(lines[start:], "\n"))
+	}
+	return ""
+}
+
+// fetchReleaseChangelog downloads CHANGELOG.md at the release ref and returns
+// the matching section. Network failures are non-fatal: the caller falls back
+// to the GitHub release body.
+func (s *Server) fetchReleaseChangelog(ctx context.Context, repo, ref, version string) string {
+	ref = strings.TrimSpace(ref)
+	if ref == "" {
+		return ""
+	}
+	url := "https://raw.githubusercontent.com/" + repo + "/" + ref + "/CHANGELOG.md"
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return ""
+	}
+	setGitHubHeaders(req, "noctra-ui/"+normalizePanelVersion(s.cfg.Version))
+	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	if err != nil {
+		return ""
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return ""
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 512<<10))
+	if err != nil {
+		return ""
+	}
+	return extractChangelogSection(string(body), version)
+}
+
 func panelVersionHasCommit(version, commit string) bool {
 	if commit == "" {
 		return false
@@ -396,6 +448,23 @@ func (s *Server) checkPanelUpdates(ctx context.Context, force bool) error {
 	_ = s.st.SetSetting("panel_latest_published_at", release.PublishedAt)
 	_ = s.st.SetSetting("panel_latest_updated_at", release.UpdatedAt)
 	_ = s.st.SetSetting("panel_latest_fingerprint", panelReleaseFingerprint(release))
+	// Notes must describe the release being offered, not whatever was checked
+	// last time: a stable release body may be empty and a rolling beta carries
+	// no changelog, so the real section comes from CHANGELOG.md at the release
+	// ref.
+	channel := s.panelChannel()
+	notes := strings.TrimSpace(release.Body)
+	if channel == "beta" {
+		if commit := panelReleaseCommit(release); commit != "" {
+			if section := s.fetchReleaseChangelog(ctx, panelBetaRepo, commit, ""); section != "" {
+				notes = section
+			}
+		}
+	} else if notes == "" {
+		notes = s.fetchReleaseChangelog(ctx, panelStableRepo, release.TagName, normalizePanelVersion(release.TagName))
+	}
+	_ = s.st.SetSetting("panel_latest_notes", notes)
+	_ = s.st.SetSetting("panel_latest_notes_version", normalizePanelVersion(release.TagName))
 	_ = s.st.SetSetting("panel_update_checked_at", time.Now().UTC().Format(time.RFC3339))
 	return nil
 }
@@ -521,6 +590,22 @@ func (s *Server) panelUpdateDetails() (latest string, available bool, checked, c
 		return "", false, checked, channel, "", ""
 	}
 	return latest, s.stableUpdateAvailable(latest), checked, channel, body, name
+}
+
+// panelNotesFor returns the changelog of the exact release being offered.
+// Notes are hidden when they belong to a different version, so the panel never
+// shows the already-installed version's notes as "what's new".
+func (s *Server) panelNotesFor(latest string) string {
+	notes, _, _ := s.st.GetSetting("panel_latest_notes")
+	notesVersion, _, _ := s.st.GetSetting("panel_latest_notes_version")
+	notes = strings.TrimSpace(notes)
+	if notes == "" {
+		return ""
+	}
+	if latest != "" && notesVersion != "" && normalizePanelVersion(notesVersion) != normalizePanelVersion(latest) {
+		return ""
+	}
+	return notes
 }
 
 func (s *Server) panelUpdateSupported() bool {
@@ -1028,9 +1113,14 @@ func (s *Server) handlePanelInstall(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleWhatsNew(w http.ResponseWriter, r *http.Request) {
 	latest, available, checked, channel, body, name := s.panelUpdateDetails()
+	notes := s.panelNotesFor(latest)
+	if notes == "" {
+		notes = strings.TrimSpace(body)
+	}
+	commit := panelReleaseCommit(&panelRelease{Body: body})
 	s.render(w, r, "whatsnew", pageData{
 		Title: T(s.lang(r), "updates.whats_new"), Active: "dashboard",
-		Data: &whatsNewData{Title: whatsNewTitle(name, latest, channel), Version: latest, Available: available, Checked: checked, Channel: channel, Body: body, Name: name, URL: s.setting("panel_latest_url", ""), CommitURL: s.setting("panel_latest_commit_url", "")},
+		Data: &whatsNewData{Title: whatsNewTitle(name, latest, channel, commit), Version: latest, Available: available, Checked: checked, Channel: channel, Body: notes, Name: name, URL: s.setting("panel_latest_url", ""), CommitURL: s.setting("panel_latest_commit_url", "")},
 	})
 }
 
@@ -1046,14 +1136,21 @@ type whatsNewData struct {
 	CommitURL string
 }
 
-func whatsNewTitle(name, version, channel string) string {
+func whatsNewTitle(name, version, channel, commit string) string {
 	name = strings.TrimSpace(name)
 	version = strings.TrimSpace(version)
 	if channel == "beta" {
-		if name == "" {
-			return "Noctra UI Beta"
+		label := name
+		if label == "" {
+			label = "Noctra UI Beta"
 		}
-		return name
+		if commit != "" {
+			if len(commit) > 8 {
+				commit = commit[:8]
+			}
+			return label + " · " + commit
+		}
+		return label
 	}
 	if version == "" {
 		return name

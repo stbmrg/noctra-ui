@@ -85,6 +85,7 @@ func (s *Server) handleOutboundsExplain(w http.ResponseWriter, r *http.Request) 
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid domain"})
 		return
 	}
+	lang := s.lang(r)
 	res := explainResult{Domain: domain, Format: format}
 	add := func(key, status, detail string) {
 		res.Steps = append(res.Steps, explainStep{key, status, detail})
@@ -104,19 +105,19 @@ func (s *Server) handleOutboundsExplain(w http.ResponseWriter, r *http.Request) 
 		} {
 			if v, ok := matchRuleList(rc.raw, domain); ok {
 				action = rc.action
-				add("client_rule", "ok", fmt.Sprintf("custom %s rule matches: %s", rc.label, v))
+				add("client_rule", "ok", fmt.Sprintf(T(lang, "explain.d_custom_rule"), T(lang, "explain.act_"+rc.action), v))
 				matched = true
 				break
 			}
 		}
 		if !matched {
-			add("client_rule", "info", "no custom client rule matches; the default rule applies")
+			add("client_rule", "info", T(lang, "explain.d_no_custom"))
 		}
 		if s.setting("routing_mode", "all") == "ru-direct" {
-			add("ru_lists", "info", "Russia rule-sets are shipped as binary .mrs; the match is decided by the client and cannot be verified here")
+			add("ru_lists", "info", T(lang, "explain.d_ru_lists"))
 		}
 	} else {
-		add("client_rule", "info", "this format carries outbounds only; routing rules are built by the client")
+		add("client_rule", "info", T(lang, "explain.d_outbounds_only"))
 	}
 
 	if action != "direct" && action != "block" {
@@ -133,15 +134,15 @@ func (s *Server) handleOutboundsExplain(w http.ResponseWriter, r *http.Request) 
 			if hit {
 				action = "cascade"
 				if detail != "" {
-					add("cascade", "ok", fmt.Sprintf("cascade %s matches this domain (%s)", c.Name, detail))
+					add("cascade", "ok", fmt.Sprintf(T(lang, "explain.d_cascade_rule"), c.Name, detail))
 				} else {
-					add("cascade", "ok", fmt.Sprintf("cascade %s carries all traffic", c.Name))
+					add("cascade", "ok", fmt.Sprintf(T(lang, "explain.d_cascade_all"), c.Name))
 				}
 			} else {
-				add("cascade", "info", fmt.Sprintf("cascade %s is active but does not match this domain", c.Name))
+				add("cascade", "info", fmt.Sprintf(T(lang, "explain.d_cascade_nomatch"), c.Name))
 			}
 		} else {
-			add("cascade", "info", "no active cascade")
+			add("cascade", "info", T(lang, "explain.d_no_cascade"))
 		}
 	}
 
@@ -171,21 +172,21 @@ func (s *Server) handleOutboundsExplain(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 	if len(servers) > 0 {
-		add("servers", "info", strings.Join(servers, ", "))
+		add("servers", "info", fmt.Sprintf(T(lang, "explain.d_servers"), strings.Join(servers, ", ")))
 	}
 	switch {
 	case action != "proxy":
 		// DIRECT/REJECT/CASCADE decisions bypass the AUTO group.
 	case len(servers) > 1 && (format == "clash" || format == "hiddify"):
-		group := "AUTO (fallback)"
+		group := T(lang, "explain.d_group_fallback")
 		if format == "hiddify" {
-			group = "AUTO (urltest)"
+			group = T(lang, "explain.d_group_urltest")
 		}
 		add("group", "ok", group)
 	case len(servers) > 1:
-		add("group", "warn", "multiple servers, but this format has no automatic failover: profiles must be switched manually")
+		add("group", "warn", T(lang, "explain.d_group_manual"))
 	default:
-		add("group", "info", "single server: a direct proxy entry without a group")
+		add("group", "info", T(lang, "explain.d_single"))
 	}
 	res.Conclusion = action
 	writeJSON(w, http.StatusOK, res)

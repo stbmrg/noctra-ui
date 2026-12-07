@@ -62,7 +62,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 			PanelCanUpdate:       s.panelUpdateSupported(),
 			PanelChannel:         panelChannel,
 			PanelName:            panelName,
-			PanelHasNotes:        strings.TrimSpace(panelBody) != "",
+			PanelHasNotes:        s.panelNotesFor(latestPanel) != "",
 			MitaLatest:           mitaLatest,
 			MitaUpdateAvailable:  mitaUpdate,
 		},

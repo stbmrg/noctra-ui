@@ -73,7 +73,7 @@
         <div class="actions">
           <span class="badge {{if eq .Status "online"}}badge-ok{{else if eq .Status "degraded"}}badge-warn{{else if eq .Status "offline"}}badge-warn{{else}}badge-muted{{end}}">{{nodeStatusText .Status $.Lang}}</span>
           {{if and .Enabled (eq .Status "online") (not (nodeHealthy .))}}<span class="badge badge-warn">{{$.T "nodes.status_stale"}}</span>{{end}}
-          {{if nodeDrift .}}<span class="badge badge-warn">{{$.T "nodes.drift_badge"}}</span>{{end}}
+          {{if and .Enabled (nodeDrift .)}}<span class="badge badge-warn">{{$.T "nodes.drift_badge"}}</span>{{end}}
           {{if .Enabled}}<span class="badge badge-ok">{{$.T "common.enabled"}}</span>{{else}}<span class="badge badge-muted">{{$.T "common.disabled"}}</span>{{end}}
           {{if not .NetworkConfigured}}<span class="badge badge-warn">{{$.T "nodes.network_not_applied"}}</span>{{end}}
         </div>
@@ -108,6 +108,27 @@
   </div>
 </section>
 
+<details class="card" id="node-compare">
+  <summary class="card-head"><h2>{{.T "nodes.compare_title"}}</h2><span class="badge badge-muted">{{.T "nodes.compare_badge"}}</span></summary>
+  <div class="card-body stack">
+    <p class="hint">{{.T "nodes.compare_intro"}}</p>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>{{.T "nodes.compare_row"}}</th><th>{{.T "nodes.compare_nodes"}}</th><th>{{.T "nodes.compare_cascade"}}</th><th>{{.T "nodes.compare_endpoints"}}</th></tr></thead>
+        <tbody>
+          <tr><td>{{.T "nodes.compare_what"}}</td><td>{{.T "nodes.compare_what_nodes"}}</td><td>{{.T "nodes.compare_what_cascade"}}</td><td>{{.T "nodes.compare_what_endpoints"}}</td></tr>
+          <tr><td>{{.T "nodes.compare_users"}}</td><td>{{.T "nodes.compare_users_nodes"}}</td><td>{{.T "nodes.compare_users_cascade"}}</td><td>{{.T "nodes.compare_users_endpoints"}}</td></tr>
+          <tr><td>{{.T "nodes.compare_failover"}}</td><td>{{.T "nodes.compare_failover_nodes"}}</td><td>{{.T "nodes.compare_failover_cascade"}}</td><td>{{.T "nodes.compare_failover_endpoints"}}</td></tr>
+          <tr><td>{{.T "nodes.compare_exit"}}</td><td>{{.T "nodes.compare_exit_nodes"}}</td><td>{{.T "nodes.compare_exit_cascade"}}</td><td>{{.T "nodes.compare_exit_endpoints"}}</td></tr>
+          <tr><td>{{.T "nodes.compare_when"}}</td><td>{{.T "nodes.compare_when_nodes"}}</td><td>{{.T "nodes.compare_when_cascade"}}</td><td>{{.T "nodes.compare_when_endpoints"}}</td></tr>
+          <tr><td>{{.T "nodes.compare_agent"}}</td><td>{{.T "nodes.compare_agent_nodes"}}</td><td>{{.T "nodes.compare_agent_cascade"}}</td><td>{{.T "nodes.compare_agent_endpoints"}}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</details>
+
+{{if gt $d.EnabledNodes 0}}
 <section class="card" id="node-rollout">
   <div class="card-head"><h2>{{.T "nodes.rollout_title"}}</h2><span class="badge badge-warn">{{.T "nodes.rollout_badge"}}</span></div>
   <div class="card-body stack">
@@ -116,7 +137,7 @@
       <input type="hidden" name="csrf" value="{{.CSRF}}">
       <div class="grid grid-3 compact">
         <label class="field"><span>{{.T "nodes.rollout_ports"}}</span><input class="input mono" name="ports" placeholder="42242/tcp, 20200-20210/udp" required><small class="hint">{{.T "nodes.rollout_ports_help"}}</small></label>
-        <label class="field"><span>{{.T "nodes.rollout_mtu"}}</span><input class="input" type="number" min="0" max="1400" name="mtu" value="1400"><small class="hint">{{.T "nodes.mtu_help"}}</small></label>
+        <label class="field"><span>{{.T "nodes.rollout_mtu"}}</span><input class="input" type="number" min="0" max="1400" name="mtu" placeholder="—"><small class="hint">{{.T "nodes.rollout_mtu_keep"}}</small></label>
         <label class="field"><span>{{.T "nodes.rollout_canary"}}</span>
           <select class="select" name="canary">
             {{range $d.Nodes}}{{if .Enabled}}<option value="{{.ID}}">{{.Name}}</option>{{end}}{{end}}
@@ -129,6 +150,7 @@
     </form>
   </div>
 </section>
+{{end}}
 
 <section class="card" id="node-form">
   <div class="card-head">
@@ -141,8 +163,8 @@
       <input type="hidden" name="csrf" value="{{.CSRF}}">
       <input type="hidden" name="id" value="{{if $d.Edit}}{{$d.Edit.ID}}{{end}}">
       <div class="grid grid-2 compact">
-        <label class="field"><span>{{.T "nodes.name"}}</span><input class="input" name="name" maxlength="64" value="{{if $d.Edit}}{{$d.Edit.Name}}{{end}}" placeholder="Германия / exit-2" required><small class="hint">{{.T "nodes.name_help"}}</small></label>
-        <label class="field"><span>{{.T "nodes.agent_url"}}</span><input class="input mono" name="agent_url" value="{{if $d.Edit}}{{$d.Edit.AgentURL}}{{end}}" placeholder="https://10.0.0.2:2097" required><small class="hint">{{.T "nodes.agent_url_help"}}</small></label>
+        <label class="field"><span>{{.T "nodes.name"}}</span><input class="input" name="name" maxlength="64" value="{{if $d.Edit}}{{$d.Edit.Name}}{{end}}" placeholder="exit-2" required><small class="hint">{{.T "nodes.name_help"}}</small></label>
+        <label class="field"><span>{{.T "nodes.agent_url"}}</span><input class="input mono" name="agent_url" value="{{if $d.Edit}}{{$d.Edit.AgentURL}}{{end}}" placeholder="https://10.0.0.2:8443" required><small class="hint">{{.T "nodes.agent_url_help"}}</small></label>
       </div>
       <div class="grid grid-3 compact">
         <label class="field"><span>{{.T "nodes.public_host"}}</span><input class="input mono" name="public_host" value="{{if $d.Edit}}{{$d.Edit.PublicHost}}{{end}}" placeholder="203.0.113.20" required><small class="hint">{{.T "nodes.public_host_help"}}</small></label>

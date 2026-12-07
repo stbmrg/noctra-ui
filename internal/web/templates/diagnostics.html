@@ -55,7 +55,7 @@
     {{else}}<span class="badge badge-err">{{.T "diag.cert_untrusted"}}</span>{{end}}
   </div>
   <div class="card-body stack">
-    <div class="grid grid-3 compact">
+    <div class="grid grid-3 compact cert-meta">
       <div><span class="stat-label">{{.T "diag.cert_issuer"}}</span><b class="mono">{{default "—" .Data.Cert.Issuer}}</b></div>
       <div><span class="stat-label">{{.T "diag.cert_valid_until"}}</span><b>{{default "—" .Data.Cert.NotAfter}}{{if gt .Data.Cert.DaysLeft 0}} <small class="muted">· {{.Data.Cert.DaysLeft}} {{.T "diag.cert_days"}}</small>{{end}}</b></div>
       <div><span class="stat-label">{{.T "diag.cert_names"}}</span><b class="mono">{{default "—" .Data.Cert.Names}}</b></div>
@@ -85,7 +85,7 @@
         <form method="post" action="/diagnostics/action" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="sync"><button class="btn {{if $o.Installed}}btn-primary{{else}}btn-muted{{end}}" type="submit" {{if not $o.Installed}}disabled{{end}}>{{.T "server.apply"}}</button></form>
       </div>
       <p class="hint">{{.T "diag.actions_help"}}</p>
-      <p class="hint">Обновления панели и mieru перенесены в раздел «Обновления».</p>
+      <p class="hint">{{.T "diag.updates_moved"}}</p>
       <div><a class="btn btn-ghost" href="/updates">{{.T "nav.updates"}} →</a></div>
     </div>
   </section>

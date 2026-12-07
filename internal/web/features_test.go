@@ -53,14 +53,15 @@ func TestStableUpdateAfterBeta(t *testing.T) {
 
 func TestWhatsNewTitle(t *testing.T) {
 	cases := map[string]string{
-		"v0.4.0|0.4.0|stable":      "v0.4.0",
-		"Noctra UI|0.4.0|stable":   "Noctra UI v0.4.0",
-		"Noctra UI Beta|beta|beta": "Noctra UI Beta",
-		"|0.4.0|stable":            "v0.4.0",
+		"v0.4.0|0.4.0|stable|":                      "v0.4.0",
+		"Noctra UI|0.4.0|stable|":                   "Noctra UI v0.4.0",
+		"Noctra UI Beta|beta|beta|":                 "Noctra UI Beta",
+		"|0.4.0|stable|":                            "v0.4.0",
+		"Noctra UI Beta|beta|beta|442b166b635a59d4": "Noctra UI Beta · 442b166b",
 	}
 	for input, want := range cases {
-		parts := strings.SplitN(input, "|", 3)
-		if got := whatsNewTitle(parts[0], parts[1], parts[2]); got != want {
+		parts := strings.SplitN(input, "|", 4)
+		if got := whatsNewTitle(parts[0], parts[1], parts[2], parts[3]); got != want {
 			t.Errorf("whatsNewTitle(%q) = %q, want %q", input, got, want)
 		}
 	}

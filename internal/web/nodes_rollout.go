@@ -18,9 +18,17 @@ func (s *Server) handleNodeRollout(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
 	lang := s.lang(r)
 	ports, errs := parseEndpointPorts(r.FormValue("ports"), lang)
-	mtu := int32(parseIntDefault(r.FormValue("mtu"), 1400))
-	if mtu != 0 && (mtu < 1280 || mtu > 1400) {
-		errs = append(errs, T(lang, "nodes.err_mtu"))
+	// MTU is optional: an empty field keeps every node's current MTU, so a
+	// ports-only rollout never silently rewrites MTU values.
+	var mtu *int32
+	if raw := strings.TrimSpace(r.FormValue("mtu")); raw != "" {
+		v := parseIntDefault(raw, 0)
+		if v != 0 && (v < 1280 || v > 1400) {
+			errs = append(errs, T(lang, "nodes.err_mtu"))
+		} else if v != 0 {
+			m := int32(v)
+			mtu = &m
+		}
 	}
 	if s.nodes == nil {
 		http.Redirect(w, r, "/nodes?e=nodes.rollout_invalid", http.StatusSeeOther)
@@ -59,7 +67,9 @@ func (s *Server) handleNodeRollout(w http.ResponseWriter, r *http.Request) {
 		apply := func(n *store.Node) error {
 			snapshot := networkSnapshot(n)
 			n.PortBindings = ports
-			n.MTU = mtu
+			if mtu != nil {
+				n.MTU = *mtu
+			}
 			n.NetworkConfigured = true
 			if err := s.st.SaveNode(n); err != nil {
 				return fmt.Errorf("%s: save: %w", n.Name, err)

@@ -23,7 +23,7 @@
       {{if .Data.PanelCanUpdate}}
       <div class="update-actions">
         <form method="post" action="/updates/check" class="inline" data-check-form><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-ghost" type="submit">{{.T "updates.check_now"}}</button></form>
-        {{if .Data.PanelHasNotes}}<a class="btn btn-ghost" href="/updates/whats-new">{{.T "updates.whats_new"}}</a>{{end}}
+        {{if and .Data.PanelHasNotes .Data.PanelUpdateAvailable}}<a class="btn btn-ghost" href="/updates/whats-new">{{.T "updates.whats_new"}}</a>{{end}}
         {{if .Data.PanelUpdateAvailable}}<form method="post" action="/updates/install" class="inline" data-update-form><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-primary" type="submit">{{if eq .Data.PanelChannel "beta"}}{{.T "dash.panel_update_beta"}}{{else}}{{.T "dash.panel_update"}}{{end}}</button></form>{{end}}
       </div>
       {{end}}
@@ -119,7 +119,7 @@
       </div>
       <div class="flash flash-ok" data-update-check-result hidden></div>
       <div class="actions">
-        {{if .Data.PanelHasNotes}}<a class="link" href="/updates/whats-new">{{.T "updates.whats_new"}}</a>{{end}}
+        {{if and .Data.PanelHasNotes .Data.PanelUpdateAvailable}}<a class="link" href="/updates/whats-new">{{.T "updates.whats_new"}}</a>{{end}}
       </div>
       {{if .Data.CascadeActive}}
       <div class="flash flash-warn">

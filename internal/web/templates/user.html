@@ -26,14 +26,14 @@
     <div class="card-body stack">
       <div class="qr-grid">
         <div class="qr-box">
-          {{if $l.QRSub}}<img src="{{safeURL $l.QRSub}}" alt="{{.T "user.qr_sub"}}" width="160" height="160">{{end}}
+          {{if $l.QRSub}}<img class="qr-locked" data-qr-reveal src="{{safeURL $l.QRSub}}" alt="{{.T "user.qr_sub"}}" title="{{.T "user.qr_reveal_hint"}}" width="160" height="160" tabindex="0" role="button">{{end}}
           <div class="qr-text">
             <b>{{.T "user.qr_sub"}}</b>
             <small class="muted">{{.T "user.qr_sub_hint"}}</small>
           </div>
         </div>
         <div class="qr-box">
-          {{if $l.QRDirect}}<img src="{{safeURL $l.QRDirect}}" alt="{{.T "user.qr_direct"}}" width="160" height="160">{{end}}
+          {{if $l.QRDirect}}<img class="qr-locked" data-qr-reveal src="{{safeURL $l.QRDirect}}" alt="{{.T "user.qr_direct"}}" title="{{.T "user.qr_reveal_hint"}}" width="160" height="160" tabindex="0" role="button">{{end}}
           <div class="qr-text">
             <b>{{.T "user.qr_direct"}}</b>
             <small class="muted">{{.T "user.qr_direct_hint"}}</small>

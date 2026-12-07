@@ -135,12 +135,14 @@
     <small class="sys-strip-sub">{{.T "sys.load"}}: <span data-sys-text="strip_load">{{if $sysOK}}{{f2 $s.CPU.Load1}}{{else}}—{{end}}</span></small>
   </div>
   <div class="sys-strip-item panel-version{{if or .Data.PanelUpdateAvailable .Data.MitaUpdateAvailable}} has-update{{end}}">
-    <span class="sys-strip-label">Версия панели</span>
+    <span class="sys-strip-label">{{.T "dash.strip_version"}}</span>
     <b class="sys-strip-value panel-version-title">{{shortVersion .Data.PanelVersion}}</b>
     {{if or .Data.PanelUpdateAvailable .Data.MitaUpdateAvailable}}
-    <a class="panel-update-notice" href="/updates">Доступно обновление</a>
+    <a class="panel-update-notice" href="/updates">{{.T "dash.strip_update"}}</a>
+    {{else if .Data.PanelCanUpdate}}
+    <a class="panel-check-cta btn btn-ghost btn-sm" href="/updates?check=1">{{.T "dash.strip_check"}}</a>
     {{else}}
-    <a class="panel-check-cta btn btn-ghost btn-sm" href="/updates?check=1">Проверить обновления</a>
+    <a class="btn btn-ghost btn-sm" href="/updates">{{.T "updates.title"}}</a>
     {{end}}
   </div>
 </section>

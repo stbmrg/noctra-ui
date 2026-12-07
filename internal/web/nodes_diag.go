@@ -82,6 +82,7 @@ func (s *Server) handleNodeDiagnose(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "node manager is unavailable"})
 		return
 	}
+	lang := s.lang(r)
 	res := nodeDiagResult{NodeID: n.ID, Node: n.Name, CheckedAt: time.Now().UTC().Format(time.RFC3339)}
 	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 	defer cancel()
@@ -103,35 +104,35 @@ func (s *Server) handleNodeDiagnose(w http.ResponseWriter, r *http.Request) {
 		if version == "" {
 			version = "unknown version"
 		}
-		res.Steps = append(res.Steps, nodeDiagStep{"agent", "ok", "agent " + version})
+		res.Steps = append(res.Steps, nodeDiagStep{"agent", "ok", fmt.Sprintf(T(lang, "diag.d_agent"), version)})
 		if health.Status == "RUNNING" && health.Systemd == "active" {
-			res.Steps = append(res.Steps, nodeDiagStep{"mita", "ok", "mita RUNNING, systemd active"})
+			res.Steps = append(res.Steps, nodeDiagStep{"mita", "ok", T(lang, "diag.d_mita_ok")})
 		} else {
-			detail := fmt.Sprintf("status=%s systemd=%s", blank(health.Status), blank(health.Systemd))
+			detail := fmt.Sprintf(T(lang, "diag.d_mita_fail"), blank(health.Status), blank(health.Systemd))
 			res.Steps = append(res.Steps, nodeDiagStep{"mita", "fail", detail})
 		}
 		switch {
 		case health.AppliedRevision == "":
-			res.Steps = append(res.Steps, nodeDiagStep{"revision", "warn", "agent has not reported an applied revision yet"})
+			res.Steps = append(res.Steps, nodeDiagStep{"revision", "warn", T(lang, "diag.d_rev_none_agent")})
 		case n.DesiredRevision == "":
-			res.Steps = append(res.Steps, nodeDiagStep{"revision", "warn", "panel has no desired revision recorded yet"})
+			res.Steps = append(res.Steps, nodeDiagStep{"revision", "warn", T(lang, "diag.d_rev_none_panel")})
 		case health.AppliedRevision == n.DesiredRevision:
-			res.Steps = append(res.Steps, nodeDiagStep{"revision", "ok", "applied revision matches the panel snapshot"})
+			res.Steps = append(res.Steps, nodeDiagStep{"revision", "ok", T(lang, "diag.d_rev_ok")})
 		default:
 			res.Steps = append(res.Steps, nodeDiagStep{"revision", "warn",
-				fmt.Sprintf("drift: applied %s, desired %s", shortRev(health.AppliedRevision), shortRev(n.DesiredRevision))})
+				fmt.Sprintf(T(lang, "diag.d_rev_drift"), shortRev(health.AppliedRevision), shortRev(n.DesiredRevision))})
 		}
 		if expected := s.nodeExpectedUserCount(n); expected >= 0 {
 			if expected == health.UserCount {
-				res.Steps = append(res.Steps, nodeDiagStep{"users", "ok", fmt.Sprintf("%d users applied", expected)})
+				res.Steps = append(res.Steps, nodeDiagStep{"users", "ok", fmt.Sprintf(T(lang, "diag.d_users_ok"), expected)})
 			} else {
 				res.Steps = append(res.Steps, nodeDiagStep{"users", "warn",
-					fmt.Sprintf("agent reports %d users, panel expects %d", health.UserCount, expected)})
+					fmt.Sprintf(T(lang, "diag.d_users_mismatch"), health.UserCount, expected)})
 			}
 		}
 	}
 
-	dialed, reachable := 0, 0
+	dialed, reachable, firstPort := 0, 0, 0
 	var lastErr string
 	for _, pb := range n.PortBindings {
 		if dialed >= 4 {
@@ -148,6 +149,9 @@ func (s *Server) handleNodeDiagnose(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		dialed++
+		if firstPort == 0 {
+			firstPort = port
+		}
 		if err := dialNodePort(n.PublicHost, port); err != nil {
 			lastErr = err.Error()
 			continue
@@ -156,16 +160,14 @@ func (s *Server) handleNodeDiagnose(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case dialed == 0:
-		res.Steps = append(res.Steps, nodeDiagStep{"ports", "warn", "no TCP port bindings to probe"})
+		res.Steps = append(res.Steps, nodeDiagStep{"ports", "warn", T(lang, "diag.d_ports_none")})
 	case reachable == dialed:
-		res.Steps = append(res.Steps, nodeDiagStep{"ports", "ok", fmt.Sprintf("%d/%d TCP ports reachable from the panel", reachable, dialed)})
+		res.Steps = append(res.Steps, nodeDiagStep{"ports", "ok", fmt.Sprintf(T(lang, "diag.d_ports_ok"), reachable, dialed)})
 	case reachable == 0:
-		res.Steps = append(res.Steps, nodeDiagStep{"ports", "fail", fmt.Sprintf("%s:%d unreachable from the panel: %s", n.PublicHost, bindingStartPort(struct {
-			Port      int32
-			PortRange string
-		}{n.PortBindings[0].Port, n.PortBindings[0].PortRange}), lastErr)})
+		res.Steps = append(res.Steps, nodeDiagStep{"ports", "fail",
+			fmt.Sprintf(T(lang, "diag.d_ports_fail"), n.PublicHost, firstPort, lastErr)})
 	default:
-		res.Steps = append(res.Steps, nodeDiagStep{"ports", "warn", fmt.Sprintf("%d/%d TCP ports reachable from the panel", reachable, dialed)})
+		res.Steps = append(res.Steps, nodeDiagStep{"ports", "warn", fmt.Sprintf(T(lang, "diag.d_ports_ok"), reachable, dialed)})
 	}
 
 	res.Summary = "ok"

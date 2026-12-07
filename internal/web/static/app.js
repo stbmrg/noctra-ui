@@ -2082,3 +2082,24 @@
     setTimeout(() => window.location.replace("/backups"), 10000);
   }
 })();
+
+// QR images are blurred by default so shoulder-surfers cannot scan them.
+// A click (or Enter/Space) toggles the blur.
+(() => {
+  const toggle = (img) => {
+    const locked = img.classList.toggle("qr-locked");
+    img.setAttribute("aria-pressed", locked ? "false" : "true");
+  };
+  document.addEventListener("click", (e) => {
+    const img = e.target.closest("[data-qr-reveal]");
+    if (img) toggle(img);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const img = e.target.closest("[data-qr-reveal]");
+    if (img) {
+      e.preventDefault();
+      toggle(img);
+    }
+  });
+})();

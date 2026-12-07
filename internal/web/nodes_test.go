@@ -38,7 +38,7 @@ func TestNodesPageRendersAndSavesNode(t *testing.T) {
 	if rec.Code != 200 {
 		t.Fatalf("GET /nodes status = %d", rec.Code)
 	}
-	for _, want := range []string{"Управляемые серверы", "noctra-node init", "https://10.0.0.2:2097", "Одноразовый код", "Способ подключения"} {
+	for _, want := range []string{"Управляемые серверы", "noctra-node init", "https://10.0.0.2:8443", "Одноразовый код", "Способ подключения"} {
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("nodes page misses %q", want)
 		}

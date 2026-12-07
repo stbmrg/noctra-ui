@@ -12,6 +12,16 @@ type compatRow struct {
 	Links    string
 }
 
+// compatCell resolves short codes used in the matrix into localized labels.
+func compatCell(lang, code string) string {
+	switch code {
+	case "sep_outbound", "not_emitted", "profile", "partial_mierus",
+		"fallback", "urltest", "manual", "same_pass", "mieru_same":
+		return T(lang, "outbounds.c_"+code)
+	}
+	return code
+}
+
 type compatFinding struct {
 	Status string
 	Text   string
@@ -26,17 +36,24 @@ type compatReport struct {
 // current configuration that affect what clients can actually do with it.
 func (s *Server) compatReport(lang string) *compatReport {
 	rep := &compatReport{Rows: []compatRow{
-		{"TCP + UDP", "✓", "✓ (отдельные outbound)", "✓", "✓"},
+		{"TCP + UDP", "✓", "sep_outbound", "✓", "✓"},
 		{"multiple ports", "✓", "✓", "✓", "✓"},
 		{"port-range", "✓", "✓", "✓", "—"},
-		{"MTU", "— (не пишется)", "—", "✓ (профиль)", "✓ (mtu=)"},
+		{"MTU", "not_emitted", "—", "profile", "✓ (mtu=)"},
 		{"multiplexing", "✓", "✓", "✓", "✓"},
 		{"handshake-mode", "✓", "✓", "✓", "✓"},
-		{"traffic-pattern", "✓", "—", "—", "частично (mierus)"},
-		{"auto failover", "✓ (fallback)", "✓ (urltest)", "— (ручное)", "—"},
+		{"traffic-pattern", "✓", "—", "—", "partial_mierus"},
+		{"auto failover", "fallback", "urltest", "manual", "—"},
 		{"RU-direct rules", "✓", "—", "—", "—"},
-		{"multi-server", "✓", "✓", "✓ (одинаковые пароли)", "◐ (mieru:// при одинаковых)"},
+		{"multi-server", "✓", "✓", "same_pass", "mieru_same"},
 	}}
+	for i := range rep.Rows {
+		row := &rep.Rows[i]
+		row.Clash = compatCell(lang, row.Clash)
+		row.Hiddify = compatCell(lang, row.Hiddify)
+		row.Official = compatCell(lang, row.Official)
+		row.Links = compatCell(lang, row.Links)
+	}
 	if s.setting("routing_mode", "all") == "ru-direct" {
 		rep.Findings = append(rep.Findings, compatFinding{"info", T(lang, "outbounds.compat_ru_only_clash")})
 	}

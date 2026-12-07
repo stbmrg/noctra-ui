@@ -18,14 +18,15 @@ import (
 )
 
 type nodesPageData struct {
-	Nodes      []*store.Node
-	Edit       *store.Node
-	Users      []*store.User
-	Access     map[string]bool
-	AuthMode   string
-	Enrollment *nodeEnrollmentView
-	Errors     []string
-	JobID      string
+	Nodes        []*store.Node
+	Edit         *store.Node
+	Users        []*store.User
+	Access       map[string]bool
+	AuthMode     string
+	Enrollment   *nodeEnrollmentView
+	Errors       []string
+	JobID        string
+	EnabledNodes int
 }
 
 func nodeStatusText(status, lang string) string {
@@ -46,6 +47,11 @@ func nodeStatusText(status, lang string) string {
 func (s *Server) nodesData(editID int64) *nodesPageData {
 	d := &nodesPageData{Access: map[string]bool{}, AuthMode: "manual"}
 	d.Nodes, _ = s.st.ListNodes()
+	for _, n := range d.Nodes {
+		if n != nil && n.Enabled {
+			d.EnabledNodes++
+		}
+	}
 	d.Users, _ = s.st.ListUsers()
 	if editID != 0 {
 		if n, err := s.st.NodeByID(editID); err == nil {

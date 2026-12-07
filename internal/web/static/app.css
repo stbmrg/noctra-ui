@@ -503,6 +503,8 @@ textarea.input { resize: vertical; min-height: 90px; }
 .card-body > .actions:last-child { margin-top: 2px; }
 .stat { padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
 .stat-label { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.cert-meta > div { display: flex; flex-direction: column; gap: 3px; }
+.cert-meta .stat-label { display: block; }
 .stat-value { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
 .stat-value.small { font-size: 15px; font-weight: 650; }
 .stat-dim { color: var(--muted); font-weight: 500; }
@@ -602,7 +604,11 @@ details.card > summary.card-head::-webkit-details-marker { display: none; }
 .conn-state.on { color: var(--ok); }
 .conn-state.off { color: var(--muted); }
 .conn-state .dot { margin: 0; }
+.qr-grid { display: flex; flex-direction: column; gap: 12px; }
 .qr-grid .qr-box { flex-direction: column; align-items: flex-start; gap: 10px; }
+.qr-box img { transition: filter .16s ease; }
+.qr-box img.qr-locked { filter: blur(7px); cursor: zoom-in; }
+.qr-box img.qr-locked:hover { filter: blur(4px); }
 .qr-grid .qr-box img { width: 160px; height: 160px; }
 .qr-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
 .port-row { display: grid; grid-template-columns: 110px 1fr 40px; gap: 8px; align-items: center; }

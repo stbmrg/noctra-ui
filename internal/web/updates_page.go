@@ -114,7 +114,7 @@ func (s *Server) handleUpdatesPage(w http.ResponseWriter, r *http.Request) {
 			PanelChecked:         panelChecked != "",
 			PanelCanUpdate:       s.panelUpdateSupported(),
 			PanelChannel:         panelChannel,
-			PanelHasNotes:        strings.TrimSpace(panelBody) != "",
+			PanelHasNotes:        s.panelNotesFor(latestPanel) != "",
 			MitaInstalled:        overview.Version,
 			MitaLatest:           mitaLatest,
 			MitaUpdateAvailable:  mitaUpdate,

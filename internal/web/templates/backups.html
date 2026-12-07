@@ -44,7 +44,7 @@
           <option value="monthly" {{if eq .Data.Schedule "monthly"}}selected{{end}}>{{.T "backups.schedule_monthly"}}</option>
         </select>
       </label>
-      <div class="field"><span>{{.T "backups.preupdate"}}</span>
+      <div class="field rule-state-field"><span>{{.T "backups.preupdate"}}</span>
         <label class="check"><input type="checkbox" name="backup_preupdate" {{if .Data.PreUpdateOn}}checked{{end}}> {{.T "backups.preupdate_hint"}}</label>
       </div>
     </div>
