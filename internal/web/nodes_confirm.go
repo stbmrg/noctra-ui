@@ -135,6 +135,7 @@ func (s *Server) revertExpiredNodeChanges(ctx context.Context) {
 		}
 		_ = s.st.ClearNodePendingConfirm(n.ID)
 		_ = s.st.Audit("system", "node_network_auto_rollback", n.Name, "")
+		s.notifyRollback(n.Name)
 		if n.Enabled {
 			go s.checkNodeAsync(n.ID)
 		}

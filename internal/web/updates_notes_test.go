@@ -70,6 +70,11 @@ func TestNewUIStrings094(t *testing.T) {
 		"glossary.mita_d",
 		"glossary.cascade_d",
 		"glossary.degraded_d",
+		"settings.telegram",
+		"settings.telegram_test",
+		"tg.help",
+		"tg.node_down",
+		"tg.panel_update",
 	}
 	for _, key := range keys {
 		if msg := T("ru", key); msg == key || msg == "" {

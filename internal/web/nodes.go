@@ -404,6 +404,7 @@ func (s *Server) handleNodeTest(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	_ = s.st.SetNodeStatus(id, status, msg, time.Now().UTC().Format(time.RFC3339), "")
+	s.notifyNodeStatus(n.Name, n.Status, status, msg)
 	_ = s.st.Audit(actorName(adminFrom(r)), "node_check", n.Name+": "+status, s.clientIP(r))
 	switch status {
 	case "online":

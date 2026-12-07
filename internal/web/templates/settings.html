@@ -158,6 +158,51 @@
 </section>
 
 <section class="card">
+  <div class="card-head"><h2>{{.T "settings.telegram"}}</h2>{{if .Data.TelegramEnabled}}<span class="badge badge-ok">{{.T "common.enabled"}}</span>{{else}}<span class="badge badge-muted">{{.T "common.disabled"}}</span>{{end}}</div>
+  <form class="card-body stack" method="post" action="/settings/telegram">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <p class="hint">{{.T "settings.telegram_help"}}</p>
+    <label class="switch-row"><input type="checkbox" name="telegram_enabled" {{if .Data.TelegramEnabled}}checked{{end}}><span><b>{{.T "settings.telegram_enabled"}}</b><small>{{.T "settings.telegram_enabled_help"}}</small></span></label>
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "settings.telegram_token"}}</span>
+        <input class="input mono" type="password" name="telegram_token" autocomplete="new-password" placeholder="{{if .Data.TelegramTokenSet}}{{.T "settings.telegram_token_saved"}}{{else}}123456789:AA...{{end}}">
+        <small class="hint">{{.T "settings.telegram_token_help"}}</small>
+      </label>
+      <label class="field"><span>{{.T "settings.telegram_chat"}}</span>
+        <input class="input mono" name="telegram_chat_ids" value="{{.Data.TelegramChats}}" placeholder="123456789">
+        <small class="hint">{{.T "settings.telegram_chat_help"}}</small>
+      </label>
+    </div>
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "settings.telegram_proxy"}}</span>
+        <input class="input mono" name="telegram_proxy" value="{{.Data.TelegramProxy}}" placeholder="http://127.0.0.1:3128">
+        <small class="hint">{{.T "settings.telegram_proxy_help"}}</small>
+      </label>
+      <div class="field"><span>{{.T "settings.telegram_events"}}</span>
+        <div class="checks">
+          <label class="check"><input type="checkbox" name="tg_event_panel_update" {{if has .Data.TelegramEvents "panel_update"}}checked{{end}}> <span>{{.T "settings.tg_ev_panel"}}</span></label>
+          <label class="check"><input type="checkbox" name="tg_event_mita_update" {{if has .Data.TelegramEvents "mita_update"}}checked{{end}}> <span>{{.T "settings.tg_ev_mita"}}</span></label>
+          <label class="check"><input type="checkbox" name="tg_event_backup" {{if has .Data.TelegramEvents "backup"}}checked{{end}}> <span>{{.T "settings.tg_ev_backup"}}</span></label>
+          <label class="check"><input type="checkbox" name="tg_event_nodes" {{if has .Data.TelegramEvents "nodes"}}checked{{end}}> <span>{{.T "settings.tg_ev_nodes"}}</span></label>
+          <label class="check"><input type="checkbox" name="tg_event_rollback" {{if has .Data.TelegramEvents "rollback"}}checked{{end}}> <span>{{.T "settings.tg_ev_rollback"}}</span></label>
+          <label class="check"><input type="checkbox" name="tg_event_users" {{if has .Data.TelegramEvents "users"}}checked{{end}}> <span>{{.T "settings.tg_ev_users"}}</span></label>
+        </div>
+        <small class="hint">{{.T "settings.telegram_events_help"}}</small>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" name="telegram_clear_token"> <span>{{.T "settings.telegram_clear"}}</span></label>
+    <p class="hint">{{.T "settings.telegram_security"}}</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">{{.T "common.save"}}</button>
+    </div>
+  </form>
+  <form class="card-body" method="post" action="/settings/telegram/test">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button class="btn btn-ghost" type="submit">{{.T "settings.telegram_test"}}</button>
+  </form>
+</section>
+
+<section class="card">
   <div class="card-head"><h2>{{.T "settings.totp"}}</h2><span class="badge {{if .Data.TOTPEnabled}}badge-ok{{else}}badge-muted{{end}}">{{if .Data.TOTPEnabled}}{{.T "settings.totp_on"}}{{else}}{{.T "settings.totp_off"}}{{end}}</span></div>
   <div class="card-body stack">
     {{if .Data.RecoveryCodes}}

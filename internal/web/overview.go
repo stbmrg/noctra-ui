@@ -109,6 +109,8 @@ func effectiveHost(s *Server) string {
 
 func (s *Server) startBackground() {
 	s.systemSampler()
+	s.startTelegramWorker()
+	s.startTelegramBot()
 	// Commit-confirm watchdog: restores unconfirmed node network changes.
 	go func() {
 		ticker := time.NewTicker(30 * time.Second)
@@ -152,7 +154,7 @@ func (s *Server) disableExpiredUsers(ctx context.Context) {
 	if err != nil {
 		return
 	}
-	changed := false
+	changed := 0
 	for _, u := range users {
 		if !u.Enabled || u.ExpiresAt == "" {
 			continue
@@ -163,13 +165,14 @@ func (s *Server) disableExpiredUsers(ctx context.Context) {
 		}
 		u.Enabled = false
 		if err := s.st.UpdateUser(u); err == nil {
-			changed = true
+			changed++
 			_ = s.st.Audit("system", "user_expired", u.Username, "")
 		}
 	}
-	if changed {
+	if changed > 0 {
 		_ = s.applyConfig(ctx)
 		s.syncNodesAsync()
+		s.notifyUsersExpired(changed)
 	}
 }
 

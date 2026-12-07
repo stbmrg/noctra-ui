@@ -34,6 +34,11 @@ type settingsData struct {
 	TOTPQR            string
 	RecoveryCodes     []string
 	Require2FA        bool
+	TelegramEnabled   bool
+	TelegramTokenSet  bool
+	TelegramChats     string
+	TelegramProxy     string
+	TelegramEvents    string
 }
 
 func (s *Server) settingsData(r *http.Request) *settingsData {
@@ -55,6 +60,11 @@ func (s *Server) settingsData(r *http.Request) *settingsData {
 		AutoLastPanel:     s.setting("auto_update_last_panel", ""),
 		AutoLastMita:      s.setting("auto_update_last_mita", ""),
 		Require2FA:        s.require2FA(),
+		TelegramEnabled:   s.telegramEnabled(),
+		TelegramTokenSet:  s.telegramToken() != "",
+		TelegramChats:     s.setting("telegram_chat_ids", ""),
+		TelegramProxy:     s.setting("telegram_proxy", ""),
+		TelegramEvents:    s.setting("telegram_events", ""),
 	}
 	if admin := adminFrom(r); admin != nil {
 		d.TOTPEnabled = admin.TOTPEnabled

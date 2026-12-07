@@ -70,6 +70,14 @@ type monitoringSnapshot struct {
 	CertExpirySeconds    float64 `json:"cert_expiry_seconds,omitempty"`
 	BackupLastRun        string  `json:"backup_last_run,omitempty"`
 	BackupLastOK         bool    `json:"backup_last_ok"`
+	BackupAgeSeconds     float64 `json:"backup_age_seconds,omitempty"`
+	NodesTotal           int     `json:"nodes_total,omitempty"`
+	NodesOnline          int     `json:"nodes_online,omitempty"`
+	NodesDegraded        int     `json:"nodes_degraded,omitempty"`
+	NodesOffline         int     `json:"nodes_offline,omitempty"`
+	NodesDrift           int     `json:"nodes_drift,omitempty"`
+	MitaUpdateAvailable  bool    `json:"mita_update_available"`
+	MitaLatestVersion    string  `json:"mita_latest_version,omitempty"`
 	PanelUpdateAvailable bool    `json:"panel_update_available"`
 	PanelUpdateChannel   string  `json:"panel_update_channel"`
 	PanelLatestVersion   string  `json:"panel_latest_version,omitempty"`
@@ -112,6 +120,34 @@ func (s *Server) monitoringSnapshot(ctx context.Context) monitoringSnapshot {
 	out.BackupLastRun, _, _ = s.st.GetSetting("backup_last_run")
 	status, _, _ := s.st.GetSetting("backup_last_status")
 	out.BackupLastOK = strings.HasPrefix(status, "ok:")
+	if t, err := time.Parse(time.RFC3339, out.BackupLastRun); err == nil && !t.IsZero() {
+		if age := time.Since(t).Seconds(); age > 0 {
+			out.BackupAgeSeconds = age
+		}
+	}
+	if nodes, err := s.st.ListNodes(); err == nil {
+		out.NodesTotal = len(nodes)
+		for _, n := range nodes {
+			if n == nil || !n.Enabled {
+				continue
+			}
+			switch strings.ToLower(strings.TrimSpace(n.Status)) {
+			case "online":
+				out.NodesOnline++
+			case "degraded":
+				out.NodesDegraded++
+			case "offline":
+				out.NodesOffline++
+			}
+			if nodeRevisionDrift(n) {
+				out.NodesDrift++
+			}
+		}
+	}
+	mitaLatest, _, _ := s.st.GetSetting("mita_latest_version")
+	mitaInstalled, _, _ := s.st.GetSetting(mitaInstalledVersionKey)
+	out.MitaLatestVersion = mitaLatest
+	out.MitaUpdateAvailable = mitaLatest != "" && mitaInstalled != "" && versionNewer(mitaLatest, mitaInstalled)
 	latest, available, _ := s.panelUpdateInfo()
 	out.PanelLatestVersion = latest
 	out.PanelUpdateAvailable = available
@@ -133,22 +169,31 @@ func (s *Server) writeMetrics(w http.ResponseWriter, m monitoringSnapshot) {
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 	var b strings.Builder
 	fmt.Fprintf(&b, "# HELP noctra_up Noctra UI process is up.\n# TYPE noctra_up gauge\nnoctra_up 1\n")
-	fmt.Fprintf(&b, "noctra_build_info{version=%q} 1\n", m.Version)
-	fmt.Fprintf(&b, "noctra_mita_installed %d\n", boolMetric(m.MitaInstalled))
-	fmt.Fprintf(&b, "noctra_mita_up %d\n", boolMetric(m.MitaUp))
-	fmt.Fprintf(&b, "noctra_users_total %d\n", m.UsersTotal)
-	fmt.Fprintf(&b, "noctra_users_enabled %d\n", m.UsersEnabled)
-	fmt.Fprintf(&b, "noctra_traffic_1d_bytes %d\n", m.Traffic1d)
-	fmt.Fprintf(&b, "noctra_traffic_30d_bytes %d\n", m.Traffic30d)
+	fmt.Fprintf(&b, "# HELP noctra_build_info Installed panel version.\n# TYPE noctra_build_info gauge\nnoctra_build_info{version=%q} 1\n", m.Version)
+	fmt.Fprintf(&b, "# HELP noctra_mita_installed Whether the mita binary is available.\n# TYPE noctra_mita_installed gauge\nnoctra_mita_installed %d\n", boolMetric(m.MitaInstalled))
+	fmt.Fprintf(&b, "# HELP noctra_mita_up Whether mita reports RUNNING.\n# TYPE noctra_mita_up gauge\nnoctra_mita_up %d\n", boolMetric(m.MitaUp))
+	fmt.Fprintf(&b, "# HELP noctra_users_total Total users in the panel.\n# TYPE noctra_users_total gauge\nnoctra_users_total %d\n", m.UsersTotal)
+	fmt.Fprintf(&b, "# HELP noctra_users_enabled Enabled users in the panel.\n# TYPE noctra_users_enabled gauge\nnoctra_users_enabled %d\n", m.UsersEnabled)
+	fmt.Fprintf(&b, "# HELP noctra_traffic_1d_bytes Traffic over the last day (all users).\n# TYPE noctra_traffic_1d_bytes gauge\nnoctra_traffic_1d_bytes %d\n", m.Traffic1d)
+	fmt.Fprintf(&b, "# HELP noctra_traffic_30d_bytes Traffic over the last 30 days (all users).\n# TYPE noctra_traffic_30d_bytes gauge\nnoctra_traffic_30d_bytes %d\n", m.Traffic30d)
 	if m.CertExpirySeconds != 0 {
-		fmt.Fprintf(&b, "noctra_cert_expiry_seconds %.0f\n", m.CertExpirySeconds)
+		fmt.Fprintf(&b, "# HELP noctra_cert_expiry_seconds Seconds until the panel TLS certificate expires.\n# TYPE noctra_cert_expiry_seconds gauge\nnoctra_cert_expiry_seconds %.0f\n", m.CertExpirySeconds)
 	}
-	fmt.Fprintf(&b, "noctra_backup_last_ok %d\n", boolMetric(m.BackupLastOK))
+	fmt.Fprintf(&b, "# HELP noctra_backup_last_ok Whether the last backup succeeded.\n# TYPE noctra_backup_last_ok gauge\nnoctra_backup_last_ok %d\n", boolMetric(m.BackupLastOK))
 	if t, err := time.Parse(time.RFC3339, m.BackupLastRun); err == nil {
-		fmt.Fprintf(&b, "noctra_backup_last_run_timestamp_seconds %d\n", t.Unix())
+		fmt.Fprintf(&b, "# HELP noctra_backup_last_run_timestamp_seconds Unix time of the last backup.\n# TYPE noctra_backup_last_run_timestamp_seconds gauge\nnoctra_backup_last_run_timestamp_seconds %d\n", t.Unix())
 	}
-	fmt.Fprintf(&b, "noctra_panel_update_available{channel=%q} %d\n", m.PanelUpdateChannel, boolMetric(m.PanelUpdateAvailable))
-	fmt.Fprintf(&b, "noctra_metrics_generated_timestamp_seconds %d\n", m.MetricsGeneratedUnix)
+	if m.BackupAgeSeconds > 0 {
+		fmt.Fprintf(&b, "# HELP noctra_backup_age_seconds Seconds since the last backup.\n# TYPE noctra_backup_age_seconds gauge\nnoctra_backup_age_seconds %.0f\n", m.BackupAgeSeconds)
+	}
+	fmt.Fprintf(&b, "# HELP noctra_nodes_total Managed nodes configured.\n# TYPE noctra_nodes_total gauge\nnoctra_nodes_total %d\n", m.NodesTotal)
+	fmt.Fprintf(&b, "# HELP noctra_nodes_online Enabled nodes reporting online.\n# TYPE noctra_nodes_online gauge\nnoctra_nodes_online %d\n", m.NodesOnline)
+	fmt.Fprintf(&b, "# HELP noctra_nodes_degraded Enabled nodes reachable but not serving.\n# TYPE noctra_nodes_degraded gauge\nnoctra_nodes_degraded %d\n", m.NodesDegraded)
+	fmt.Fprintf(&b, "# HELP noctra_nodes_offline Enabled nodes unreachable.\n# TYPE noctra_nodes_offline gauge\nnoctra_nodes_offline %d\n", m.NodesOffline)
+	fmt.Fprintf(&b, "# HELP noctra_nodes_drift Enabled nodes with undelivered changes.\n# TYPE noctra_nodes_drift gauge\nnoctra_nodes_drift %d\n", m.NodesDrift)
+	fmt.Fprintf(&b, "# HELP noctra_panel_update_available Whether a newer panel release is available.\n# TYPE noctra_panel_update_available gauge\nnoctra_panel_update_available{channel=%q} %d\n", m.PanelUpdateChannel, boolMetric(m.PanelUpdateAvailable))
+	fmt.Fprintf(&b, "# HELP noctra_mita_update_available Whether a newer mita release is available.\n# TYPE noctra_mita_update_available gauge\nnoctra_mita_update_available %d\n", boolMetric(m.MitaUpdateAvailable))
+	fmt.Fprintf(&b, "# HELP noctra_metrics_generated_timestamp_seconds Unix time when this snapshot was built.\n# TYPE noctra_metrics_generated_timestamp_seconds gauge\nnoctra_metrics_generated_timestamp_seconds %d\n", m.MetricsGeneratedUnix)
 	_, _ = w.Write([]byte(b.String()))
 }
 

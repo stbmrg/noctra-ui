@@ -465,6 +465,9 @@ func (s *Server) checkPanelUpdates(ctx context.Context, force bool) error {
 	}
 	_ = s.st.SetSetting("panel_latest_notes", notes)
 	_ = s.st.SetSetting("panel_latest_notes_version", normalizePanelVersion(release.TagName))
+	if latest, available, _, _, _, _ := s.panelUpdateDetails(); available {
+		s.notifyPanelUpdate(latest, channel)
+	}
 	_ = s.st.SetSetting("panel_update_checked_at", time.Now().UTC().Format(time.RFC3339))
 	return nil
 }
@@ -924,6 +927,9 @@ func (s *Server) checkMitaUpdates(ctx context.Context, force bool) error {
 		}
 	}
 	_ = s.st.SetSetting("mita_latest_version", latest)
+	if installed, _, _ := s.st.GetSetting(mitaInstalledVersionKey); latest != "" && installed != "" && versionNewer(latest, installed) {
+		s.notifyMitaUpdate(latest)
+	}
 	_ = s.st.SetSetting("mita_update_checked_at", time.Now().UTC().Format(time.RFC3339))
 	return nil
 }

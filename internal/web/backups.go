@@ -90,6 +90,7 @@ func (s *Server) handleBackupCreate(w http.ResponseWriter, r *http.Request) {
 	file, err := s.backups.Create(s.st, s.key, password, backup.TypeManual)
 	s.backupMu.Unlock()
 	if err != nil {
+		s.notifyBackupFailure(err.Error())
 		s.renderBackups(w, r, T(s.lang(r), "backups.create_failed")+": "+err.Error())
 		return
 	}
@@ -334,6 +335,7 @@ func (s *Server) runScheduledBackup(ctx context.Context) {
 	if err != nil {
 		_ = s.st.SetSetting("backup_last_status", "error: "+err.Error())
 		_ = s.st.Audit("system", "backup_scheduled_failed", err.Error(), "")
+		s.notifyBackupFailure(err.Error())
 		return
 	}
 	stamp := time.Now().UTC().Format(time.RFC3339)

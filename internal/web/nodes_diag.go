@@ -96,6 +96,7 @@ func (s *Server) handleNodeDiagnose(w http.ResponseWriter, r *http.Request) {
 		msg = health.Error
 	}
 	_ = s.st.SetNodeStatus(id, status, msg, res.CheckedAt, "")
+	s.notifyNodeStatus(n.Name, n.Status, status, msg)
 
 	if herr != nil {
 		res.Steps = append(res.Steps, nodeDiagStep{"agent", "fail", herr.Error()})

@@ -23,6 +23,7 @@ import (
 	"github.com/stbmrg/noctra-ui/internal/rules"
 	"github.com/stbmrg/noctra-ui/internal/store"
 	"github.com/stbmrg/noctra-ui/internal/sysmon"
+	"github.com/stbmrg/noctra-ui/internal/telegram"
 )
 
 //go:embed templates/*.html
@@ -52,6 +53,14 @@ type Server struct {
 	enrollAttempts  map[string][]time.Time
 	subLimiter      *subRateLimiter
 	rules           *rules.Manager
+
+	// telegram bot state
+	tgMu       sync.Mutex
+	tgClient   *telegram.Client
+	tgKey      string
+	tgQueue    chan tgMessage
+	tgCooldown map[string]time.Time
+	tgRate     map[int64][]time.Time
 }
 
 func defaultStr(def, v string) string {
@@ -75,24 +84,32 @@ func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *S
 	s.rules = rules.NewManager(cfg.DataDir)
 	s.backups = backup.NewManager(backup.DefaultRoot, cfg.DataDir, cfg.Version)
 	funcs := template.FuncMap{
-		"human":            mita.HumanBytes,
-		"shortTime":        shortTime,
-		"upper":            strings.ToUpper,
-		"lower":            strings.ToLower,
-		"join":             strings.Join,
-		"pct":              percent,
-		"add":              func(a, b int) int { return a + b },
-		"sub":              func(a, b int) int { return a - b },
-		"splitTags":        splitTags,
-		"default":          defaultStr,
-		"u64":              func(v uint64) int64 { return int64(v) },
-		"f1":               func(v float64) string { return fmt.Sprintf("%.1f", v) },
-		"f2":               func(v float64) string { return fmt.Sprintf("%.2f", v) },
-		"rate":             func(v float64) string { return mita.HumanBytes(int64(v)) + "/s" },
-		"div":              divide,
-		"nodePending":      nodePendingConfirm,
-		"nodeDrift":        nodeRevisionDrift,
-		"list":             func(items ...string) []string { return items },
+		"human":       mita.HumanBytes,
+		"shortTime":   shortTime,
+		"upper":       strings.ToUpper,
+		"lower":       strings.ToLower,
+		"join":        strings.Join,
+		"pct":         percent,
+		"add":         func(a, b int) int { return a + b },
+		"sub":         func(a, b int) int { return a - b },
+		"splitTags":   splitTags,
+		"default":     defaultStr,
+		"u64":         func(v uint64) int64 { return int64(v) },
+		"f1":          func(v float64) string { return fmt.Sprintf("%.1f", v) },
+		"f2":          func(v float64) string { return fmt.Sprintf("%.2f", v) },
+		"rate":        func(v float64) string { return mita.HumanBytes(int64(v)) + "/s" },
+		"div":         divide,
+		"nodePending": nodePendingConfirm,
+		"nodeDrift":   nodeRevisionDrift,
+		"list":        func(items ...string) []string { return items },
+		"has": func(list, item string) bool {
+			for _, p := range strings.Split(list, ",") {
+				if strings.TrimSpace(p) == item {
+					return true
+				}
+			}
+			return false
+		},
 		"safeURL":          func(s string) template.URL { return template.URL(s) },
 		"statusText":       statusText,
 		"systemdText":      systemdText,
@@ -287,6 +304,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /settings/2fa/policy", s.auth(http.HandlerFunc(s.handleTOTPPolicy)))
 	mux.Handle("POST /settings/monitoring", s.auth(http.HandlerFunc(s.handleMonitoringSettings)))
 	mux.Handle("POST /settings/monitoring/token", s.auth(http.HandlerFunc(s.handleMonitoringToken)))
+	mux.Handle("POST /settings/telegram", s.auth(http.HandlerFunc(s.handleTelegramSettings)))
+	mux.Handle("POST /settings/telegram/test", s.auth(http.HandlerFunc(s.handleTelegramTest)))
 	mux.Handle("GET /backups", s.auth(http.HandlerFunc(s.handleBackups)))
 	mux.Handle("POST /backups/create", s.auth(http.HandlerFunc(s.handleBackupCreate)))
 	mux.Handle("POST /backups/delete", s.auth(http.HandlerFunc(s.handleBackupDelete)))

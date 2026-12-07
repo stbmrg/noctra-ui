@@ -173,6 +173,7 @@ func (s *Server) syncNodeWithUsers(ctx context.Context, node *store.Node, users 
 	now := time.Now().UTC().Format(time.RFC3339)
 	if err != nil {
 		_ = s.st.SetNodeStatus(node.ID, "offline", err.Error(), now, "")
+		s.notifyNodeStatus(node.Name, node.Status, "offline", err.Error())
 		return err
 	}
 	if !result.OK {
@@ -185,6 +186,7 @@ func (s *Server) syncNodeWithUsers(ctx context.Context, node *store.Node, users 
 			msg = fmt.Sprintf("mita state after sync is %s", state)
 		}
 		_ = s.st.SetNodeStatus(node.ID, "degraded", msg, now, "")
+		s.notifyNodeStatus(node.Name, node.Status, "degraded", msg)
 		return fmt.Errorf("%s", msg)
 	}
 	applied := result.Revision
@@ -193,6 +195,7 @@ func (s *Server) syncNodeWithUsers(ctx context.Context, node *store.Node, users 
 	}
 	_ = s.st.SetNodeAppliedRevision(node.ID, applied)
 	_ = s.st.SetNodeStatus(node.ID, "online", "", now, now)
+	s.notifyNodeStatus(node.Name, node.Status, "online", "")
 	return nil
 }
 
@@ -224,6 +227,7 @@ func (s *Server) checkNodeAsync(id int64) {
 			}
 		}
 		_ = s.st.SetNodeStatus(id, status, msg, now, "")
+		s.notifyNodeStatus(node.Name, node.Status, status, msg)
 		if health.OK {
 			syncCtx, syncCancel := context.WithTimeout(context.Background(), 45*time.Second)
 			defer syncCancel()
