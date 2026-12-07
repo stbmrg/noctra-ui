@@ -39,7 +39,7 @@ Client → mita A/B/C directly over mieru
 | Rate limit | public agent enrollment is limited by IP and does not reveal whether a code exists |
 | No shell API | the agent supports only health and sync, not arbitrary commands |
 
-The agent port **(2097/tcp by default)** is not a mieru port. Never expose it to the internet.
+The agent port is **chosen by you** during `noctra-node init`; it is not a mieru port. Never expose it to the internet.
 Allow it only from the panel IP, preferably over a private network, WireGuard or firewall.
 
 The agent runs as root because it must change mita's configuration. Restrict access to the server,
@@ -62,7 +62,7 @@ Then choose one of the two connection methods.
 
 ```bash
 noctra-node init \
-  --listen 10.0.0.2:2097 \
+  --listen 10.0.0.2:8443 \
   --allow-cidrs 203.0.113.10/32
 ```
 
@@ -70,7 +70,7 @@ noctra-node init \
 
 ```text
 Config:       /etc/noctra-node/config.json
-Listen:       10.0.0.2:2097
+Listen:       10.0.0.2:8443
 Token:        ...
 Fingerprint:  sha256:...
 ```
@@ -89,7 +89,7 @@ form. `/etc/noctra-node/config.json` is root-only.
 noctra-node init \
   --panel https://panel.example.com \
   --code XXXX-XXXX-XXXX-XXXX \
-  --listen 10.0.0.2:2097 \
+  --listen 10.0.0.2:8443 \
   --allow-cidrs 203.0.113.10/32
 ```
 
@@ -125,8 +125,8 @@ systemctl enable --now noctra-node
 Firewall example for ufw:
 
 ```bash
-ufw allow from 203.0.113.10 to any port 2097 proto tcp
-ufw deny 2097/tcp
+ufw allow from 203.0.113.10 to any port 8443 proto tcp
+ufw deny 8443/tcp
 ```
 
 Replace `203.0.113.10` with the panel's public IP and `10.0.0.2` with the node's private IP. If the
@@ -139,7 +139,7 @@ Open **Nodes → Add node**:
 | Field | Example | Meaning |
 |---|---|---|
 | Name | `Germany` | panel/subscription label |
-| Agent URL | `https://10.0.0.2:2097` | private HTTPS agent address |
+| Agent URL | `https://10.0.0.2:8443` | private HTTPS agent address |
 | Public address | `198.51.100.20` | IP/domain clients connect to |
 | Public ports | `42242/tcp, 20200-20210/udp` | mita ports; applied during sync |
 | MTU | `1400` | mita MTU on the node |
@@ -253,7 +253,7 @@ updates it automatically.
 
 | Symptom | Check |
 |---|---|
-| `offline` | `systemctl status noctra-node`, port 2097, firewall, panel IP in `--allow-cidrs` |
+| `offline` | `systemctl status noctra-node`, the agent port you chose, firewall, panel IP in `--allow-cidrs` |
 | `certificate fingerprint mismatch` | fingerprint from `noctra-node init` and the panel field |
 | `unauthorized` | token in the panel and `/etc/noctra-node/config.json` |
 | `connection refused` | agent listen address and private network |
@@ -289,13 +289,15 @@ confirmation the panel restores the previous network and re-syncs the node. A �
 available immediately after applying. While the window is open both buttons are shown on the node
 card. This protects against losing access because of a port mistake.
 
-## Network rollout to all nodes (canary)
+## Network rollout to all nodes (test node)
 
 The “Roll network settings to all nodes” card applies the same ports and MTU sequentially:
 
-1. canary node: sync, `mita RUNNING` check and TCP port probe from the panel host;
+1. test node (canary): sync, `mita RUNNING` check and TCP port probe from the panel host;
 2. on success — the remaining enabled nodes;
-3. on failure the canary is reverted immediately and the rollout stops.
+3. on failure the test node is reverted immediately and the rollout stops.
+
+MTU may be left empty; every node keeps its current value then.
 
 Every node gets its own confirmation window. Traffic pattern is not changed by a rollout.
 

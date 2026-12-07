@@ -1,4 +1,4 @@
-# Noctra UI 0.9.3 documentation
+# Noctra UI 0.9.4 documentation
 
 [Русский](../ru/index.md) · **English**
 
@@ -33,7 +33,7 @@ separate `noctra-node` agent. The source is open in the
 | Architecture | amd64 (x86_64) or arm64 (aarch64) |
 | Access | root (the installer and mita need it) |
 | RAM | 512 MB for the panel; 1 GB+ recommended with mita |
-| Ports | panel port (2096/tcp) + mieru ports (42242/tcp, 20200-20210/udp by default); managed nodes also need a private agent port (2097/tcp) |
+| Ports | panel port (2096/tcp) + mieru ports (42242/tcp, 20200-20210/udp by default); managed nodes also need a private agent port (chosen at init) |
 
 ## Five-minute quick start
 

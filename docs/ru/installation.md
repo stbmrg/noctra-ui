@@ -57,7 +57,7 @@ sudo bash /tmp/noctra-install.sh
 | `--no-tls` | выкл | работать только по HTTP |
 | `--tls-cert PATH` / `--tls-key PATH` | — | отдавать панель по HTTPS напрямую |
 | `--panel-url URL` | — | публичный базовый URL для ссылок подписок |
-| `--version V` | `0.9.3` | версия панели для загрузки |
+| `--version V` | `0.9.4` | версия панели для загрузки |
 | `--ref REF` | `refs/heads/main` | git-ref (ветка, тег, коммит) для загрузки |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | репозиторий загрузки (для форков) |
 | `--binary PATH` | — | установить локальный бинарник без загрузки |
@@ -229,7 +229,7 @@ Caddy/nginx должны передавать `X-Forwarded-Proto: https` — п�
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
-  | sudo bash -s -- --listen 127.0.0.1 --local-addr 127.0.0.1:2097
+  | sudo bash -s -- --listen 127.0.0.1 --local-addr 127.0.0.1:2088
 ```
 
 `/healthz` и `/metrics` на этом адресе доступны без токена, поэтому он должен слушать только

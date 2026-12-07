@@ -5,7 +5,7 @@ set -euo pipefail
 
 REPO="${NOCTRA_REPO:-stbmrg/noctra-ui}"
 REF="${NOCTRA_REF:-refs/heads/main}"
-PANEL_VERSION="${NOCTRA_VERSION:-0.9.3}"
+PANEL_VERSION="${NOCTRA_VERSION:-0.9.4}"
 LOCAL_ADDR="${NOCTRA_LOCAL_ADDR:-}"
 BIN_NAME="noctra-ui"
 PREFIX="/usr/local/bin"
@@ -44,7 +44,7 @@ Usage:
 Options:
   --port N            panel port (default 2096; interactive prompt on a TTY)
   --listen ADDR       listen address (default 0.0.0.0)
-  --local-addr ADDR   optional localhost-only metrics/health address (e.g. 127.0.0.1:2097)
+  --local-addr ADDR   optional localhost-only metrics/health address (e.g. 127.0.0.1:2088)
   --domain DOMAIN     domain for the panel certificate / Let's Encrypt
   --email EMAIL       Let's Encrypt account email (optional)
   --self-signed       generate a self-signed certificate (no prompt)

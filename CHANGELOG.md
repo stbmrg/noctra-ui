@@ -1,5 +1,49 @@
 # История изменений / Changelog
 
+## 0.9.4 — правки интерфейса и changelog обновлений / UI fixes and update changelog (в разработке / in development)
+
+### Русский
+
+- **«Тестовая нода» вместо «Canary-нода»**: понятное название и подсказка, что при ошибке
+  откатывается только тестовая нода.
+- **Порт агента больше не фиксируется в описаниях**: тексты и примеры используют плейсхолдеры,
+  порт выбирает пользователь при `noctra-node init`; CLI-дефолт не менялся.
+- **«Что нового» показывает changelog предлагаемой версии**: для beta — секция `CHANGELOG.md`
+  по коммиту релиза, для stable — заметки релиза (или CHANGELOG, если тело пустое). Заметки
+  привязаны к версии, ссылка «Что нового» скрыта, когда обновления нет; заголовок beta содержит
+  короткий коммит.
+- **TLS-карточка**: подписи и значения больше не склеиваются («ИздательCN=…» → отдельные строки).
+- **QR-коды**: между карточками появился отступ; QR заблюрены и открываются по клику
+  (клавиатура тоже работает) — защита от подсматривания.
+- **Раскатка сети**: MTU теперь опционален (пусто — не менять), карточка скрыта, если нет
+  включённых нод.
+- **Локализация**: убраны захардкоженные русские строки (dashboard, diagnostics, матрица
+  совместимости, объяснитель маршрута, детали диагностики); плейсхолдер имени ноды нейтральный.
+- **Автобэкапы**: галочка «перед обновлением» выровнена как в «Подключениях».
+- **Сравнение**: на странице «Ноды» добавлена таблица «Ноды, каскад и доп. серверы — в чём разница».
+- Бейдж «не доставлено» показывается только для включённых нод; формулировка health-note обновлена.
+
+### English
+
+- **“Test node” instead of “Canary node”**: clearer naming; the hint explains that only the test
+  node is rolled back on failure.
+- **The agent port is no longer pinned in descriptions**: texts and examples use placeholders; the
+  port is chosen during `noctra-node init` (the CLI default is unchanged).
+- **“What's new” shows the changelog of the offered version**: beta — the `CHANGELOG.md` section at
+  the release commit; stable — the release body (or CHANGELOG when the body is empty). Notes are
+  bound to the version, the link is hidden when no update is available, and the beta title includes
+  the short commit.
+- **TLS card**: labels and values no longer stick together (“IssuerCN=…” → separate lines).
+- **QR codes**: cards are spaced; QR images are blurred and revealed on click (keyboard works too).
+- **Network rollout**: MTU is optional (empty keeps the current value); the card is hidden when no
+  nodes are enabled.
+- **Localization**: removed hardcoded Russian strings (dashboard, diagnostics, compatibility matrix,
+  route explainer, diagnostic details); the node name placeholder is neutral.
+- **Automatic backups**: the “before update” checkbox is aligned like on the Connections page.
+- **Comparison**: the Nodes page now has a “Nodes, cascade and extra servers — what is the
+  difference” table.
+- The “not delivered” badge is shown only for enabled nodes; the health-note wording is updated.
+
 ## 0.9.3 — достоверная синхронизация нод / reliable node sync (в разработке / in development)
 
 ### Русский

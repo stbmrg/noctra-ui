@@ -57,7 +57,7 @@ sudo bash /tmp/noctra-install.sh
 | `--no-tls` | off | serve over HTTP only |
 | `--tls-cert PATH` / `--tls-key PATH` | — | serve the panel over HTTPS directly |
 | `--panel-url URL` | — | public base URL used in subscription links (e.g. `https://panel.example.com`) |
-| `--version V` | `0.9.3` | panel version to download |
+| `--version V` | `0.9.4` | panel version to download |
 | `--ref REF` | `refs/heads/main` | git ref (branch, tag, commit) for downloads |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | download source repository (forks) |
 | `--binary PATH` | — | install a local binary, skip download |
@@ -228,7 +228,7 @@ For local monitoring you can add a loopback listener:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/install.sh \
-  | sudo bash -s -- --listen 127.0.0.1 --local-addr 127.0.0.1:2097
+  | sudo bash -s -- --listen 127.0.0.1 --local-addr 127.0.0.1:2088
 ```
 
 `/healthz` and `/metrics` on this address do not require a token, so it must bind to localhost
