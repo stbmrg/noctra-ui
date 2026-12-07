@@ -92,7 +92,7 @@
             <option value="rules" {{if and $e (eq $e.RouteMode "rules")}}selected{{end}}>{{.T "cascade.route_rules"}}</option>
           </select>
         </label>
-        <div class="field"><span>{{.T "cascade.state"}}</span><label class="check"><input type="checkbox" name="enabled" {{if or (not $e) $e.Enabled}}checked{{end}}> {{.T "cascade.enable_label"}}</label></div>
+        <div class="field rule-state-field"><span>{{.T "cascade.state"}}</span><label class="check"><input type="checkbox" name="enabled" {{if or (not $e) $e.Enabled}}checked{{end}}> {{.T "cascade.enable_label"}}</label></div>
       </div>
       <div class="grid grid-2 compact">
         <label class="field"><span>{{.T "cascade.domains"}}</span><textarea class="input mono" name="route_domains" rows="3" placeholder="youtube.com, youtu.be, googlevideo.com">{{if $e}}{{$e.RouteDomains}}{{end}}</textarea></label>

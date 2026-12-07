@@ -1,5 +1,15 @@
 # История изменений / Changelog
 
+## 0.7.4 — в разработке / in development
+
+### Русский
+
+- Исправлено выравнивание чекбокса «Состояние» в карточке каскада: теперь он центрируется так же, как в правилах.
+
+### English
+
+- Fixed vertical alignment of the **State** checkbox in the cascade card; it is now centered like the rule state checkbox.
+
 ## 0.7.3 — в разработке / in development
 
 ### Русский
