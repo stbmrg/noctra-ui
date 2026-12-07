@@ -16,7 +16,7 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 > The panel does not use Xray and is not a 3x-ui fork. It manages the official `mita` daemon
 > through its CLI and stores its own metadata (users, tokens, audit) in SQLite.
 
-> **0.8.1 — security and client-routing update.** Adds TOTP, trusted proxies,
+> **0.8.5 — security and client-routing update.** Adds TOTP, trusted proxies,
 > a separate subscriptions path, Russia-direct rules for Clash/mihomo and local
 > health/metrics. The first full release was **0.8.0**.
 
@@ -222,7 +222,7 @@ reported through [Issues](https://github.com/stbmrg/noctra-ui/issues).
 
 ## Status
 
-The current stable release is **0.8.1**. The first full release was **0.8.0**. Active development. The source code is open; release archives are built in GitHub Actions and
+The current stable release is **0.8.5**. The first full release was **0.8.0**. Active development. The source code is open; release archives are built in GitHub Actions and
 published as Release Assets. See [CHANGELOG.md](CHANGELOG.md) for the full list of changes. You can inspect
 the source and build the panel yourself before installing it.
 

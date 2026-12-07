@@ -1,5 +1,23 @@
 # История изменений / Changelog
 
+## 0.8.5 — production release / production
+
+### Русский
+
+- Промышленный выпуск после 0.8.1: TOTP/2FA, доверенные прокси и реальный IP, отдельный путь подписок.
+- Новый режим «Россия напрямую» для Clash/mihomo, зеркало MIT-правил и пользовательские direct/proxy/block списки.
+- Локальный `--local-addr` для `/healthz` и `/metrics`; публичные endpoint'ы сохранены для совместимости.
+- Новые установки по умолчанию используют «Россия напрямую»; существующие установки сохраняют прежний режим.
+- Нейтральный экран входа и обновлённая документация.
+
+### English
+
+- Production release after 0.8.1: TOTP/2FA, trusted proxies and real client IP, a separate subscriptions path.
+- Russia-direct mode for Clash/mihomo, an MIT rules mirror and custom direct/proxy/block lists.
+- Optional local `--local-addr` for `/healthz` and `/metrics`; public endpoints remain for compatibility.
+- New installations default to Russia direct; existing installations keep their previous mode.
+- Neutral sign-in screen and updated documentation.
+
 ## 0.8.1 — безопасность и клиентская маршрутизация / security and client routing
 
 ### Русский

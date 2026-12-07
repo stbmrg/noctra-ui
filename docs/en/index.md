@@ -1,4 +1,4 @@
-# Noctra UI 0.8.1 documentation
+# Noctra UI 0.8.5 documentation
 
 [Русский](../ru/index.md) · **English**
 
