@@ -182,8 +182,10 @@ ss -tlnp | grep -E '2096|42242'
 free -m; df -h /
 ```
 
-Use an external uptime checker against `/healthz` and a TCP check against a mieru port. The panel has
-no Prometheus endpoint; mita metrics are available via **Diagnostics**.
+Use an external uptime checker against `/healthz` and a TCP check against a mieru port. Prometheus
+`/metrics` and JSON `/api/monitoring` are enabled in monitoring settings and protected by a token;
+they answer 403 while monitoring is off. For local-only access use `--local-addr` (loopback); mita
+metrics are available via **Diagnostics**.
 
 ## Time and congestion control
 

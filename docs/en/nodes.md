@@ -207,7 +207,7 @@ The node form sets:
 
 On save and sync the agent applies them to the local mita configuration. Changing ports or traffic
 pattern restarts mita. Egress, cascades and DNS on the node are not changed. Update `noctra-node` to
-0.9.2: an older agent cannot apply network fields or one-time codes.
+0.9.2+: an older agent cannot apply network fields or one-time codes.
 
 Nodes created before 0.9.1 are treated as having no applied network settings: background sync keeps
 their local configuration until the node form is saved once. This protects existing installations from
@@ -267,3 +267,44 @@ updates it automatically.
 After rotating a token or certificate, update the values in the panel. For a full rotation run
 `noctra-node init --force` and copy the new values into the panel. For a one-time code use a new code:
 the old one is invalid after successful enrollment.
+
+## Statuses and revisions
+
+| Status | Meaning |
+|---|---|
+| `online` | the agent confirms mita `RUNNING` and active systemd |
+| `degraded` | the agent is reachable but mita is stopped or unknown |
+| `offline` | the agent is unreachable (network, token, certificate) |
+
+The panel sends `desired_revision` — a hash of the snapshot being applied (users and network).
+The agent returns `applied_revision`; when they differ, the node card shows a **“not delivered”**
+badge. Sync is idempotent: it fully replaces the user list and network settings. If a change
+arrives while a sync wave is running, the panel runs an extra pass; the 5-minute background tick
+is an additional safety net.
+
+## Commit-confirm and rollback
+
+Changing ports, MTU or traffic pattern opens a 10-minute confirmation window. Without an explicit
+confirmation the panel restores the previous network and re-syncs the node. A “Roll back” button is
+available immediately after applying. While the window is open both buttons are shown on the node
+card. This protects against losing access because of a port mistake.
+
+## Network rollout to all nodes (canary)
+
+The “Roll network settings to all nodes” card applies the same ports and MTU sequentially:
+
+1. canary node: sync, `mita RUNNING` check and TCP port probe from the panel host;
+2. on success — the remaining enabled nodes;
+3. on failure the canary is reverted immediately and the rollout stops.
+
+Every node gets its own confirmation window. Traffic pattern is not changed by a rollout.
+
+## Node check (diagnostic passport)
+
+The “Diagnose” button on a node card runs the stages: agent reachable → mita running →
+revision applied → user count matches → TCP ports reachable from the panel host. The check runs
+from the panel and does not change anything on the node; success does not guarantee reachability
+from other networks.
+
+> Quotas and traffic are counted separately on every server and are not aggregated: “100 GB” is
+> a per-server limit, not a cluster-wide total.

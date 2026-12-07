@@ -1,5 +1,62 @@
 # История изменений / Changelog
 
+## 0.9.3 — достоверная синхронизация нод / reliable node sync (в разработке / in development)
+
+### Русский
+
+- **Честные статусы нод**: `online` только когда агент подтверждает работающий mita (`RUNNING`)
+  и активный systemd; новый статус `degraded` — агент отвечает, но mita не обслуживает;
+  `offline` — агент недоступен. Health больше не рапортует `ok`, если статус получить не удалось.
+- **Проверенное применение**: после `Start` агент перепроверяет состояние mita и возвращает ошибку,
+  если `RUNNING` не достигнут; пустой список пользователей подтверждается остановкой mita.
+- **Сериализация применения на агенте**: параллельные `/v1/sync` выполняются последовательно,
+  пересекающиеся перезаписи конфигурации исключены.
+- **Ревизии синка**: панель отправляет хеш желаемого снимка (`desired_revision`), агент возвращает
+  применённый (`applied_revision`); в карточке ноды появился бейдж «не доставлено», диагностика
+  показывает расхождение. Повторный проход после занятой волны больше не теряется (`pending`).
+- **Commit-confirm и откат**: изменение портов/MTU/traffic pattern открывает 10-минутное окно
+  подтверждения; без подтверждения панель автоматически возвращает предыдущую сеть и синхронизирует ноду.
+- **Canary-раскатка**: «Раскатка сети на все ноды» применяет настройки сначала к canary-ноде,
+  проверяет mita и TCP-порты с панели, и только затем к остальным; прогресс — в журнале задачи.
+- **Диагностический паспорт**: пошаговая проверка ноды в интерфейсе (агент → mita → ревизия →
+  число пользователей → TCP-порты с сервера панели) с честной оговоркой о границах проверки.
+- **Объяснитель маршрута**: введите домен и формат подписки — панель разберёт, какое правило
+  сработает (custom direct/proxy/block, каскад, AUTO) и через какие серверы пойдёт трафик.
+- **Инспектор совместимости**: матрица «клиент × формат подписки» по фактическим генераторам
+  и предупреждения о текущей конфигурации (пароли нод, неприменённые изменения, лимит серверов).
+- **Квоты**: явная формулировка в интерфейсе — квоты и трафик считаются отдельно на каждом сервере
+  и не суммируются.
+- **Устойчивость**: rate-limit подписок (120 запросов/мин на IP), ограничение памяти лимитера
+  enrollment, CI для ветки `dev`, актуализирована документация по `/metrics`.
+
+### English
+
+- **Honest node statuses**: `online` only when the agent confirms mita `RUNNING` with active systemd;
+  new `degraded` status means the agent is reachable but mita is not serving; `offline` means the
+  agent is unreachable. Health no longer reports `ok` when the status cannot be read.
+- **Verified apply**: after `Start` the agent re-checks mita and fails if `RUNNING` is not reached;
+  an empty user list is confirmed by stopping mita.
+- **Serialized applies**: concurrent `/v1/sync` requests run sequentially on the agent; overlapping
+  config rewrites are impossible.
+- **Sync revisions**: the panel sends a hash of the desired snapshot (`desired_revision`) and the
+  agent echoes the applied one (`applied_revision`); the node card shows a “not delivered” badge and
+  diagnostics reveal drift. A repeat pass after a busy wave is no longer dropped (`pending`).
+- **Commit-confirm and rollback**: changing ports/MTU/traffic pattern opens a 10-minute confirmation
+  window; without confirmation the panel restores the previous network and re-syncs the node.
+- **Canary rollout**: “Roll network settings to all nodes” applies to the canary node first, checks
+  mita and TCP ports from the panel, then applies to the rest; progress is shown as a job log.
+- **Diagnostic passport**: a staged node check in the UI (agent → mita → revision → user count →
+  TCP ports from the panel host) with an explicit note about the scope of the check.
+- **Route explainer**: enter a domain and subscription format; the panel explains which rule matches
+  (custom direct/proxy/block, cascade, AUTO) and which servers carry the traffic.
+- **Compatibility inspector**: a client × subscription-format matrix grounded in the actual
+  generators, plus warnings about the current configuration (node passwords, undelivered changes,
+  server limits).
+- **Quotas**: the UI now states explicitly that quotas and traffic are counted per server and are
+  not aggregated.
+- **Hardening**: subscription rate limit (120 requests/min per IP), bounded enrollment limiter
+  memory, CI for the `dev` branch and corrected `/metrics` documentation.
+
 ## 0.9.2 — одноразовый код подключения ноды / one-time node enrollment (в разработке / in development)
 
 ### Русский
