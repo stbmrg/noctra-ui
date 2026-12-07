@@ -13,9 +13,9 @@ Web control panel for the [mieru](https://github.com/enfein/mieru) proxy (`mita`
 A lightweight single-binary alternative to 3x-ui for one protocol: users, quotas, traffic,
 TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 
-> **The `dev` branch is beta 0.13.0.** New features land here before stable; the stable release is 0.8.5 in [stbmrg/noctra-ui](https://github.com/stbmrg/noctra-ui). Beta builds are published at [releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
+> **The `dev` branch is beta 0.13.1.** New features land here before stable; the stable release is 0.8.5 in [stbmrg/noctra-ui](https://github.com/stbmrg/noctra-ui). Beta builds are published at [releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
 >
-> **0.13.0 — Scanner Shield:** per-install random traps (15–30 ports) and scanner bans on the mieru ports; plus the subscription guard and global IP limit from 0.12.0.
+> **0.13.1 — Scanner Shield:** per-install random traps (15–30 ports) and scanner bans on the mieru ports; plus the subscription guard and global IP limit from 0.12.0.
 > The panel does not use Xray and is not a 3x-ui fork. It manages the official `mita` daemon
 > through its CLI and stores its own metadata (users, tokens, audit) in SQLite.
 

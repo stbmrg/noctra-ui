@@ -1,5 +1,19 @@
 # История изменений / Changelog
 
+## 0.13.1 — фикс очистки Scanner Shield
+
+### Русский
+
+- Исправлено: если Scanner Shield выключить в обход интерфейса (например, правкой настроек
+  напрямую), таблица `inet noctra_shield` оставалась в nftables. Теперь тик и запуск панели
+  удаляют её при выключенном shield.
+
+### English
+
+- Fixed: disabling Scanner Shield outside the UI (for example by editing the settings directly)
+  left the `inet noctra_shield` table in nftables. The tick and panel startup now remove it while
+  the shield is off.
+
 ## 0.13.0 — Scanner Shield
 
 ### Русский
