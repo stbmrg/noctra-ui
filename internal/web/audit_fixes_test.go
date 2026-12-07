@@ -2,7 +2,9 @@ package web
 
 import (
 	"context"
+	"io/fs"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -90,5 +92,24 @@ func TestLogoutRequiresCSRF(t *testing.T) {
 	s.handleLogout(rec, valid)
 	if rec.Code != 303 {
 		t.Fatalf("valid logout status = %d, want 303", rec.Code)
+	}
+}
+
+func TestTemplatesHaveNoInlineScripts(t *testing.T) {
+	names, err := fs.Glob(templatesFS, "templates/*.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tagRe := regexp.MustCompile(`(?is)<script[^>]*>`)
+	for _, name := range names {
+		body, err := templatesFS.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tag := range tagRe.FindAll(body, -1) {
+			if !strings.Contains(strings.ToLower(string(tag)), "src=") {
+				t.Errorf("%s contains an inline <script>; the CSP script-src 'self' blocks it", name)
+			}
+		}
 	}
 }

@@ -419,41 +419,6 @@
     <small class="hint">{{.T "outbounds.explain_disclaimer"}}</small>
   </div>
 </section>
-<script>
-(function () {
-  var btn = document.getElementById("explain-run");
-  if (!btn) return;
-  var steps = document.getElementById("explain-steps");
-  var concl = document.getElementById("explain-conclusion");
-  btn.addEventListener("click", function () {
-    var domain = document.getElementById("explain-domain").value.trim();
-    var format = document.getElementById("explain-format").value;
-    steps.hidden = false;
-    steps.innerHTML = "";
-    fetch("/outbounds/explain?domain=" + encodeURIComponent(domain) + "&format=" + encodeURIComponent(format), { headers: { Accept: "application/json" }, cache: "no-store" })
-      .then(function (r) {
-        if (!r.ok) throw new Error("invalid domain");
-        return r.json();
-      })
-      .then(function (d) {
-        (d.steps || []).forEach(function (st) {
-          var li = document.createElement("li");
-          li.textContent = (st.status === "ok" ? "✓ " : st.status === "warn" ? "⚠ " : "· ") + st.detail;
-          steps.appendChild(li);
-        });
-        concl.hidden = false;
-        concl.textContent = "→ " + d.conclusion;
-      })
-      .catch(function (e) {
-        var li = document.createElement("li");
-        li.className = "cascade-error";
-        li.textContent = String(e.message || e);
-        steps.appendChild(li);
-        concl.hidden = true;
-      });
-  });
-})();
-</script>
 {{if $d.Compat}}
 <section class="card" id="compat">
   <div class="card-head"><h2>{{.T "outbounds.compat_title"}}</h2><span class="badge badge-muted">{{.T "outbounds.compat_badge"}}</span></div>

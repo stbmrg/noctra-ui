@@ -5,9 +5,9 @@
 </div>
 
 {{if $d.JobID}}
-<section class="card" id="node-job">
-  <div class="card-head"><h2>{{.T "nodes.job_title"}}</h2><span class="badge badge-muted" id="job-status">running</span></div>
-  <div class="card-body stack"><pre class="mono" id="job-log"></pre></div>
+<section class="card job" id="node-job" data-job="{{$d.JobID}}">
+  <div class="card-head"><h2>{{.T "nodes.job_title"}}</h2><span class="badge badge-warn" data-job-status>{{.T "diag.job_running"}}</span></div>
+  <div class="card-body stack"><pre class="code" data-job-log></pre></div>
 </section>
 {{end}}
 
@@ -297,56 +297,5 @@ systemctl enable --now noctra-node</code></pre>
   </div>
 </details>
 
-<script>
-(function () {
-  var labels = document.querySelector(".diag-labels");
-  var names = labels ? labels.dataset : {};
-  Array.prototype.forEach.call(document.querySelectorAll("[data-node-diagnose]"), function (btn) {
-    btn.addEventListener("click", function () {
-      var id = btn.getAttribute("data-node-diagnose");
-      var out = document.querySelector('[data-diag-output="' + id + '"]');
-      if (!out) return;
-      out.hidden = false;
-      out.innerHTML = "...";
-      fetch("/nodes/" + id + "/diagnose", { headers: { Accept: "application/json" }, cache: "no-store" })
-        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-        .then(function (d) {
-          var ul = document.createElement("ul");
-          ul.className = "stack";
-          (d.steps || []).forEach(function (st) {
-            var li = document.createElement("li");
-            var mark = st.status === "ok" ? "✓" : st.status === "warn" ? "⚠" : "✗";
-            var label = names[st.key] || st.key;
-            li.textContent = mark + " " + label + ": " + st.detail;
-            ul.appendChild(li);
-          });
-          out.innerHTML = "";
-          out.appendChild(ul);
-          var note = document.createElement("small");
-          note.className = "hint";
-          note.textContent = names.disclaimer || "";
-          out.appendChild(note);
-        })
-        .catch(function (e) { out.textContent = String(e.message || e); });
-    });
-  });
-  var jobEl = document.getElementById("job-log");
-  var jobStatus = document.getElementById("job-status");
-  var jobId = {{if $d.JobID}}"{{$d.JobID}}"{{else}}null{{end}};
-  function poll() {
-    if (!jobId || !jobEl) return;
-    fetch("/api/jobs/" + jobId, { headers: { Accept: "application/json" }, cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function (j) {
-        jobEl.textContent = (j.log || []).join("
-");
-        if (jobStatus) jobStatus.textContent = j.status || "";
-        if (j.status === "running") setTimeout(poll, 1500);
-      })
-      .catch(function () { setTimeout(poll, 3000); });
-  }
-  poll();
-})();
-</script>
 {{end}}
 

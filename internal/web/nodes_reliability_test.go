@@ -141,7 +141,7 @@ func TestOutboundsPageRendersExplainerAndCompat(t *testing.T) {
 		t.Fatalf("GET /outbounds status = %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"Объяснитель маршрута", "Совместимость с клиентами", "mihomo / Clash Meta", "explain-run", "Словарь простыми словами"} {
+	for _, want := range []string{"Помощник маршрутов", "Совместимость с клиентами", "mihomo / Clash Meta", "explain-run", "Словарь простыми словами"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("outbounds page misses %q", want)
 		}

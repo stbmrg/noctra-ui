@@ -963,3 +963,24 @@ details.card[open] > summary.card-head::before { transform: rotate(90deg); }
   .form-dock.form-dock-bottom { bottom: 12px; }
 }
 
+
+/* number inputs: hide native spinners, use panel-styled steppers (app.js) */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.num-stepper { position: relative; display: flex; width: 100%; }
+.num-stepper > .input { flex: 1; min-width: 0; padding-right: 38px; }
+.num-stepper-controls {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.num-stepper-btn {
+  width: 24px; height: 15px; display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2);
+  color: var(--muted); cursor: pointer; transition: color .12s ease, border-color .12s ease;
+}
+.num-stepper-btn:hover { color: var(--brand); border-color: var(--brand); }
+.num-stepper-btn:active { transform: scale(.95); }

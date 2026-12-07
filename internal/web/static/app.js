@@ -2103,3 +2103,115 @@
     }
   });
 })();
+
+// Route assistant (Connections page). Data comes from /outbounds/explain.
+(() => {
+  const btn = document.getElementById("explain-run");
+  if (!btn) return;
+  const input = document.getElementById("explain-domain");
+  const formatSel = document.getElementById("explain-format");
+  const steps = document.getElementById("explain-steps");
+  const concl = document.getElementById("explain-conclusion");
+  if (!steps || !concl) return;
+  const run = () => {
+    const domain = (input && input.value ? input.value : "").trim();
+    const format = formatSel ? formatSel.value : "clash";
+    steps.hidden = false;
+    steps.innerHTML = "";
+    fetch(`/outbounds/explain?domain=${encodeURIComponent(domain)}&format=${encodeURIComponent(format)}`, { headers: { Accept: "application/json" }, cache: "no-store" })
+      .then((r) => { if (!r.ok) throw new Error("invalid domain"); return r.json(); })
+      .then((d) => {
+        (d.steps || []).forEach((st) => {
+          const li = document.createElement("li");
+          li.textContent = (st.status === "ok" ? "\u2713 " : st.status === "warn" ? "\u26a0 " : "\u00b7 ") + st.detail;
+          steps.appendChild(li);
+        });
+        concl.hidden = false;
+        concl.textContent = "\u2192 " + d.conclusion;
+      })
+      .catch((e) => {
+        const li = document.createElement("li");
+        li.className = "cascade-error";
+        li.textContent = String(e.message || e);
+        steps.appendChild(li);
+        concl.hidden = true;
+      });
+  };
+  btn.addEventListener("click", run);
+  if (input) {
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); run(); }
+    });
+  }
+})();
+
+// Node diagnostics (Nodes page). Labels live in a hidden data-* element.
+(() => {
+  const labels = document.querySelector("[data-diag-labels]");
+  if (!labels) return;
+  const names = labels.dataset;
+  document.querySelectorAll("[data-node-diagnose]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-node-diagnose");
+      const out = document.querySelector('[data-diag-output="' + id + '"]');
+      if (!out) return;
+      out.hidden = false;
+      out.textContent = "\u2026";
+      fetch(`/nodes/${id}/diagnose`, { headers: { Accept: "application/json" }, cache: "no-store" })
+        .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then((d) => {
+          const ul = document.createElement("ul");
+          ul.className = "stack";
+          (d.steps || []).forEach((st) => {
+            const li = document.createElement("li");
+            const mark = st.status === "ok" ? "\u2713" : st.status === "warn" ? "\u26a0" : "\u2717";
+            li.textContent = mark + " " + (names[st.key] || st.key) + ": " + st.detail;
+            ul.appendChild(li);
+          });
+          const note = document.createElement("small");
+          note.className = "hint";
+          note.textContent = names.disclaimer || "";
+          out.innerHTML = "";
+          out.appendChild(ul);
+          out.appendChild(note);
+        })
+        .catch((e) => { out.textContent = String(e.message || e); });
+    });
+  });
+})();
+
+// Unified number steppers: every input[type=number] gets panel-styled arrows.
+(() => {
+  const enhance = (input) => {
+    if (!input || input.readOnly || input.dataset.stepper) return;
+    input.dataset.stepper = "1";
+    const wrap = document.createElement("span");
+    wrap.className = "num-stepper";
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const controls = document.createElement("span");
+    controls.className = "num-stepper-controls";
+    const make = (dir, label, path) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "num-stepper-btn";
+      b.setAttribute("aria-label", label);
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6"><path d="' + path + '"/></svg>';
+      b.addEventListener("click", () => {
+        if (input.disabled) return;
+        input.stepUp(dir);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      return b;
+    };
+    controls.appendChild(make(1, "increase", "M6 14l6-6 6 6"));
+    controls.appendChild(make(-1, "decrease", "M6 10l6 6 6-6"));
+    wrap.appendChild(controls);
+  };
+  const scan = (root) => (root || document).querySelectorAll('input[type="number"]').forEach(enhance);
+  scan();
+  try {
+    new MutationObserver(() => scan()).observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
+})();
