@@ -135,23 +135,28 @@ func (s *Server) handleOutboundsSave(w http.ResponseWriter, r *http.Request) {
 		if i < len(rNames) {
 			ruleName = strings.TrimSpace(rNames[i])
 		}
-		if len(ruleName) > 80 {
-			errs = append(errs, T(lang, "outbounds.err_rule_name_long"))
-			continue
-		}
-		if ruleName != "" {
-			key := strings.ToLower(ruleName)
-			if ruleNames[key] {
-				errs = append(errs, fmt.Sprintf(T(lang, "outbounds.err_duplicate_rule"), ruleName))
-				continue
-			}
-			ruleNames[key] = true
-		}
 		domains := splitValues(rDomains[i])
 		ips := splitValues("")
 		if i < len(rIPs) {
 			ips = splitValues(rIPs[i])
 		}
+		if len(domains) == 0 && len(ips) == 0 {
+			continue
+		}
+		if ruleName == "" {
+			errs = append(errs, T(lang, "outbounds.err_rule_name_required"))
+			continue
+		}
+		if len(ruleName) > 80 {
+			errs = append(errs, T(lang, "outbounds.err_rule_name_long"))
+			continue
+		}
+		key := strings.ToLower(ruleName)
+		if ruleNames[key] {
+			errs = append(errs, fmt.Sprintf(T(lang, "outbounds.err_duplicate_rule"), ruleName))
+			continue
+		}
+		ruleNames[key] = true
 		action := "DIRECT"
 		if i < len(rActions) && strings.TrimSpace(rActions[i]) != "" {
 			action = strings.ToUpper(strings.TrimSpace(rActions[i]))

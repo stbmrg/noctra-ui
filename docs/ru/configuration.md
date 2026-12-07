@@ -107,7 +107,7 @@ Traffic pattern управляет размерами пакетов, padding, n
 Примеры:
 
 - `ads.example.com`, `tracker.example.com` → **Блокировать**;
-- `chatgpt.com`, `openai.com` → **Через SOCKS5**, прокси `germany`;
+- `youtube.com`, `youtu.be`, `googlevideo.com` → **Через SOCKS5**, прокси `germany`;
 - `192.168.0.0/16` → **Напрямую**.
 
 Прокси должен быть доступен с сервера панели; не указывайте адрес самого сервера, иначе получится

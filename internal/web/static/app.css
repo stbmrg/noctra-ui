@@ -906,6 +906,11 @@ body.drawer-open .drawer-backdrop { opacity: 1; pointer-events: auto; }
 .route-priority {
   display: flex;
   align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+.route-priority small { flex-basis: 100%; }
 .import-modal .flash { margin: 0; }
 .import-preview {
   display: flex;
@@ -921,12 +926,13 @@ body.drawer-open .drawer-backdrop { opacity: 1; pointer-events: auto; }
 .import-modal input[type="file"] { padding: 8px; }
 .egress-row[data-disabled="true"] { opacity: .65; }
 .egress-row[data-disabled="true"] .egress-row-head b { text-decoration: line-through; }
-
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: 12.5px;
+.rule-state-field .check { align-items: center; min-height: 42px; }
+.import-btn {
+  color: var(--brand);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  background: color-mix(in srgb, var(--brand) 9%, transparent);
 }
-.route-priority small { flex-basis: 100%; }
+.import-btn:hover { background: color-mix(in srgb, var(--brand) 16%, transparent); }
 .route-step {
   padding: 3px 9px;
   border: 1px solid var(--line);

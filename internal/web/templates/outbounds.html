@@ -95,7 +95,7 @@
         <div class="field"><span>{{.T "cascade.state"}}</span><label class="check"><input type="checkbox" name="enabled" {{if or (not $e) $e.Enabled}}checked{{end}}> {{.T "cascade.enable_label"}}</label></div>
       </div>
       <div class="grid grid-2 compact">
-        <label class="field"><span>{{.T "cascade.domains"}}</span><textarea class="input mono" name="route_domains" rows="3" placeholder="example.com, chatgpt.com">{{if $e}}{{$e.RouteDomains}}{{end}}</textarea></label>
+        <label class="field"><span>{{.T "cascade.domains"}}</span><textarea class="input mono" name="route_domains" rows="3" placeholder="youtube.com, youtu.be, googlevideo.com">{{if $e}}{{$e.RouteDomains}}{{end}}</textarea></label>
         <label class="field"><span>{{.T "cascade.ips"}}</span><textarea class="input mono" name="route_ips" rows="3" placeholder="8.8.8.8/32">{{if $e}}{{$e.RouteIPs}}{{end}}</textarea></label>
       </div>
       <p class="hint">{{.T "cascade.managed_help"}}</p>
@@ -146,20 +146,20 @@
         <div class="egress-row" data-egress-row data-kind="rule" data-disabled="{{if .Disabled}}true{{else}}false{{end}}">
           <div class="egress-row-head"><b>{{if .Name}}{{.Name}}{{else}}{{$.T "outbounds.rule_unnamed"}}{{end}}</b><div class="actions">
             {{if .Disabled}}<span class="badge badge-muted">{{$.T "common.disabled"}}</span>{{end}}
-            <button class="btn btn-ghost btn-sm" type="button" data-rule-import>{{$.T "outbounds.import"}}</button>
+            <button class="btn btn-ghost btn-sm import-btn" type="button" data-rule-import>{{$.T "outbounds.import"}}</button>
             <button class="icon-btn" type="button" data-egress-up title="{{$.T "outbounds.move_up"}}">↑</button>
             <button class="icon-btn" type="button" data-egress-down title="{{$.T "outbounds.move_down"}}">↓</button>
             <button class="icon-btn" type="button" data-egress-remove title="{{$.T "outbounds.remove"}}">✕</button>
           </div></div>
           <div class="grid grid-2 compact">
-            <label class="field"><span>{{$.T "outbounds.rule_name"}}</span><input class="input" name="rule_name" value="{{.Name}}" maxlength="80" placeholder="YouTube"><small class="hint">{{$.T "outbounds.rule_name_help"}}</small></label>
-            <div class="field"><span>{{$.T "outbounds.rule_state"}}</span>
+            <label class="field"><span>{{$.T "outbounds.rule_name"}}</span><input class="input" name="rule_name" value="{{.Name}}" maxlength="80" placeholder="YouTube" required><small class="hint">{{$.T "outbounds.rule_name_help"}}</small></label>
+            <div class="field rule-state-field"><span>{{$.T "outbounds.rule_state"}}</span>
               <input type="hidden" name="rule_enabled" value="{{if .Disabled}}0{{else}}1{{end}}">
               <label class="check"><input type="checkbox" data-rule-enabled {{if not .Disabled}}checked{{end}}> {{$.T "outbounds.rule_enabled"}}</label>
             </div>
           </div>
           <div class="grid grid-2 compact">
-            <label class="field"><span>{{$.T "outbounds.domains"}}</span><textarea class="input mono" name="rule_domains" rows="3" placeholder="chatgpt.com, openai.com">{{join .DomainNames "\n"}}</textarea><small class="hint">{{$.T "outbounds.rules_help"}}</small></label>
+            <label class="field"><span>{{$.T "outbounds.domains"}}</span><textarea class="input mono" name="rule_domains" rows="3" placeholder="youtube.com, youtu.be, googlevideo.com">{{join .DomainNames "\n"}}</textarea><small class="hint">{{$.T "outbounds.rules_help"}}</small></label>
             <label class="field"><span>{{$.T "outbounds.ips"}}</span><textarea class="input mono" name="rule_ips" rows="3" placeholder="8.8.8.8/32">{{join .IPRanges "\n"}}</textarea></label>
           </div>
           <div class="grid grid-3 compact">
@@ -209,20 +209,20 @@
 <template id="egress-rule-template">
   <div class="egress-row" data-egress-row data-kind="rule" data-disabled="false">
     <div class="egress-row-head"><b>{{.T "outbounds.rule_unnamed"}}</b><div class="actions">
-      <button class="btn btn-ghost btn-sm" type="button" data-rule-import>{{.T "outbounds.import"}}</button>
+      <button class="btn btn-ghost btn-sm import-btn" type="button" data-rule-import>{{.T "outbounds.import"}}</button>
       <button class="icon-btn" type="button" data-egress-up title="{{.T "outbounds.move_up"}}">↑</button>
       <button class="icon-btn" type="button" data-egress-down title="{{.T "outbounds.move_down"}}">↓</button>
       <button class="icon-btn" type="button" data-egress-remove title="{{.T "outbounds.remove"}}">✕</button>
     </div></div>
     <div class="grid grid-2 compact">
-      <label class="field"><span>{{.T "outbounds.rule_name"}}</span><input class="input" name="rule_name" maxlength="80" placeholder="YouTube"><small class="hint">{{.T "outbounds.rule_name_help"}}</small></label>
-      <div class="field"><span>{{.T "outbounds.rule_state"}}</span>
+      <label class="field"><span>{{.T "outbounds.rule_name"}}</span><input class="input" name="rule_name" maxlength="80" placeholder="YouTube" required><small class="hint">{{.T "outbounds.rule_name_help"}}</small></label>
+      <div class="field rule-state-field"><span>{{.T "outbounds.rule_state"}}</span>
         <input type="hidden" name="rule_enabled" value="1">
         <label class="check"><input type="checkbox" data-rule-enabled checked> {{.T "outbounds.rule_enabled"}}</label>
       </div>
     </div>
     <div class="grid grid-2 compact">
-      <label class="field"><span>{{.T "outbounds.domains"}}</span><textarea class="input mono" name="rule_domains" rows="3" placeholder="chatgpt.com, openai.com"></textarea><small class="hint">{{.T "outbounds.rules_help"}}</small></label>
+      <label class="field"><span>{{.T "outbounds.domains"}}</span><textarea class="input mono" name="rule_domains" rows="3" placeholder="youtube.com, youtu.be, googlevideo.com"></textarea><small class="hint">{{.T "outbounds.rules_help"}}</small></label>
       <label class="field"><span>{{.T "outbounds.ips"}}</span><textarea class="input mono" name="rule_ips" rows="3" placeholder="8.8.8.8/32"></textarea></label>
     </div>
     <div class="grid grid-3 compact">

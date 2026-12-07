@@ -1,5 +1,21 @@
 # История изменений / Changelog
 
+## 0.7.3 — в разработке / in development
+
+### Русский
+
+- Название правила стало обязательным: правило с доменами/IP без имени не сохраняется.
+- Заглушка нового правила переименована в «Новое правило».
+- Примеры в подсказках и вводном блоке заменены на YouTube-домены, чтобы не путать новичков.
+- Чекбокс «Включено» выровнен по центру поля состояния; кнопка «Импорт» получила акцентную подсветку.
+
+### English
+
+- Rule names are now required: a rule with domains/IP cannot be saved without a name.
+- The new-rule placeholder is now “New rule”.
+- Examples in hints and the intro use YouTube domains to avoid confusing beginners.
+- The **Enabled** checkbox is vertically centered in its field; the **Import** button has an accent style.
+
 ## 0.7.2 — в разработке / in development
 
 ### Русский

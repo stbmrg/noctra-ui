@@ -107,7 +107,7 @@ Server page is no longer used.
 Examples:
 
 - `ads.example.com`, `tracker.example.com` → **Block**;
-- `chatgpt.com`, `openai.com` → **Via SOCKS5**, proxy `germany`;
+- `youtube.com`, `youtu.be`, `googlevideo.com` → **Via SOCKS5**, proxy `germany`;
 - `192.168.0.0/16` → **Direct**.
 
 The proxy must be reachable from the panel server; do not point it at the server itself or you create
