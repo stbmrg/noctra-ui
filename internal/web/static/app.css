@@ -127,7 +127,7 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.grid.compact { gap: 10px; }
+.grid.compact { gap: 10px; align-items: start; }
 .items-start { align-items: start; }
 .sys-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .sys-board { display: flex; flex-direction: column; gap: 18px; }
@@ -971,8 +971,10 @@ input[type="number"]::-webkit-inner-spin-button {
   margin: 0;
 }
 input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
-.num-stepper { position: relative; display: flex; width: 100%; }
-.num-stepper > .input { flex: 1; min-width: 0; padding-right: 38px; }
+.num-stepper { position: relative; display: inline-flex; width: auto; }
+.field > .num-stepper { display: flex; width: 100%; }
+.bulk-bar .actions .num-stepper { flex: 1 1 120px; min-width: 92px; max-width: 190px; }
+.num-stepper > .input { flex: 1; min-width: 0; width: 100%; max-width: 100%; padding-right: 38px; }
 .num-stepper-controls {
   position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
   display: flex; flex-direction: column; gap: 2px;

@@ -151,12 +151,12 @@
     </label>
     <details class="details" {{if $tp}}open{{end}}>
       <summary>{{.T "server.tp_advanced"}}</summary>
-      <div class="grid grid-3 compact">
+      <label class="switch-row"><input type="checkbox" name="tp_frag_enable" {{if and $tp $tp.TCPFragment}}checked{{end}}><span><b>{{.T "server.tp_fragment"}}</b><small>{{.T "server.tp_fragment_help"}}</small></span></label>
+      <div class="grid grid-2 compact">
         <label class="field"><span>{{.T "server.tp_seed"}}</span>
           <input class="input" type="number" name="tp_seed" value="{{if $tp}}{{$tp.Seed}}{{else}}0{{end}}">
           <small class="hint">{{.T "server.tp_seed_help"}}</small>
         </label>
-        <label class="switch-row"><input type="checkbox" name="tp_frag_enable" {{if and $tp $tp.TCPFragment}}checked{{end}}><span><b>{{.T "server.tp_fragment"}}</b><small>{{.T "server.tp_fragment_help"}}</small></span></label>
         <label class="field"><span>{{.T "server.tp_frag_ms"}}</span>
           <input class="input" type="number" min="0" max="100" name="tp_frag_ms" value="{{if and $tp $tp.TCPFragment}}{{$tp.TCPFragment.MaxSleepMs}}{{else}}10{{end}}">
           <small class="hint">{{.T "server.tp_frag_ms_help"}}</small>

@@ -189,13 +189,12 @@
       </div>
       {{if not $d.Rules}}<div class="empty-inline muted">{{.T "outbounds.empty_rules"}}</div>{{end}}
       <button class="btn btn-ghost btn-sm" type="button" data-add-rule>+ {{.T "outbounds.add_rule"}}</button>
+      <div class="form-dock form-dock-bottom">
+        <span class="form-dock-state"><b>{{.T "outbounds.dock_label"}}</b> · <span data-dirty-state data-clean="{{.T "common.no_changes"}}" data-dirty="{{.T "common.unsaved"}}">{{.T "common.no_changes"}}</span></span>
+        <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "server.apply"}}</button>
+      </div>
     </div>
   </section>
-
-  <div class="form-dock form-dock-bottom">
-    <span class="form-dock-state" data-dirty-state data-clean="{{.T "common.no_changes"}}" data-dirty="{{.T "common.unsaved"}}">{{.T "common.no_changes"}}</span>
-    <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "server.apply"}}</button>
-  </div>
 </form>
 
 <section class="card" id="endpoints">
