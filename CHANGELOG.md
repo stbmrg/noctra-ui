@@ -1,5 +1,33 @@
 # История изменений / Changelog
 
+## 0.11.1 — помощник маршрутов и единые степперы / route assistant and unified steppers (в разработке / in development)
+
+### Русский
+
+- **Исправлен помощник маршрутов**: inline-скрипт блокировался CSP (`script-src 'self'`), поэтому
+  кнопка не отвечала. Логика перенесена в `app.js`; кнопка и клавиша Enter работают.
+- **Переименования**: «Объяснитель маршрута» → «Помощник маршрутов», текст «объяснит» →
+  «подскажет», кнопка «Объяснить» → «Показать».
+- **Единые степперы чисел**: у всех `input[type=number]` (MTU, порты, квоты, seed/padding и т. д.)
+  нативные стрелки скрыты и заменены кнопками в стиле панели; учитываются `min`/`max`/`step`
+  и события форм (пометка несохранённых изменений).
+- **Та же CSP-проблема исправлена у диагностики нод и лога раскатки**: их inline-скрипты тоже
+  были заблокированы; теперь логика в `app.js`, лог задач использует общий поллер.
+- **Регресс-тест**: ни один шаблон не содержит inline `<script>`.
+
+### English
+
+- **The route assistant is fixed**: its inline script was blocked by the CSP (`script-src 'self'`),
+  so the button did nothing. The logic moved to `app.js`; the button and Enter now work.
+- **Renames**: “Route explainer” → “Route assistant”, “explains” → “will show”, the button
+  “Explain” → “Show”.
+- **Unified number steppers**: every `input[type=number]` (MTU, ports, quotas, seed/padding, …)
+  hides the native arrows and gets panel-styled buttons; `min`/`max`/`step` and form events
+  (unsaved-changes marker) are respected.
+- **The same CSP issue is fixed for node diagnostics and the rollout job log**: their inline
+  scripts were blocked too; the logic now lives in `app.js` and the job log uses the shared poller.
+- **Regression test**: no template contains an inline `<script>`.
+
 ## 0.11.0 — админ-команды в Telegram / Telegram admin commands (в разработке / in development)
 
 ### Русский
