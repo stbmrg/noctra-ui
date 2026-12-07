@@ -140,6 +140,7 @@ func (s *Server) handleUserUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, fmt.Sprintf("/users/%d?e=errors.validation", id), http.StatusSeeOther)
 		return
 	}
+	_ = s.st.DeleteGuardState(u.ID)
 	if oldUsername != u.Username || f.Password != "" {
 		s.rotateNodeCredentials(oldUsername)
 		if oldUsername != u.Username {
@@ -164,6 +165,7 @@ func (s *Server) handleUserDelete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, T(s.lang(r), "errors.internal"), http.StatusInternalServerError)
 		return
 	}
+	_ = s.st.DeleteGuardState(id)
 	s.rotateNodeCredentials(u.Username)
 	actor := actorName(adminFrom(r))
 	_ = s.st.Audit(actor, "user_delete", u.Username, s.clientIP(r))
@@ -183,6 +185,7 @@ func (s *Server) handleUserToggle(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, T(s.lang(r), "errors.internal"), http.StatusInternalServerError)
 		return
 	}
+	_ = s.st.DeleteGuardState(u.ID)
 	actor := actorName(adminFrom(r))
 	_ = s.st.Audit(actor, "user_toggle", fmt.Sprintf("%s=%v", u.Username, u.Enabled), s.clientIP(r))
 	key := s.applyAfterChange(r.Context(), actor, r)

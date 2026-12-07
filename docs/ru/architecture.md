@@ -56,6 +56,8 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 | `traffic` | снимки 30-дневного трафика по пользователям |
 | `sessions` | хеш токена, CSRF, IP/UA, срок |
 | `audit` | действия администратора и системы |
+| `sub_access` | хэши IP, с которых скачивали подписку (retention 7 дней) |
+| `guard_state` | приостановки по лимиту IP: срок, исходное состояние пользователя |
 | `login_attempts` | rate-limit входа по IP |
 
 ## HTTP-маршруты

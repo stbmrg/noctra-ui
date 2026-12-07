@@ -151,8 +151,14 @@ func (s *Server) notifyTelegram(text string) {
 // telegramNotifyOnce suppresses duplicate notifications for the same key
 // within the cooldown window (for example a node that stays offline).
 func (s *Server) telegramNotifyOnce(key string, cooldown time.Duration, text string) {
+	s.telegramNotifyOnceSent(key, cooldown, text)
+}
+
+// telegramNotifyOnceSent is telegramNotifyOnce that reports whether the
+// message was actually queued (used to throttle audit rows as well).
+func (s *Server) telegramNotifyOnceSent(key string, cooldown time.Duration, text string) bool {
 	if !s.telegramEnabled() {
-		return
+		return false
 	}
 	now := time.Now()
 	s.tgMu.Lock()
@@ -161,7 +167,7 @@ func (s *Server) telegramNotifyOnce(key string, cooldown time.Duration, text str
 	}
 	if last, ok := s.tgCooldown[key]; ok && now.Sub(last) < cooldown {
 		s.tgMu.Unlock()
-		return
+		return false
 	}
 	s.tgCooldown[key] = now
 	if len(s.tgCooldown) > 512 {
@@ -173,6 +179,7 @@ func (s *Server) telegramNotifyOnce(key string, cooldown time.Duration, text str
 	}
 	s.tgMu.Unlock()
 	s.notifyTelegram(text)
+	return true
 }
 
 // startTelegramWorker drains the notification queue with a gentle pace so the
@@ -436,7 +443,7 @@ func (s *Server) handleTelegramSettings(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	events := make([]string, 0, 6)
-	for _, e := range []string{"panel_update", "mita_update", "backup", "nodes", "rollback", "users"} {
+	for _, e := range []string{"panel_update", "mita_update", "backup", "nodes", "rollback", "users", "guard"} {
 		if r.FormValue("tg_event_"+e) == "on" {
 			events = append(events, e)
 		}

@@ -186,6 +186,7 @@
           <label class="check"><input type="checkbox" name="tg_event_nodes" {{if has .Data.TelegramEvents "nodes"}}checked{{end}}> <span>{{.T "settings.tg_ev_nodes"}}</span></label>
           <label class="check"><input type="checkbox" name="tg_event_rollback" {{if has .Data.TelegramEvents "rollback"}}checked{{end}}> <span>{{.T "settings.tg_ev_rollback"}}</span></label>
           <label class="check"><input type="checkbox" name="tg_event_users" {{if has .Data.TelegramEvents "users"}}checked{{end}}> <span>{{.T "settings.tg_ev_users"}}</span></label>
+          <label class="check"><input type="checkbox" name="tg_event_guard" {{if has .Data.TelegramEvents "guard"}}checked{{end}}> <span>{{.T "settings.tg_ev_guard"}}</span></label>
         </div>
         <small class="hint">{{.T "settings.telegram_events_help"}}</small>
       </div>
@@ -206,6 +207,73 @@
   <form class="card-body" method="post" action="/settings/telegram/test">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <button class="btn btn-ghost" type="submit">{{.T "settings.telegram_test"}}</button>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "settings.subguard"}}</h2>{{if .Data.SubguardEnabled}}<span class="badge badge-ok">{{.T "common.enabled"}}</span>{{else}}<span class="badge badge-muted">{{.T "common.disabled"}}</span>{{end}}</div>
+  <form class="card-body stack" method="post" action="/settings/subguard">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <p class="hint">{{.T "settings.subguard_help"}}</p>
+    <label class="switch-row"><input type="checkbox" name="subguard_enabled" {{if .Data.SubguardEnabled}}checked{{end}}><span><b>{{.T "settings.subguard_enabled"}}</b><small>{{.T "settings.subguard_enabled_help"}}</small></span></label>
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "settings.subguard_limit"}}</span>
+        <input class="input" type="number" min="1" max="100" name="subguard_limit" value="{{.Data.SubguardLimit}}">
+      </label>
+      <label class="field"><span>{{.T "settings.subguard_window"}}</span>
+        <input class="input" type="number" min="1" max="168" name="subguard_window_h" value="{{.Data.SubguardWindowH}}">
+      </label>
+      <label class="field"><span>{{.T "settings.subguard_action"}}</span>
+        <select class="select" name="subguard_action">
+          <option value="notify" {{if eq .Data.SubguardAction "notify"}}selected{{end}}>{{.T "settings.subguard_action_notify"}}</option>
+          <option value="suspend" {{if eq .Data.SubguardAction "suspend"}}selected{{end}}>{{.T "settings.subguard_action_suspend"}}</option>
+        </select>
+      </label>
+      <label class="field"><span>{{.T "settings.subguard_suspend_min"}}</span>
+        <input class="input" type="number" min="5" max="10080" name="subguard_suspend_min" value="{{.Data.SubguardSuspendMin}}">
+      </label>
+    </div>
+    <label class="switch-row"><input type="checkbox" name="subguard_auto_unban" {{if .Data.SubguardAutoUnban}}checked{{end}}><span><b>{{.T "settings.subguard_auto_unban"}}</b><small>{{.T "settings.subguard_auto_unban_help"}}</small></span></label>
+    <label class="field"><span>{{.T "settings.subguard_whitelist"}}</span>
+      <textarea class="input mono" name="subguard_whitelist" rows="2" placeholder="203.0.113.0/24">{{.Data.SubguardWhitelist}}</textarea>
+      <small class="hint">{{.T "settings.subguard_whitelist_help"}}</small>
+    </label>
+    <p class="hint">{{.T "settings.subguard_privacy"}}</p>
+    <div class="actions"><button class="btn btn-primary" type="submit">{{.T "common.save"}}</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>{{.T "settings.globalguard"}}</h2>{{if .Data.GlobalguardEnabled}}<span class="badge badge-ok">{{.T "common.enabled"}}</span>{{else}}<span class="badge badge-muted">{{.T "common.disabled"}}</span>{{end}}</div>
+  <form class="card-body stack" method="post" action="/settings/globalguard">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <p class="hint">{{.T "settings.globalguard_help"}}</p>
+    <label class="switch-row"><input type="checkbox" name="globalguard_enabled" {{if .Data.GlobalguardEnabled}}checked{{end}}><span><b>{{.T "settings.globalguard_enabled"}}</b><small>{{.T "settings.globalguard_enabled_help"}}</small></span></label>
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "settings.globalguard_mode"}}</span>
+        <select class="select" name="globalguard_mode">
+          <option value="monitor" {{if eq .Data.GlobalguardMode "monitor"}}selected{{end}}>{{.T "settings.globalguard_mode_monitor"}}</option>
+          <option value="enforce" {{if eq .Data.GlobalguardMode "enforce"}}selected{{end}}>{{.T "settings.globalguard_mode_enforce"}}</option>
+        </select>
+      </label>
+      <label class="field"><span>{{.T "settings.globalguard_limit"}}</span>
+        <input class="input" type="number" min="10" max="100000" name="globalguard_limit" value="{{.Data.GlobalguardLimit}}">
+      </label>
+      <label class="field"><span>{{.T "settings.globalguard_window"}}</span>
+        <input class="input" type="number" min="1" max="120" name="globalguard_window_min" value="{{.Data.GlobalguardWindowM}}">
+      </label>
+      <label class="field"><span>{{.T "settings.globalguard_timeout"}}</span>
+        <input class="input" type="number" min="1" max="120" name="globalguard_timeout_min" value="{{.Data.GlobalguardTimeoutM}}">
+      </label>
+    </div>
+    <div class="banner banner-warn">{{template "i-alert"}} {{.T "settings.globalguard_warning"}}</div>
+    <label class="check"><input type="checkbox" name="globalguard_confirm"> <span>{{.T "settings.globalguard_confirm"}}</span></label>
+    <div class="hint">
+      {{.T "settings.globalguard_ports"}}: <span class="mono">{{.Data.GlobalguardPorts}}</span><br>
+      {{.T "settings.globalguard_count"}}: {{.Data.GlobalguardCount}} · {{if .Data.GlobalguardAvailable}}{{.T "settings.globalguard_nft_ok"}}{{else}}{{.T "settings.globalguard_nft_missing"}}{{end}}{{if .Data.GlobalguardApplied}} · {{.T "settings.globalguard_applied"}}{{end}}
+      {{if .Data.GlobalguardError}}<br><span class="text-danger">{{.Data.GlobalguardError}}</span>{{end}}
+    </div>
+    <div class="actions"><button class="btn btn-primary" type="submit">{{.T "common.save"}}</button></div>
   </form>
 </section>
 

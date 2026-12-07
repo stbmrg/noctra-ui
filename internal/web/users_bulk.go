@@ -88,6 +88,7 @@ func (s *Server) handleUsersBulk(w http.ResponseWriter, r *http.Request) {
 				u.Enabled = true
 				if err := s.st.UpdateUser(u); err == nil {
 					changed++
+					_ = s.st.DeleteGuardState(id)
 				}
 			}
 		case "disable":
@@ -95,11 +96,13 @@ func (s *Server) handleUsersBulk(w http.ResponseWriter, r *http.Request) {
 				u.Enabled = false
 				if err := s.st.UpdateUser(u); err == nil {
 					changed++
+					_ = s.st.DeleteGuardState(id)
 				}
 			}
 		case "delete":
 			if err := s.st.DeleteUser(id); err == nil {
 				s.rotateNodeCredentials(u.Username)
+				_ = s.st.DeleteGuardState(id)
 				changed++
 			}
 		case "extend":

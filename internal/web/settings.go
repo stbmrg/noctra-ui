@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/cryptox"
+	"github.com/stbmrg/noctra-ui/internal/ipguard"
 	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
@@ -42,6 +43,24 @@ type settingsData struct {
 	TelegramEvents       string
 	TelegramAdminEnabled bool
 	TelegramAdminChats   string
+
+	SubguardEnabled      bool
+	SubguardLimit        int
+	SubguardWindowH      int
+	SubguardAction       string
+	SubguardSuspendMin   int
+	SubguardAutoUnban    bool
+	SubguardWhitelist    string
+	GlobalguardEnabled   bool
+	GlobalguardMode      string
+	GlobalguardLimit     int
+	GlobalguardWindowM   int
+	GlobalguardTimeoutM  int
+	GlobalguardAvailable bool
+	GlobalguardApplied   bool
+	GlobalguardCount     int
+	GlobalguardError     string
+	GlobalguardPorts     string
 }
 
 func (s *Server) settingsData(r *http.Request) *settingsData {
@@ -70,6 +89,27 @@ func (s *Server) settingsData(r *http.Request) *settingsData {
 		TelegramEvents:       s.setting("telegram_events", ""),
 		TelegramAdminEnabled: s.telegramAdminEnabled(),
 		TelegramAdminChats:   s.setting("telegram_admin_chats", ""),
+
+		SubguardEnabled:      s.subguardEnabled(),
+		SubguardLimit:        s.subguardLimit(),
+		SubguardWindowH:      int(s.subguardWindow().Hours()),
+		SubguardAction:       s.subguardAction(),
+		SubguardSuspendMin:   s.subguardSuspendMin(),
+		SubguardAutoUnban:    s.subguardAutoUnban(),
+		SubguardWhitelist:    s.setting("subguard_whitelist", ""),
+		GlobalguardEnabled:   s.globalGuardEnabled(),
+		GlobalguardMode:      s.globalGuardMode(),
+		GlobalguardLimit:     s.globalGuardLimit(),
+		GlobalguardWindowM:   int(s.globalGuardWindow().Minutes()),
+		GlobalguardTimeoutM:  int(s.globalGuardTimeout().Minutes()),
+		GlobalguardAvailable: s.nft().Available(),
+		GlobalguardPorts:     strings.Join(s.mieruPortTokens(), ", "),
+	}
+	d.GlobalguardCount, d.GlobalguardApplied, d.GlobalguardError = s.guardStatus()
+	if d.GlobalguardEnabled && d.GlobalguardMode == "enforce" && d.GlobalguardAvailable {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		d.GlobalguardApplied = s.nft().Applied(ctx, ipguard.Table)
+		cancel()
 	}
 	if admin := adminFrom(r); admin != nil {
 		d.TOTPEnabled = admin.TOTPEnabled

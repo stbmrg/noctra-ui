@@ -20,6 +20,12 @@
   </div>
 </div>
 
+{{if .Data.Guard}}
+<div class="banner {{if .Data.Guard.Suspended}}banner-warn{{end}}">
+  {{template "i-alert"}} {{.Data.Guard.Summary}}{{if .Data.Guard.Suspended}} · {{.Data.Guard.Suspended}}{{end}}
+</div>
+{{end}}
+
 <div class="grid grid-2 user-grid">
   <section class="card">
     <div class="card-head"><h2>{{.T "user.links"}}</h2><span class="badge badge-muted">{{.T "user.link_hiddify"}}</span></div>

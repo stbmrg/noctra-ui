@@ -19,6 +19,7 @@ import (
 	"github.com/stbmrg/noctra-ui/internal/backup"
 	"github.com/stbmrg/noctra-ui/internal/cascade"
 	"github.com/stbmrg/noctra-ui/internal/config"
+	"github.com/stbmrg/noctra-ui/internal/ipguard"
 	"github.com/stbmrg/noctra-ui/internal/mita"
 	nodepkg "github.com/stbmrg/noctra-ui/internal/nodes"
 	"github.com/stbmrg/noctra-ui/internal/rules"
@@ -65,6 +66,15 @@ type Server struct {
 
 	tgPendingMu sync.Mutex
 	tgPending   map[string]tgPendingAction
+
+	// IP guard state
+	guardMu     sync.Mutex
+	guardNftMu  sync.Mutex
+	guardWindow *ipguard.Window
+	guardNotify map[string]time.Time
+	guardCount  int
+	guardNFT    bool
+	guardErr    string
 }
 
 func defaultStr(def, v string) string {
@@ -82,7 +92,7 @@ func divide(a, b int) int {
 }
 
 func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *Server {
-	s := &Server{cfg: cfg, st: st, mita: runner, key: key, jobs: newJobManager(), subLimiter: newSubRateLimiter()}
+	s := &Server{cfg: cfg, st: st, mita: runner, key: key, jobs: newJobManager(), subLimiter: newSubRateLimiter(), guardWindow: ipguard.NewWindow()}
 	s.cascades = cascade.NewManager(cfg.DataDir, cfg.MieruBin)
 	s.nodes = nodepkg.NewManager(st, key)
 	s.rules = rules.NewManager(cfg.DataDir)
@@ -312,6 +322,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /settings/2fa/enable", s.auth(http.HandlerFunc(s.handleTOTPEnable)))
 	mux.Handle("POST /settings/2fa/policy", s.auth(http.HandlerFunc(s.handleTOTPPolicy)))
 	mux.Handle("POST /settings/monitoring", s.auth(http.HandlerFunc(s.handleMonitoringSettings)))
+	mux.Handle("POST /settings/subguard", s.auth(http.HandlerFunc(s.handleSubguardSettings)))
+	mux.Handle("POST /settings/globalguard", s.auth(http.HandlerFunc(s.handleGlobalguardSettings)))
 	mux.Handle("POST /settings/monitoring/token", s.auth(http.HandlerFunc(s.handleMonitoringToken)))
 	mux.Handle("POST /settings/telegram", s.auth(http.HandlerFunc(s.handleTelegramSettings)))
 	mux.Handle("POST /settings/telegram/test", s.auth(http.HandlerFunc(s.handleTelegramTest)))

@@ -226,6 +226,20 @@ func (s *Store) Migrate() error {
 			summary TEXT NOT NULL DEFAULT ''
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_config_versions_ts ON config_versions(ts)`,
+		`CREATE TABLE IF NOT EXISTS sub_access (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			user_id INTEGER NOT NULL,
+			ip_hash TEXT NOT NULL,
+			seen_at TEXT NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_sub_access_user_seen ON sub_access(user_id, seen_at)`,
+		`CREATE TABLE IF NOT EXISTS guard_state (
+			user_id INTEGER PRIMARY KEY,
+			suspended_until TEXT NOT NULL,
+			baseline_enabled INTEGER NOT NULL DEFAULT 1,
+			reason TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL
+		)`,
 	}
 	for _, stmt := range stmts {
 		if _, err := s.db.Exec(stmt); err != nil {
@@ -1336,6 +1350,113 @@ func (s *Store) PruneLoginAttempts(before int64) error {
 // PruneAudit trims the audit log older than the given RFC3339 timestamp.
 func (s *Store) PruneAudit(before string) error {
 	_, err := s.db.Exec(`DELETE FROM audit WHERE ts < ?`, before)
+	return err
+}
+
+// ---------- subscription guard ----------
+
+// RecordSubAccess stores a hashed source address of a subscription fetch.
+// The panel never keeps plain client IPs for this feature.
+func (s *Store) RecordSubAccess(userID int64, ipHash string, at time.Time) error {
+	_, err := s.db.Exec(`INSERT INTO sub_access(user_id, ip_hash, seen_at) VALUES(?,?,?)`,
+		userID, ipHash, at.UTC().Format(time.RFC3339))
+	return err
+}
+
+// CountSubAccessByUser returns the number of distinct hashed sources per user
+// since the given time.
+func (s *Store) CountSubAccessByUser(since time.Time) (map[int64]int, error) {
+	rows, err := s.db.Query(`SELECT user_id, COUNT(DISTINCT ip_hash) FROM sub_access
+		WHERE seen_at >= ? GROUP BY user_id`, since.UTC().Format(time.RFC3339))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make(map[int64]int)
+	for rows.Next() {
+		var id int64
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, err
+		}
+		out[id] = n
+	}
+	return out, rows.Err()
+}
+
+// CountSubAccessForUser counts distinct hashed sources for one user.
+func (s *Store) CountSubAccessForUser(userID int64, since time.Time) (int, error) {
+	var n int
+	err := s.db.QueryRow(`SELECT COUNT(DISTINCT ip_hash) FROM sub_access
+		WHERE user_id = ? AND seen_at >= ?`, userID, since.UTC().Format(time.RFC3339)).Scan(&n)
+	return n, err
+}
+
+// PruneSubAccess removes subscription source rows older than the retention.
+func (s *Store) PruneSubAccess(before time.Time) error {
+	_, err := s.db.Exec(`DELETE FROM sub_access WHERE seen_at < ?`, before.UTC().Format(time.RFC3339))
+	return err
+}
+
+// GuardState tracks a guard-driven suspension separately from the user's
+// enabled flag so a manual enable/disable never fights the automatic unban.
+type GuardState struct {
+	UserID          int64
+	SuspendedUntil  string
+	BaselineEnabled bool
+	Reason          string
+	CreatedAt       string
+}
+
+const guardStateColumns = `user_id, suspended_until, baseline_enabled, reason, created_at`
+
+func (s *Store) SaveGuardState(st GuardState) error {
+	_, err := s.db.Exec(`INSERT INTO guard_state(user_id, suspended_until, baseline_enabled, reason, created_at)
+		VALUES(?,?,?,?,?)
+		ON CONFLICT(user_id) DO UPDATE SET
+			suspended_until = excluded.suspended_until,
+			baseline_enabled = excluded.baseline_enabled,
+			reason = excluded.reason`,
+		st.UserID, st.SuspendedUntil, boolInt(st.BaselineEnabled), st.Reason, st.CreatedAt)
+	return err
+}
+
+func (s *Store) GuardStateByUser(userID int64) (*GuardState, error) {
+	var st GuardState
+	var baseline int
+	err := s.db.QueryRow(`SELECT `+guardStateColumns+` FROM guard_state WHERE user_id = ?`, userID).
+		Scan(&st.UserID, &st.SuspendedUntil, &baseline, &st.Reason, &st.CreatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	st.BaselineEnabled = baseline != 0
+	return &st, nil
+}
+
+func (s *Store) ListGuardStates() ([]GuardState, error) {
+	rows, err := s.db.Query(`SELECT ` + guardStateColumns + ` FROM guard_state ORDER BY user_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []GuardState
+	for rows.Next() {
+		var st GuardState
+		var baseline int
+		if err := rows.Scan(&st.UserID, &st.SuspendedUntil, &baseline, &st.Reason, &st.CreatedAt); err != nil {
+			return nil, err
+		}
+		st.BaselineEnabled = baseline != 0
+		out = append(out, st)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) DeleteGuardState(userID int64) error {
+	_, err := s.db.Exec(`DELETE FROM guard_state WHERE user_id = ?`, userID)
 	return err
 }
 

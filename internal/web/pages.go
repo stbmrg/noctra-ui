@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"sort"
 	"strconv"
@@ -157,6 +158,14 @@ func (s *Server) handleUsers(w http.ResponseWriter, r *http.Request) {
 type userPageData struct {
 	View  *userView
 	Links linkSet
+	Guard *userGuardView
+}
+
+// userGuardView is the read-only guard summary shown on the user page. IPs
+// are hashed at rest, so only counts and the suspension deadline are exposed.
+type userGuardView struct {
+	Summary   string
+	Suspended string
 }
 
 func (s *Server) handleUserPage(w http.ResponseWriter, r *http.Request) {
@@ -184,9 +193,22 @@ func (s *Server) handleUserPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, T(s.lang(r), "errors.internal"), http.StatusInternalServerError)
 		return
 	}
+	pd := &userPageData{View: view, Links: links}
+	if s.subguardEnabled() {
+		lang := s.lang(r)
+		hours := int(s.subguardWindow().Hours())
+		count, _ := s.st.CountSubAccessForUser(view.User.ID, time.Now().Add(-s.subguardWindow()))
+		g := &userGuardView{Summary: fmt.Sprintf(T(lang, "guard.user_line"), hours, count, s.subguardLimit())}
+		if st, _ := s.st.GuardStateByUser(view.User.ID); st != nil {
+			if until, err := time.Parse(time.RFC3339, st.SuspendedUntil); err == nil {
+				g.Suspended = fmt.Sprintf(T(lang, "guard.user_suspended"), until.Local().Format("02.01 15:04"))
+			}
+		}
+		pd.Guard = g
+	}
 	s.render(w, r, "user", pageData{
 		Title: view.User.Username, Active: "users",
-		Data: &userPageData{View: view, Links: links},
+		Data: pd,
 	})
 }
 

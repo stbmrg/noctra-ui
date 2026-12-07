@@ -54,6 +54,7 @@ func (s *Server) subscriptionUser(r *http.Request) (*store.User, *userView) {
 	if u.QuotaDays > 0 && u.QuotaMB > 0 {
 		v.QuotaLimit = int64(u.QuotaMB) * 1024 * 1024
 	}
+	s.recordSubAccess(r, u.ID)
 	return u, v
 }
 

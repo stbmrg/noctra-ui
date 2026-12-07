@@ -57,6 +57,8 @@ the problem.
 | `traffic` | 30-day traffic snapshots per user |
 | `sessions` | token hash, CSRF token, IP/UA, expiry |
 | `audit` | actions of the administrator and system |
+| `sub_access` | hashed IPs that fetched subscriptions (7-day retention) |
+| `guard_state` | IP-limit suspensions: deadline, original user state |
 | `login_attempts` | login rate limiting per IP |
 
 ## HTTP routes

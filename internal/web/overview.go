@@ -111,6 +111,26 @@ func (s *Server) startBackground() {
 	s.systemSampler()
 	s.startTelegramWorker()
 	s.startTelegramBot()
+	// IP guard: subscription source evaluation and the global nftables guard.
+	go func() {
+		ticker := time.NewTicker(30 * time.Second)
+		defer ticker.Stop()
+		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+		s.guardTick(ctx)
+		cancel()
+		for range ticker.C {
+			ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+			s.guardTick(ctx)
+			cancel()
+		}
+	}()
+	if s.globalGuardEnabled() && s.globalGuardMode() == "enforce" {
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			_ = s.applyGlobalNFT(ctx)
+		}()
+	}
 	// Commit-confirm watchdog: restores unconfirmed node network changes.
 	go func() {
 		ticker := time.NewTicker(30 * time.Second)
@@ -157,6 +177,7 @@ func (s *Server) housekeeping() {
 	_ = s.st.PruneLoginAttempts(now.Add(-24 * time.Hour).Unix())
 	_ = s.st.DeleteExpiredLoginChallenges(now.Unix())
 	_ = s.st.PruneAudit(now.Add(-180 * 24 * time.Hour).UTC().Format(time.RFC3339))
+	_ = s.st.PruneSubAccess(now.AddDate(0, 0, -7))
 	s.jobs.prune(time.Hour)
 }
 
