@@ -10,6 +10,7 @@ import (
 
 	qrcode "github.com/skip2/go-qrcode"
 
+	"github.com/stbmrg/noctra-ui/internal/cryptox"
 	"github.com/stbmrg/noctra-ui/internal/mita"
 	"github.com/stbmrg/noctra-ui/internal/share"
 )
@@ -69,12 +70,53 @@ func (s *Server) profileFor(r *http.Request, v *userView) share.Profile {
 	}
 }
 
-// subscriptionProfiles returns the local server followed by enabled extra
-// endpoints. Extra endpoints are static addresses: the panel does not manage
-// their mita instances, so the same username/password must exist there.
+// subscriptionProfiles returns the local server, then managed nodes with
+// node-specific credentials, then manual static endpoints. A node only ever
+// receives its own password for a user, so a compromised node cannot reuse it
+// against another node.
 func (s *Server) subscriptionProfiles(r *http.Request, v *userView) []share.Profile {
 	primary := s.profileFor(r, v)
 	profiles := []share.Profile{primary}
+	seen := map[string]bool{profileKey(primary): true}
+	add := func(p share.Profile, limit int) {
+		if len(profiles) >= limit {
+			return
+		}
+		key := profileKey(p)
+		if seen[key] {
+			return
+		}
+		seen[key] = true
+		profiles = append(profiles, p)
+	}
+
+	if nodes, err := s.st.ListNodes(); err == nil {
+		for _, n := range nodes {
+			if n == nil || !n.Enabled || n.LastSync == "" || len(n.PortBindings) == 0 {
+				continue
+			}
+			host := strings.TrimSpace(n.PublicHost)
+			if host == "" {
+				continue
+			}
+			cred, err := s.st.NodeUserByUsername(n.ID, v.User.Username)
+			if err != nil || cred == nil {
+				continue
+			}
+			password, err := cryptox.Decrypt(s.key, cred.PasswordEnc)
+			if err != nil || password == "" {
+				continue
+			}
+			p := primary
+			p.Host = host
+			p.Ports = n.PortBindings
+			p.Password = password
+			p.Remark = n.Name + " · mieru"
+			p.HostIsDomain = net.ParseIP(host) == nil
+			add(p, maxSubscriptionServers)
+		}
+	}
+
 	endpoints, err := s.st.ListEndpoints()
 	if err != nil {
 		return profiles
@@ -96,12 +138,26 @@ func (s *Server) subscriptionProfiles(r *http.Request, v *userView) []share.Prof
 		p.Ports = e.PortBindings
 		p.Remark = name + " · mieru"
 		p.HostIsDomain = net.ParseIP(host) == nil
-		profiles = append(profiles, p)
-		if len(profiles) > maxEndpoints {
-			break
-		}
+		add(p, maxSubscriptionServers)
 	}
 	return profiles
+}
+
+func profileKey(p share.Profile) string {
+	return p.Username + "\x00" + p.Password + "\x00" + p.Host + "\x00" + fmt.Sprint(p.Ports)
+}
+
+func sameCredentials(profiles []share.Profile) bool {
+	if len(profiles) < 2 {
+		return true
+	}
+	first := profiles[0]
+	for _, p := range profiles[1:] {
+		if p.Username != first.Username || p.Password != first.Password {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *Server) routingConfig(r *http.Request) share.RoutingConfig {
@@ -120,7 +176,14 @@ func (s *Server) routingConfig(r *http.Request) share.RoutingConfig {
 func (s *Server) buildLinks(r *http.Request, v *userView) (linkSet, error) {
 	profiles := s.subscriptionProfiles(r, v)
 	p := profiles[0]
-	standard, err := share.StandardLinkProfiles(profiles)
+	standardProfiles := profiles
+	if !sameCredentials(profiles) {
+		// A standard mieru link has one user for all servers. Managed nodes
+		// have node-specific passwords, so the native link can represent only
+		// the primary profile; use Clash/Hiddify for automatic multi-server.
+		standardProfiles = []share.Profile{p}
+	}
+	standard, err := share.StandardLinkProfiles(standardProfiles)
 	if err != nil {
 		return linkSet{}, err
 	}

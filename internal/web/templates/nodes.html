@@ -1,0 +1,131 @@
+{{define "content"}}
+{{$d := .Data}}
+<div class="page-head">
+  <span class="badge badge-muted">{{.T "nodes.subtitle"}}</span>
+</div>
+
+{{if $d.Errors}}
+<div class="flash flash-err"><div><b>{{.T "nodes.validation"}}</b><ul class="err-list">{{range $d.Errors}}<li>{{.}}</li>{{end}}</ul></div></div>
+{{end}}
+
+<div class="banner banner-warn">{{template "i-alert"}} {{.T "nodes.security_text"}}</div>
+
+<div class="grid grid-2 compact">
+  <section class="card">
+    <div class="card-head"><h2>{{.T "nodes.security_title"}}</h2><span class="badge badge-ok">HTTPS</span></div>
+    <div class="card-body stack">
+      <p class="hint">{{.T "nodes.security_text"}}</p>
+      <p class="hint">{{.T "nodes.setup_firewall"}}</p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>{{.T "nodes.passwords_title"}}</h2><span class="badge badge-muted">AES-256-GCM</span></div>
+    <div class="card-body stack">
+      <p class="hint">{{.T "nodes.passwords_text"}}</p>
+    </div>
+  </section>
+</div>
+
+<section class="card" id="node-list">
+  <div class="card-head">
+    <h2>{{.T "nodes.list_title"}}</h2>
+    <div class="actions">
+      <span class="badge badge-muted">{{len $d.Nodes}}</span>
+      <a class="btn btn-primary btn-sm" href="/nodes#node-form">+ {{.T "nodes.add"}}</a>
+    </div>
+  </div>
+  <div class="card-body stack">
+    {{if not $d.Nodes}}<div class="empty-inline muted">{{.T "nodes.empty"}}</div>{{end}}
+    {{range $d.Nodes}}
+    <div class="egress-row">
+      <div class="egress-row-head">
+        <b>{{.Name}}</b>
+        <div class="actions">
+          <span class="badge {{if eq .Status "online"}}badge-ok{{else if eq .Status "offline"}}badge-warn{{else}}badge-muted{{end}}">{{nodeStatusText .Status $.Lang}}</span>
+          {{if .Enabled}}<span class="badge badge-ok">{{$.T "common.enabled"}}</span>{{else}}<span class="badge badge-muted">{{$.T "common.disabled"}}</span>{{end}}
+        </div>
+      </div>
+      <div class="grid grid-3 compact">
+        <div class="field"><span>{{$.T "nodes.agent_url"}}</span><code class="mono">{{.AgentURL}}</code><small class="hint">{{$.T "nodes.agent_url_help"}}</small></div>
+        <div class="field"><span>{{$.T "nodes.public_host"}}</span><code class="mono">{{.PublicHost}}</code><small class="hint">{{endpointPorts .PortBindings}}</small></div>
+        <div class="field"><span>{{$.T "nodes.status"}}</span><small class="hint">{{$.T "nodes.last_check"}}: {{shortTime .LastCheck}}</small><small class="hint">{{$.T "nodes.last_sync"}}: {{shortTime .LastSync}}</small></div>
+      </div>
+      {{if .LastError}}<div class="cascade-error">{{.LastError}}</div>{{end}}
+      <div class="actions">
+        <form method="post" action="/nodes/{{.ID}}/test" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-ghost btn-sm" type="submit">{{$.T "nodes.test"}}</button></form>
+        {{if .Enabled}}<form method="post" action="/nodes/{{.ID}}/sync" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-primary btn-sm" type="submit">{{$.T "nodes.sync"}}</button></form>{{end}}
+        <form method="post" action="/nodes/{{.ID}}/revoke" class="inline" data-confirm="{{$.T "nodes.revoke_confirm"}}"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-warn btn-sm" type="submit">{{$.T "nodes.revoke"}}</button></form>
+        <a class="btn btn-ghost btn-sm" href="/nodes?edit={{.ID}}#node-form">{{$.T "common.edit"}}</a>
+        <form method="post" action="/nodes/{{.ID}}/toggle" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-ghost btn-sm" type="submit">{{if .Enabled}}{{$.T "nodes.disable_sub"}}{{else}}{{$.T "nodes.enable_sub"}}{{end}}</button></form>
+        <form method="post" action="/nodes/{{.ID}}/delete" class="inline" data-confirm="{{$.T "nodes.delete_confirm"}}"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn btn-danger btn-sm" type="submit">{{$.T "common.delete"}}</button></form>
+      </div>
+    </div>
+    {{end}}
+  </div>
+</section>
+
+<section class="card" id="node-form">
+  <div class="card-head">
+    <h2>{{if $d.Edit}}{{.T "nodes.edit"}}{{else}}{{.T "nodes.add"}}{{end}}</h2>
+    <span class="badge badge-muted">{{.T "nodes.badge"}}</span>
+  </div>
+  <div class="card-body stack">
+    <p class="hint">{{.T "nodes.intro"}}</p>
+    <form method="post" action="/nodes" class="stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="hidden" name="id" value="{{if $d.Edit}}{{$d.Edit.ID}}{{end}}">
+      <div class="grid grid-2 compact">
+        <label class="field"><span>{{.T "nodes.name"}}</span><input class="input" name="name" maxlength="64" value="{{if $d.Edit}}{{$d.Edit.Name}}{{end}}" placeholder="Германия / exit-2" required><small class="hint">{{.T "nodes.name_help"}}</small></label>
+        <label class="field"><span>{{.T "nodes.agent_url"}}</span><input class="input mono" name="agent_url" value="{{if $d.Edit}}{{$d.Edit.AgentURL}}{{end}}" placeholder="https://10.0.0.2:2097" required><small class="hint">{{.T "nodes.agent_url_help"}}</small></label>
+      </div>
+      <div class="grid grid-2 compact">
+        <label class="field"><span>{{.T "nodes.public_host"}}</span><input class="input mono" name="public_host" value="{{if $d.Edit}}{{$d.Edit.PublicHost}}{{end}}" placeholder="203.0.113.20" required><small class="hint">{{.T "nodes.public_host_help"}}</small></label>
+        <label class="field"><span>{{.T "nodes.ports"}}</span><input class="input mono" name="ports" value="{{if $d.Edit}}{{endpointPorts $d.Edit.PortBindings}}{{end}}" placeholder="42242/tcp, 20200-20210/udp" required><small class="hint">{{.T "nodes.ports_help"}}</small></label>
+      </div>
+      <div class="grid grid-2 compact">
+        <label class="field"><span>{{.T "nodes.token"}}</span><input class="input mono" type="password" name="token" autocomplete="new-password" {{if not $d.Edit}}required{{end}} placeholder="{{if $d.Edit}}{{.T "nodes.token_keep"}}{{else}}Token from noctra-node init{{end}}"><small class="hint">{{.T "nodes.token_help"}}</small></label>
+        <label class="field"><span>{{.T "nodes.fingerprint"}}</span><input class="input mono" name="tls_fingerprint" value="{{if $d.Edit}}{{$d.Edit.TLSFingerprint}}{{end}}" placeholder="sha256:..."><small class="hint">{{.T "nodes.fingerprint_help"}}</small></label>
+      </div>
+      <label class="check"><input type="checkbox" name="enabled" {{if or (not $d.Edit) $d.Edit.Enabled}}checked{{end}}> <span>{{.T "nodes.enabled"}}</span></label>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">{{.T "common.save"}}</button>
+        {{if $d.Edit}}<a class="btn btn-ghost" href="/nodes">{{.T "common.cancel"}}</a>{{end}}
+      </div>
+    </form>
+  </div>
+</section>
+
+<details class="card" id="node-setup">
+  <summary class="card-head"><h2>{{.T "nodes.setup_title"}}</h2><span class="badge badge-muted">{{.T "nodes.badge"}}</span></summary>
+  <div class="card-body stack">
+    <p class="hint">{{.T "nodes.setup_intro"}}</p>
+    <ol class="stack">
+      <li>{{.T "nodes.setup_step1"}}</li>
+      <li>{{.T "nodes.setup_step2"}}</li>
+      <li>{{.T "nodes.setup_step3"}}</li>
+      <li>{{.T "nodes.setup_step4"}}</li>
+    </ol>
+    <pre class="mono"><code># extract noctra-node from the release archive and install it
+install -m 0755 noctra-node /usr/local/bin/noctra-node
+{{.T "nodes.setup_command"}}
+
+cat > /etc/systemd/system/noctra-node.service <<'EOF'
+[Unit]
+Description=Noctra node agent
+After=network-online.target mita.service
+
+[Service]
+ExecStart=/usr/local/bin/noctra-node serve --config /etc/noctra-node/config.json
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable --now noctra-node</code></pre>
+    <p class="hint">{{.T "nodes.setup_firewall"}}</p>
+  </div>
+</details>
+{{end}}
+

@@ -31,9 +31,13 @@ The Hiddify subscription is unchanged.
 
 ## Multiple servers
 
-Under **Connections → Additional servers** you can add up to 10 fallback servers. Each entry has a
-name, an IP address or domain, and ports in the form `42242/tcp, 20200-20210/udp`. A server can be
-temporarily disabled; it is then omitted from new subscription responses.
+For servers managed by the panel use **Nodes**: the `noctra-node` agent synchronises users and each
+node gets a separate password. See [Managed nodes](nodes.md).
+
+The section below covers **static additional servers** under **Connections → Additional servers**:
+they are not managed by the panel and use the current user password. Each entry has a name, an IP
+address or domain, and ports in the form `42242/tcp, 20200-20210/udp`. A server can be temporarily
+disabled; it is then omitted from new subscription responses.
 
 How the formats change:
 
@@ -41,8 +45,8 @@ How the formats change:
 |---|---|
 | `/clash` | all servers in `proxies`; with two or more servers an `AUTO` `fallback` group with a health check is added and selected in `PROXY` by default |
 | `/hiddify` | multiple mieru outbounds; with two or more servers an `AUTO` `urltest` group is added. Group support depends on the client |
-| `/json` | all servers are placed in the `servers` list of one `client.json` profile |
-| `/links` | Hiddify link and `mierus://` for the current server; with multiple servers the third line is a standard `mieru://` link containing all servers |
+| `/json` | static servers with identical passwords share one `client.json` profile; managed nodes with different passwords produce separate profiles |
+| `/links` | Hiddify link and `mierus://` for the current server; with identical passwords the third line is a standard `mieru://` link containing all servers |
 
 With one server the subscription output stays exactly as before, without an `AUTO` group. The standard
 `mieru://` link (base64 configuration) contains every server and imports into the official client as
@@ -53,8 +57,10 @@ one multi-server profile; the short Hiddify link and `mierus://` describe the cu
 - mieru settings must be compatible: traffic pattern, MTU and multiplexing;
 - the ports must be open in the firewall;
 - the panel does not check server health or switch traffic; the client does that;
-- quotas, traffic, expiry and user disabling apply only to the current server; remote servers are
-  not synchronised: when you change a password, disable or delete a user, repeat it on every server;
+- for **static** endpoints, quotas, traffic, expiry and user disabling apply only to the current
+  server: when you change a password, disable or delete a user, repeat it on every server;
+- for **managed nodes** the panel syncs quotas, expiry and disabling, but does not aggregate traffic
+  from every node;
 - the additional server list is shared by every user of the panel;
 - servers from the same provider or network may fail together.
 

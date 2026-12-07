@@ -99,6 +99,7 @@ func (s *Server) handleUsersBulk(w http.ResponseWriter, r *http.Request) {
 			}
 		case "delete":
 			if err := s.st.DeleteUser(id); err == nil {
+				s.rotateNodeCredentials(u.Username)
 				changed++
 			}
 		case "extend":
@@ -355,12 +356,16 @@ func (s *Server) handleUsersImport(w http.ResponseWriter, r *http.Request) {
 		existing.AllowPrivate = rec.AllowPrivate
 		existing.AllowLoopback = rec.AllowLoopback
 		existing.ExpiresAt = rec.ExpiresAt
+		passwordChanged := enc != ""
 		if enc != "" {
 			existing.PasswordEnc = enc
 		}
 		if err := s.st.UpdateUser(existing); err != nil {
 			skipped++
 			continue
+		}
+		if passwordChanged {
+			s.rotateNodeCredentials(existing.Username)
 		}
 		updated++
 	}

@@ -1,0 +1,46 @@
+// Package nodeapi defines the private protocol between the Noctra UI panel and
+// a managed noctra-node agent.
+package nodeapi
+
+import "github.com/stbmrg/noctra-ui/internal/mita"
+
+// User is a managed user as stored by a remote mita instance.
+type User struct {
+	Name            string       `json:"name"`
+	Password        string       `json:"password"`
+	Quotas          []mita.Quota `json:"quotas,omitempty"`
+	AllowPrivateIP  bool         `json:"allowPrivateIP,omitempty"`
+	AllowLoopbackIP bool         `json:"allowLoopbackIP,omitempty"`
+}
+
+// SyncRequest replaces the complete user list on a node. Passwords are
+// generated per node by the panel; an agent never receives credentials that
+// belong to another node.
+type SyncRequest struct {
+	Users []User `json:"users"`
+}
+
+// Health is a non-secret status response.
+type Health struct {
+	OK           bool   `json:"ok"`
+	AgentVersion string `json:"agent_version,omitempty"`
+	Status       string `json:"status,omitempty"`
+	Systemd      string `json:"systemd,omitempty"`
+	MitaVersion  string `json:"mita_version,omitempty"`
+	UserCount    int    `json:"user_count"`
+	Error        string `json:"error,omitempty"`
+}
+
+// SyncResponse confirms that the node applied the user list.
+type SyncResponse struct {
+	OK        bool   `json:"ok"`
+	Status    string `json:"status,omitempty"`
+	UserCount int    `json:"user_count"`
+	Error     string `json:"error,omitempty"`
+}
+
+// APIError is a safe error body returned by the agent. It never contains
+// tokens, request bodies or mita credentials.
+type APIError struct {
+	Error string `json:"error"`
+}

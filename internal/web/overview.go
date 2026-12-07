@@ -125,6 +125,7 @@ func (s *Server) startBackground() {
 
 func (s *Server) backgroundTick(ctx context.Context) {
 	s.snapshotTraffic(ctx)
+	s.syncNodesAsync()
 	s.disableExpiredUsers(ctx)
 	if s.routingMode() == "ru-direct" {
 		s.rules.SyncIfDue(ctx)
@@ -158,6 +159,7 @@ func (s *Server) disableExpiredUsers(ctx context.Context) {
 	}
 	if changed {
 		_ = s.applyConfig(ctx)
+		s.syncNodesAsync()
 	}
 }
 

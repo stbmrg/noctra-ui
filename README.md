@@ -16,10 +16,10 @@
 > Панель не использует Xray и не является форком 3x-ui. Она управляет официальным демоном `mita`
 > через его CLI и хранит собственные метаданные (пользователи, токены, аудит) в SQLite.
 
-> **0.8.6 — мультисерверные подписки.** В подписку можно добавить до 10 дополнительных
-> серверов: Clash/mihomo получает автоматический failover `AUTO`, Hiddify — несколько
-> outbounds и `urltest`, `client.json` — список серверов. Панель по-прежнему управляет одним
-> локальным mita. Первый полноценный релиз — **0.8.0**.
+> **0.9.0 — управляемые ноды.** Панель подключается к отдельному агенту `noctra-node`
+> по HTTPS с токеном и pinning сертификата, синхронизирует пользователей и статус.
+> У каждой ноды свой токен и отдельные пароли пользователей, поэтому одна нода не получает
+> доступ к другой. Клиентский failover `AUTO` остаётся. Первый полноценный релиз — **0.8.0**.
 
 ## Почему Noctra UI
 
@@ -34,7 +34,11 @@
   `mieru://`, `mierus://`, QR-коды и персональные URL подписок.
 - **Несколько серверов в одной подписке.** Добавьте резервные серверы, и Clash/mihomo
   будет автоматически переключаться через `AUTO`/`fallback`, а Hiddify получит несколько
-  outbounds и `urltest`. Это клиентский failover, а не управление удалёнными нодами.
+  outbounds и `urltest`. Это клиентский failover; управляемые ноды с синхронизацией — в разделе
+  [«Ноды»](docs/ru/nodes.md).
+- **Управляемые ноды.** Агент `noctra-node` на удалённом сервере синхронизирует пользователей,
+  отдаёт статус и не получает данные других нод. Связь — HTTPS + токен + SHA256 pinning,
+  без SSH. У каждого пользователя отдельный пароль на каждую ноду.
 - **Один бинарник и понятная эксплуатация.** SQLite, systemd, SSH-меню `sudo noctra-ui`,
   резервные копии, диагностика, обновления и откат без отдельного стека.
 
@@ -84,6 +88,8 @@ git clone https://github.com/stbmrg/noctra-ui.git
 cd noctra-ui
 go build -trimpath -ldflags "-s -w -X github.com/stbmrg/noctra-ui/internal/config.Version=dev" \
   -o build/noctra-ui ./cmd/noctra-ui
+go build -trimpath -ldflags "-s -w -X github.com/stbmrg/noctra-ui/internal/config.Version=dev" \
+  -o build/noctra-node ./cmd/noctra-node
 ```
 
 Требуется Go 1.24+. Проверка перед сборкой: `go vet ./... && go test ./...`.
@@ -199,6 +205,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh 
 | [Удаление](docs/ru/uninstall.md) | [Uninstall](docs/en/uninstall.md) |
 | [Сервер и пользователи](docs/ru/configuration.md) | [Server and users](docs/en/configuration.md) |
 | [Каскад серверов](docs/ru/cascades.md) | [Server cascade](docs/en/cascades.md) |
+| [Управляемые ноды](docs/ru/nodes.md) | [Managed nodes](docs/en/nodes.md) |
 | [Массовые операции](docs/ru/users-bulk.md) | [Bulk operations](docs/en/users-bulk.md) |
 | [История конфигурации](docs/ru/config-history.md) | [Configuration history](docs/en/config-history.md) |
 | [Мониторинг](docs/ru/monitoring.md) | [Monitoring](docs/en/monitoring.md) |
@@ -226,7 +233,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh 
 
 ## Статус
 
-Текущая версия в разработке — **0.8.6**; последний стабильный релиз — **0.8.5**. Первый полноценный релиз — **0.8.0**. Активная разработка. Исходный код открыт, релизные архивы собираются в GitHub Actions и
+Текущая версия в разработке — **0.9.0**; последний стабильный релиз — **0.8.5**. Первый полноценный релиз — **0.8.0**. Активная разработка. Исходный код открыт, релизные архивы собираются в GitHub Actions и
 публикуются в Release Assets. Полный список изменений — в [CHANGELOG.md](CHANGELOG.md). Перед установкой можно
 проверить исходники и собрать панель самостоятельно.
 

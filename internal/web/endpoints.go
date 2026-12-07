@@ -13,6 +13,7 @@ import (
 )
 
 const maxEndpoints = 10
+const maxSubscriptionServers = 50
 
 var endpointPortRe = regexp.MustCompile(`^([0-9]{1,5})(?:-([0-9]{1,5}))?/(tcp|udp)$`)
 

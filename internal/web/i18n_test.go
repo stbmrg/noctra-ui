@@ -71,6 +71,10 @@ func TestNewUII18nKeysExist(t *testing.T) {
 		"outbounds.intro",
 		"outbounds.example2",
 		"outbounds.action_help",
+		"nodes.intro",
+		"nodes.security_text",
+		"nodes.err_token_required",
+		"nodes.setup_firewall",
 	}
 	for _, key := range keys {
 		if msg := T("ru", key); msg == key || msg == "" {

@@ -116,7 +116,7 @@ func (s *Server) handleSubscription(w http.ResponseWriter, r *http.Request) {
 	case "links":
 		p := profiles[0]
 		body := p.HiddifyLink() + "\n" + p.SimpleLink() + "\n"
-		if len(profiles) > 1 {
+		if len(profiles) > 1 && sameCredentials(profiles) {
 			if standard, err := share.StandardLinkProfiles(profiles); err == nil {
 				body += standard + "\n"
 			}

@@ -1,0 +1,142 @@
+package nodeagent
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stbmrg/noctra-ui/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/nodeapi"
+)
+
+func testAgent(t *testing.T) (*Server, *mita.Mock) {
+	t.Helper()
+	mock := mita.NewMock()
+	agent, err := NewWithRunner(Config{
+		Listen: "127.0.0.1:0", Token: strings.Repeat("t", 40),
+	}, true, mock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return agent, mock
+}
+
+func TestAgentRequiresToken(t *testing.T) {
+	agent, _ := testAgent(t)
+	srv := httptest.NewServer(agent.Handler())
+	defer srv.Close()
+
+	resp, err := http.Get(srv.URL + "/v1/health")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401", resp.StatusCode)
+	}
+
+	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/v1/health", nil)
+	req.Header.Set("Authorization", "Bearer "+strings.Repeat("t", 40))
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want 200", resp.StatusCode)
+	}
+	var health nodeapi.Health
+	if err := json.NewDecoder(resp.Body).Decode(&health); err != nil {
+		t.Fatal(err)
+	}
+	if !health.OK || health.Status != "RUNNING" {
+		t.Fatalf("unexpected health: %#v", health)
+	}
+}
+
+func TestAgentAllowCIDR(t *testing.T) {
+	mock := mita.NewMock()
+	agent, err := NewWithRunner(Config{
+		Listen: "127.0.0.1:0", Token: strings.Repeat("t", 40),
+		AllowCIDRs: []string{"10.0.0.0/8"},
+	}, true, mock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/v1/health", nil)
+	req.RemoteAddr = "192.0.2.10:12345"
+	req.Header.Set("Authorization", "Bearer "+strings.Repeat("t", 40))
+	rec := httptest.NewRecorder()
+	agent.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, want 403", rec.Code)
+	}
+}
+
+func TestAgentSyncPreservesNetworkConfig(t *testing.T) {
+	agent, mock := testAgent(t)
+	srv := httptest.NewServer(agent.Handler())
+	defer srv.Close()
+	body, _ := json.Marshal(nodeapi.SyncRequest{Users: []nodeapi.User{{
+		Name: "alice", Password: "node-only-password", Quotas: []mita.Quota{{Days: 30, Megabytes: 1024}},
+	}}})
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/v1/sync", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+strings.Repeat("t", 40))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d", resp.StatusCode)
+	}
+	var result nodeapi.SyncResponse
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if !result.OK || result.UserCount != 1 {
+		t.Fatalf("unexpected sync response: %#v", result)
+	}
+	raw, err := mock.DescribeConfig(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := mita.ParseServerConfig(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Users) != 1 || cfg.Users[0].Name != "alice" || cfg.Users[0].Password != "node-only-password" {
+		t.Fatalf("unexpected users: %#v", cfg.Users)
+	}
+	if len(cfg.PortBindings) != 2 || cfg.MTU != 1400 {
+		t.Fatalf("network config was not preserved: %#v", cfg)
+	}
+}
+
+func TestInitCreatesPrivateConfig(t *testing.T) {
+	dir := t.TempDir()
+	res, err := Init(InitOptions{Dir: dir, Listen: "127.0.0.1:2097", MitaBin: "/usr/bin/mita"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Token) < 32 || !strings.HasPrefix(res.Fingerprint, "sha256:") {
+		t.Fatalf("unexpected init result: %#v", res)
+	}
+	cfg, err := LoadConfig(filepath.Join(dir, "config.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Token != res.Token || cfg.TLSCert == "" || cfg.TLSKey == "" {
+		t.Fatalf("unexpected config: %#v", cfg)
+	}
+	if info, err := os.Stat(filepath.Join(dir, "config.json")); err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("config permissions: %v %v", info, err)
+	}
+}

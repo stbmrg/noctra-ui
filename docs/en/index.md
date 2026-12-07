@@ -1,4 +1,4 @@
-# Noctra UI 0.8.6 documentation
+# Noctra UI 0.9.0 documentation
 
 [Русский](../ru/index.md) · **English**
 
@@ -17,10 +17,12 @@ Browser → Noctra UI → mita daemon (TCP/UDP) → Internet
 |---|---|
 | **Noctra UI** | web panel, HTTP API, SQLite scheduler; built-in PWA, SSH terminal and network checks |
 | **mita** | official mieru server, listens on TCP/UDP ports |
+| **noctra-node** | optional remote-node agent: user sync and status over HTTPS |
 | **mieru / Hiddify / Clash clients** | connect users to mita |
 | **connections** | optional SOCKS5 proxies, outbound rules (Direct/Block/Via cascade) and an A → B cascade |
 
-The panel is a single Go binary with embedded templates and static files; the source is open in the
+The panel is a single Go binary with embedded templates and static files; managed nodes use a small
+separate `noctra-node` agent. The source is open in the
 [repository](https://github.com/stbmrg/noctra-ui).
 
 ## Requirements
@@ -31,7 +33,7 @@ The panel is a single Go binary with embedded templates and static files; the so
 | Architecture | amd64 (x86_64) or arm64 (aarch64) |
 | Access | root (the installer and mita need it) |
 | RAM | 512 MB for the panel; 1 GB+ recommended with mita |
-| Ports | panel port (2096/tcp) + mieru ports (42242/tcp, 20200-20210/udp by default) |
+| Ports | panel port (2096/tcp) + mieru ports (42242/tcp, 20200-20210/udp by default); managed nodes also need a private agent port (2097/tcp) |
 
 ## Five-minute quick start
 
@@ -57,6 +59,9 @@ The panel is a single Go binary with embedded templates and static files; the so
 5. Create a user in **Users**, open the user page and import the Hiddify link or subscription URL
    into your client.
 
+6. For extra managed servers install the agent and add a node under **Nodes** — see
+   [Managed nodes](nodes.md).
+
 ## Source and releases
 
 The panel source, templates, static files and installer live in the public repository. There are no
@@ -66,7 +71,7 @@ them to the Release Assets. Build it yourself with:
 ```bash
 git clone https://github.com/stbmrg/noctra-ui.git
 cd noctra-ui
-go build ./cmd/noctra-ui
+go build ./cmd/noctra-ui ./cmd/noctra-node
 go test ./...
 ```
 
@@ -78,6 +83,7 @@ go test ./...
 | [Uninstall](uninstall.md) | one-command removal, data and mita cleanup, verification |
 | [Server and users](configuration.md) | transports, ports, MTU, DNS, traffic pattern, SOCKS5 connections, users, quotas |
 | [Server cascade](cascades.md) | entry A → exit B through a local mieru connector, routes, rule priority, Via cascade action and FAQ |
+| [Managed nodes](nodes.md) | `noctra-node` agent, HTTPS + pinning, per-node passwords, user sync, revoke and diagnostics |
 | [Bulk operations](users-bulk.md) | tags, CSV/JSON import/export, bulk changes |
 | [Configuration history](config-history.md) | snapshots, diff and rollback of mita settings |
 | [Monitoring](monitoring.md) | Prometheus, Zabbix, `/metrics` and token |

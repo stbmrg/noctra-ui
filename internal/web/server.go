@@ -18,6 +18,7 @@ import (
 	"github.com/stbmrg/noctra-ui/internal/cascade"
 	"github.com/stbmrg/noctra-ui/internal/config"
 	"github.com/stbmrg/noctra-ui/internal/mita"
+	nodepkg "github.com/stbmrg/noctra-ui/internal/nodes"
 	"github.com/stbmrg/noctra-ui/internal/rules"
 	"github.com/stbmrg/noctra-ui/internal/store"
 	"github.com/stbmrg/noctra-ui/internal/sysmon"
@@ -43,6 +44,8 @@ type Server struct {
 	sys      *sysmon.Sampler
 	sysOnce  sync.Once
 	cascades *cascade.Manager
+	nodes    *nodepkg.Manager
+	nodeMu   sync.Mutex
 	rules    *rules.Manager
 }
 
@@ -63,34 +66,36 @@ func divide(a, b int) int {
 func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *Server {
 	s := &Server{cfg: cfg, st: st, mita: runner, key: key, jobs: newJobManager()}
 	s.cascades = cascade.NewManager(cfg.DataDir, cfg.MieruBin)
+	s.nodes = nodepkg.NewManager(st, key)
 	s.rules = rules.NewManager(cfg.DataDir)
 	s.backups = backup.NewManager(backup.DefaultRoot, cfg.DataDir, cfg.Version)
 	funcs := template.FuncMap{
-		"human":         mita.HumanBytes,
-		"shortTime":     shortTime,
-		"upper":         strings.ToUpper,
-		"lower":         strings.ToLower,
-		"join":          strings.Join,
-		"pct":           percent,
-		"add":           func(a, b int) int { return a + b },
-		"sub":           func(a, b int) int { return a - b },
-		"splitTags":     splitTags,
-		"default":       defaultStr,
-		"u64":           func(v uint64) int64 { return int64(v) },
-		"f1":            func(v float64) string { return fmt.Sprintf("%.1f", v) },
-		"f2":            func(v float64) string { return fmt.Sprintf("%.2f", v) },
-		"rate":          func(v float64) string { return mita.HumanBytes(int64(v)) + "/s" },
-		"div":           divide,
-		"list":          func(items ...string) []string { return items },
-		"safeURL":       func(s string) template.URL { return template.URL(s) },
-		"statusText":    statusText,
-		"systemdText":   systemdText,
-		"ntpText":       ntpText,
-		"shortVersion":  shortPanelVersion,
-		"endpointPorts": endpointPortsText,
+		"human":          mita.HumanBytes,
+		"shortTime":      shortTime,
+		"upper":          strings.ToUpper,
+		"lower":          strings.ToLower,
+		"join":           strings.Join,
+		"pct":            percent,
+		"add":            func(a, b int) int { return a + b },
+		"sub":            func(a, b int) int { return a - b },
+		"splitTags":      splitTags,
+		"default":        defaultStr,
+		"u64":            func(v uint64) int64 { return int64(v) },
+		"f1":             func(v float64) string { return fmt.Sprintf("%.1f", v) },
+		"f2":             func(v float64) string { return fmt.Sprintf("%.2f", v) },
+		"rate":           func(v float64) string { return mita.HumanBytes(int64(v)) + "/s" },
+		"div":            divide,
+		"list":           func(items ...string) []string { return items },
+		"safeURL":        func(s string) template.URL { return template.URL(s) },
+		"statusText":     statusText,
+		"systemdText":    systemdText,
+		"ntpText":        ntpText,
+		"shortVersion":   shortPanelVersion,
+		"endpointPorts":  endpointPortsText,
+		"nodeStatusText": nodeStatusText,
 	}
 	s.pages = buildTemplates(funcs, []string{
-		"login", "login2fa", "dashboard", "users", "user", "connections", "server", "outbounds", "terminal", "diagnostics", "settings", "backups", "config_history", "config_version", "whatsnew", "updates", "sub",
+		"login", "login2fa", "dashboard", "users", "user", "connections", "server", "nodes", "outbounds", "terminal", "diagnostics", "settings", "backups", "config_history", "config_version", "whatsnew", "updates", "sub",
 	})
 	s.startBackground()
 	return s
@@ -223,6 +228,13 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /server/history", s.auth(http.HandlerFunc(s.handleConfigHistory)))
 	mux.Handle("GET /server/history/{id}", s.auth(http.HandlerFunc(s.handleConfigVersionPage)))
 	mux.Handle("POST /server/history/{id}/rollback", s.auth(http.HandlerFunc(s.handleConfigRollback)))
+	mux.Handle("GET /nodes", s.auth(http.HandlerFunc(s.handleNodes)))
+	mux.Handle("POST /nodes", s.auth(http.HandlerFunc(s.handleNodeSave)))
+	mux.Handle("POST /nodes/{id}/test", s.auth(http.HandlerFunc(s.handleNodeTest)))
+	mux.Handle("POST /nodes/{id}/sync", s.auth(http.HandlerFunc(s.handleNodeSync)))
+	mux.Handle("POST /nodes/{id}/revoke", s.auth(http.HandlerFunc(s.handleNodeRevoke)))
+	mux.Handle("POST /nodes/{id}/toggle", s.auth(http.HandlerFunc(s.handleNodeToggle)))
+	mux.Handle("POST /nodes/{id}/delete", s.auth(http.HandlerFunc(s.handleNodeDelete)))
 	mux.Handle("GET /outbounds", s.auth(http.HandlerFunc(s.handleOutbounds)))
 	mux.Handle("POST /outbounds", s.auth(http.HandlerFunc(s.handleOutboundsSave)))
 	mux.Handle("POST /outbounds/endpoints", s.auth(http.HandlerFunc(s.handleEndpointsSave)))
@@ -510,7 +522,7 @@ func validSubPath(v string) bool {
 		return false
 	}
 	switch v {
-	case "login", "login2fa", "static", "api", "server", "settings", "outbounds", "users", "terminal", "diagnostics", "backups", "updates", "connections", "lang", "theme", "healthz", "metrics", "manifest.webmanifest", "sw.js":
+	case "login", "login2fa", "static", "api", "server", "nodes", "settings", "outbounds", "users", "terminal", "diagnostics", "backups", "updates", "connections", "lang", "theme", "healthz", "metrics", "manifest.webmanifest", "sw.js":
 		return false
 	}
 	return true

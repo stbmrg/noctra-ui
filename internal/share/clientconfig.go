@@ -3,6 +3,7 @@ package share
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/stbmrg/noctra-ui/internal/mita"
@@ -53,27 +54,57 @@ func ClientJSONProfiles(profiles []Profile) ([]byte, error) {
 	if len(profiles) == 0 {
 		return nil, fmt.Errorf("no profiles")
 	}
-	first := profiles[0]
-	servers := make([]clientServer, 0, len(profiles))
+	// The official client profile has one user for its whole server list.
+	// Managed nodes use different per-node passwords, so they are split into
+	// separate profiles. Clash/Hiddify remain the formats with automatic
+	// failover; client.json lets the user switch profiles manually.
+	type group struct {
+		profile Profile
+		servers []clientServer
+	}
+	groups := make([]*group, 0, len(profiles))
 	for _, p := range profiles {
+		key := p.Username + "\x00" + p.Password + "\x00" + strconv.Itoa(int(p.mtu())) +
+			"\x00" + p.multiplexing() + "\x00" + p.handshake()
+		var target *group
+		for _, g := range groups {
+			gkey := g.profile.Username + "\x00" + g.profile.Password + "\x00" + strconv.Itoa(int(g.profile.mtu())) +
+				"\x00" + g.profile.multiplexing() + "\x00" + g.profile.handshake()
+			if gkey == key {
+				target = g
+				break
+			}
+		}
+		if target == nil {
+			target = &group{profile: p}
+			groups = append(groups, target)
+		}
 		server := clientServer{PortBindings: p.Ports}
 		if p.HostIsDomain {
 			server.DomainName = p.Host
 		} else {
 			server.IPAddress = p.Host
 		}
-		servers = append(servers, server)
+		target.servers = append(target.servers, server)
+	}
+	clientProfiles := make([]clientProfile, 0, len(groups))
+	for i, g := range groups {
+		name := "default"
+		if i > 0 {
+			name = fmt.Sprintf("node-%d", i+1)
+		}
+		clientProfiles = append(clientProfiles, clientProfile{
+			ProfileName:   name,
+			User:          clientUser{Name: g.profile.Username, Password: g.profile.Password},
+			Servers:       g.servers,
+			MTU:           g.profile.mtu(),
+			Multiplexing:  clientMultiplexing{Level: g.profile.multiplexing()},
+			HandshakeMode: g.profile.handshake(),
+		})
 	}
 	cfg := clientConfig{
-		Profiles: []clientProfile{{
-			ProfileName:   "default",
-			User:          clientUser{Name: first.Username, Password: first.Password},
-			Servers:       servers,
-			MTU:           first.mtu(),
-			Multiplexing:  clientMultiplexing{Level: first.multiplexing()},
-			HandshakeMode: first.handshake(),
-		}},
-		ActiveProfile: "default",
+		Profiles:      clientProfiles,
+		ActiveProfile: clientProfiles[0].ProfileName,
 		RPCPort:       8964,
 		SOCKS5Port:    1080,
 		LoggingLevel:  "INFO",

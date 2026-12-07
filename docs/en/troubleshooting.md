@@ -236,9 +236,10 @@ Remove secrets (passwords, tokens, public IPs) before sharing logs.
 No, it manages mieru only.
 
 **Can I manage several servers from one panel?**
-No, one panel manages one mita instance. You can add up to 10 static endpoints to a subscription
-under **Connections → Additional servers**: the panel does not manage or health-check them, and the
-client switches between them through `AUTO`/`fallback`.
+Yes — use **Nodes** and the `noctra-node` agent: the panel syncs users and status over HTTPS with
+separate tokens and per-node passwords. You can also add up to 10 static endpoints under
+**Connections → Additional servers** without an agent; the panel does not manage them, and the client
+switches through `AUTO`/`fallback`.
 
 **Where are client passwords stored?**
 Encrypted with AES-256-GCM in `panel.db`; mita itself stores only hashes.

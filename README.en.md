@@ -16,10 +16,11 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 > The panel does not use Xray and is not a 3x-ui fork. It manages the official `mita` daemon
 > through its CLI and stores its own metadata (users, tokens, audit) in SQLite.
 
-> **0.8.6 — multi-server subscriptions.** Add up to 10 extra servers to a
-> subscription: Clash/mihomo gets automatic `AUTO` failover, Hiddify gets multiple
-> outbounds and `urltest`, and `client.json` contains the server list. The panel
-> still manages one local mita instance. The first full release was **0.8.0**.
+> **0.9.0 — managed nodes.** The panel talks to a separate `noctra-node` agent
+> over HTTPS with a node token and certificate pinning, synchronises users and
+> status. Every node has its own token and per-node user passwords, so one node
+> cannot use another node's credentials. Client `AUTO` failover remains. The first
+> full release was **0.8.0**.
 
 ## Why Noctra UI
 
@@ -34,7 +35,11 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
   `mierus://`, QR codes and per-user subscription URLs.
 - **Several servers in one subscription.** Add fallback servers and Clash/mihomo switches
   automatically through `AUTO`/`fallback`, while Hiddify receives multiple outbounds and
-  `urltest`. This is client-side failover, not remote node management.
+  `urltest`. This is client-side failover; managed nodes with synchronisation are under
+  [Nodes](docs/en/nodes.md).
+- **Managed nodes.** A `noctra-node` agent on a remote server synchronises users, reports
+  status and never receives data about other nodes. The link is HTTPS + token + SHA256
+  pinning, with no SSH. Every user gets a separate password per node.
 - **One binary and simple operations.** SQLite, systemd, the `sudo noctra-ui` SSH menu,
   backups, diagnostics, updates and rollback without a separate stack.
 
@@ -85,6 +90,8 @@ git clone https://github.com/stbmrg/noctra-ui.git
 cd noctra-ui
 go build -trimpath -ldflags "-s -w -X github.com/stbmrg/noctra-ui/internal/config.Version=dev" \
   -o build/noctra-ui ./cmd/noctra-ui
+go build -trimpath -ldflags "-s -w -X github.com/stbmrg/noctra-ui/internal/config.Version=dev" \
+  -o build/noctra-node ./cmd/noctra-node
 ```
 
 Go 1.24+ is required. Run `go vet ./... && go test ./...` before building.
@@ -226,7 +233,7 @@ reported through [Issues](https://github.com/stbmrg/noctra-ui/issues).
 
 ## Status
 
-The current development version is **0.8.6**; the latest stable release is **0.8.5**. The first full release was **0.8.0**. Active development. The source code is open; release archives are built in GitHub Actions and
+The current development version is **0.9.0**; the latest stable release is **0.8.5**. The first full release was **0.8.0**. Active development. The source code is open; release archives are built in GitHub Actions and
 published as Release Assets. See [CHANGELOG.md](CHANGELOG.md) for the full list of changes. You can inspect
 the source and build the panel yourself before installing it.
 

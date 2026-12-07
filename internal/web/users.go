@@ -114,6 +114,7 @@ func (s *Server) handleUserUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, fmt.Sprintf("/users/%d?e=errors.validation", id), http.StatusSeeOther)
 		return
 	}
+	oldUsername := u.Username
 	u.Username = f.Username
 	u.Note = f.Note
 	u.Tags = f.Tags
@@ -135,6 +136,12 @@ func (s *Server) handleUserUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, fmt.Sprintf("/users/%d?e=errors.validation", id), http.StatusSeeOther)
 		return
 	}
+	if oldUsername != u.Username || f.Password != "" {
+		s.rotateNodeCredentials(oldUsername)
+		if oldUsername != u.Username {
+			s.rotateNodeCredentials(u.Username)
+		}
+	}
 	actor := actorName(adminFrom(r))
 	_ = s.st.Audit(actor, "user_update", f.Username, s.clientIP(r))
 	key := s.applyAfterChange(r.Context(), actor, r)
@@ -152,6 +159,7 @@ func (s *Server) handleUserDelete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, T(s.lang(r), "errors.internal"), http.StatusInternalServerError)
 		return
 	}
+	s.rotateNodeCredentials(u.Username)
 	actor := actorName(adminFrom(r))
 	_ = s.st.Audit(actor, "user_delete", u.Username, s.clientIP(r))
 	key := s.applyAfterChange(r.Context(), actor, r)
@@ -209,6 +217,7 @@ func (s *Server) handleUserPassword(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, T(s.lang(r), "errors.internal"), http.StatusInternalServerError)
 		return
 	}
+	s.rotateNodeCredentials(u.Username)
 	actor := actorName(adminFrom(r))
 	_ = s.st.Audit(actor, "user_new_password", u.Username, s.clientIP(r))
 	key := s.applyAfterChange(r.Context(), actor, r)
@@ -227,6 +236,7 @@ func (s *Server) applyAfterChange(ctx context.Context, actor string, r *http.Req
 		}
 		return "errors.internal"
 	}
+	s.syncNodesAsync()
 	return ""
 }
 

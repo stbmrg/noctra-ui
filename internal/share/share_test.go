@@ -126,6 +126,36 @@ func TestSingBoxJSONProfiles(t *testing.T) {
 	}
 }
 
+func TestClientJSONProfilesWithPerNodePasswords(t *testing.T) {
+	second := testProfile()
+	second.Host = "198.51.100.20"
+	second.Ports = []mita.PortBinding{{Port: 43333, Protocol: "TCP"}}
+	second.Password = "different-node-password"
+	b, err := ClientJSONProfiles([]Profile{testProfile(), second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg struct {
+		Profiles []struct {
+			User struct {
+				Password string `json:"password"`
+			} `json:"user"`
+			Servers []struct {
+				IPAddress string `json:"ipAddress"`
+			} `json:"servers"`
+		} `json:"profiles"`
+	}
+	if err := json.Unmarshal(b, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Profiles) != 2 {
+		t.Fatalf("expected two profiles for two passwords: %s", string(b))
+	}
+	if cfg.Profiles[0].User.Password == cfg.Profiles[1].User.Password {
+		t.Fatalf("profiles share a password: %#v", cfg.Profiles)
+	}
+}
+
 func TestClientJSONProfiles(t *testing.T) {
 	second := testProfile()
 	second.Host = "198.51.100.20"

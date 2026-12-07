@@ -121,11 +121,11 @@ The **Additional servers** card on the same page accepts up to 10 fallback endpo
 subscriptions. Enter a name, IP/domain and ports such as `42242/tcp, 20200-20210/udp`. A server can
 be disabled with a checkbox without deleting it.
 
-This is not remote node management: the panel does not create users there or check availability.
-The username and password must match the panel, and mieru settings (traffic pattern, MTU,
-multiplexing) must be compatible. The client receives several servers in the subscription and
-switches through `AUTO`/`fallback` (Clash/mihomo) or `urltest` (Hiddify). See
-[Subscriptions](subscriptions.md#multiple-servers).
+These are **static** endpoints: the panel does not create users there or check availability. The
+username and password must match the panel, and mieru settings (traffic pattern, MTU, multiplexing)
+must be compatible. The client receives several servers in the subscription and switches through
+`AUTO`/`fallback` (Clash/mihomo) or `urltest` (Hiddify). For managed nodes with user synchronisation
+use [Managed nodes](nodes.md). See [Subscriptions](subscriptions.md#multiple-servers).
 
 ### Named rules
 
@@ -256,8 +256,8 @@ not reset mita counters.
 
 ## Limits
 
-- one local managed mita server per panel; additional subscription servers are static endpoints
-  without management (a multi-node control plane is not implemented);
+- the panel manages a local mita instance and nodes through the `noctra-node` agent; static
+  additional subscription servers are not managed; there is no full HA control plane;
 - no billing, payments or Telegram bot;
 - traffic pattern is a server-side setting and is not embedded into client links.
 

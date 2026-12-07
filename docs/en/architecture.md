@@ -48,6 +48,9 @@ the problem.
 | `users` | username, AES-GCM password, tags, flags, quotas, expiry, subscription token |
 | `server_config` | mita JSON configuration (single row) |
 | `cascades` | A → B cascades: encrypted link, local ports, route, status |
+| `endpoints` | static additional subscription addresses |
+| `nodes` | managed nodes: agent URL, token, public address, status |
+| `node_users` | separate per-node user passwords |
 | `config_versions` | mita configuration history and diff |
 | `traffic` | 30-day traffic snapshots per user |
 | `sessions` | token hash, CSRF token, IP/UA, expiry |
@@ -66,6 +69,8 @@ the problem.
 | GET/POST | `/server` | admin |
 | GET | `/server/history`, `/server/history/{id}` | admin |
 | POST | `/server/history/{id}/rollback` | admin |
+| GET/POST | `/nodes` | admin |
+| POST | `/nodes/{id}/{test,sync,revoke,toggle,delete}` | admin |
 | GET/POST | `/outbounds` | admin |
 | POST | `/outbounds/cascade`, `/outbounds/cascade/{toggle,delete,test}` | admin |
 | GET | `/terminal`, `/terminal/ws` | admin + Origin/WebSocket |
@@ -112,6 +117,7 @@ Every 5 minutes the panel:
 
 - snapshots traffic (`mita get users` → `traffic` table) and prunes entries older than 31 days;
 - disables expired users and applies the configuration when needed;
+- synchronises users with enabled managed nodes (when the agent is configured);
 - runs scheduled backups after 04:00 (daily / 72 hours / weekly / monthly) and keeps the last 3 copies;
   a separate copy is made before a panel update;
 - applies the mita configuration after a backup restore;
@@ -131,6 +137,7 @@ corresponding dialog in the Updates section.
 - backups: password-based AES-256-GCM archives; `secret.key` is included only inside the encrypted
   archive, TLS private keys are never included;
 - login rate limit: 10 attempts per IP per 15 minutes;
+- node agent: per-node token, SHA256 pinning, IP/CIDR allowlist and per-node user passwords;
 - CSP: own scripts/styles only, images `self`/`data:` (QR);
 - systemd: `PrivateTmp`, `ProtectHome`, root (required for package installation and the mita socket).
 
@@ -148,7 +155,7 @@ go run ./cmd/noctra-ui --demo --addr 127.0.0.1:2096 --data-dir ./data
 Demo mode replaces mita with a mock and does not touch the system. Local build:
 
 ```bash
-make build-linux   # build/noctra-ui-linux-amd64, -arm64
+make build-linux   # noctra-ui and noctra-node for amd64/arm64
 ```
 
 Releases are built by GitHub Actions for each `v*` tag: the workflow runs `go vet`/`go test`, builds
@@ -157,8 +164,9 @@ Release Assets and verifies SHA256; prebuilt binaries are no longer stored in `d
 
 ## Limitations and roadmap
 
-- one managed mita server per panel; additional subscription servers are static endpoints without
-  management or health checks (a multi-node control plane is not implemented);
+- the panel manages a local mita instance and remote nodes through the `noctra-node` agent; static
+  endpoints without an agent are only subscription addresses;
+- there is no full HA control plane with a shared database and panel replication;
 - no billing/payments/Telegram bot;
 - no multi-user panel roles (single administrator);
 - traffic pattern is server-side only in generated links.

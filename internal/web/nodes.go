@@ -1,0 +1,294 @@
+package web
+
+import (
+	"context"
+	"encoding/hex"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/stbmrg/noctra-ui/internal/cryptox"
+	nodepkg "github.com/stbmrg/noctra-ui/internal/nodes"
+	"github.com/stbmrg/noctra-ui/internal/store"
+)
+
+type nodesPageData struct {
+	Nodes  []*store.Node
+	Edit   *store.Node
+	Errors []string
+}
+
+func nodeStatusText(status, lang string) string {
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case "online":
+		return T(lang, "nodes.status_online")
+	case "offline":
+		return T(lang, "nodes.status_offline")
+	case "syncing":
+		return T(lang, "nodes.status_syncing")
+	default:
+		return T(lang, "nodes.status_unknown")
+	}
+}
+
+func (s *Server) nodesData(editID int64) *nodesPageData {
+	d := &nodesPageData{}
+	d.Nodes, _ = s.st.ListNodes()
+	if editID != 0 {
+		if n, err := s.st.NodeByID(editID); err == nil {
+			d.Edit = n
+		}
+	}
+	return d
+}
+
+func (s *Server) handleNodes(w http.ResponseWriter, r *http.Request) {
+	lang := s.lang(r)
+	editID := int64(parseIntDefault(r.URL.Query().Get("edit"), 0))
+	s.render(w, r, "nodes", pageData{
+		Title: T(lang, "nodes.title"), Active: "nodes",
+		Data: s.nodesData(editID),
+	})
+}
+
+func normalizeAgentURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.Host == "" {
+		return "", fmt.Errorf("management URL must be https://host:port")
+	}
+	if u.User != nil {
+		return "", fmt.Errorf("management URL must not contain credentials")
+	}
+	if u.Path != "" && u.Path != "/" {
+		return "", fmt.Errorf("management URL must not contain a path")
+	}
+	if u.RawQuery != "" || u.Fragment != "" {
+		return "", fmt.Errorf("management URL must not contain a query or fragment")
+	}
+	return "https://" + u.Host, nil
+}
+
+func validNodeToken(token string) bool {
+	return len(token) >= 32 && len(token) <= 512
+}
+
+func parseNodeForm(r *http.Request, existing *store.Node, lang string) (*store.Node, string, []string) {
+	var errs []string
+	name := strings.TrimSpace(r.FormValue("name"))
+	agentURL, err := normalizeAgentURL(r.FormValue("agent_url"))
+	if err != nil {
+		errs = append(errs, T(lang, "nodes.err_agent_url"))
+	}
+	publicHost := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(r.FormValue("public_host")), "."))
+	if !validEndpointHost(publicHost) {
+		errs = append(errs, T(lang, "nodes.err_public_host"))
+	}
+	ports, portErrs := parseEndpointPorts(r.FormValue("ports"), lang)
+	errs = append(errs, portErrs...)
+	token := strings.TrimSpace(r.FormValue("token"))
+	if token != "" && !validNodeToken(token) {
+		errs = append(errs, T(lang, "nodes.err_token"))
+	}
+	if existing == nil && token == "" {
+		errs = append(errs, T(lang, "nodes.err_token_required"))
+	}
+	fingerprint := nodepkg.NormalizeFingerprint(r.FormValue("tls_fingerprint"))
+	if fingerprint != "" {
+		if len(fingerprint) != 64 {
+			errs = append(errs, T(lang, "nodes.err_fingerprint"))
+		} else if _, err := hex.DecodeString(fingerprint); err != nil {
+			errs = append(errs, T(lang, "nodes.err_fingerprint"))
+		}
+	}
+	if name == "" {
+		errs = append(errs, T(lang, "nodes.err_name"))
+	} else if len(name) > 64 || strings.ContainsAny(name, "\r\n\t") {
+		errs = append(errs, T(lang, "nodes.err_name_long"))
+	}
+	n := &store.Node{
+		Name: name, AgentURL: agentURL, PublicHost: publicHost,
+		PortBindings: ports, TLSFingerprint: fingerprint,
+		Enabled: r.FormValue("enabled") == "on",
+	}
+	if existing != nil {
+		n.ID = existing.ID
+		n.TokenEnc = existing.TokenEnc
+		n.Status = existing.Status
+		n.LastError = existing.LastError
+		n.LastSync = existing.LastSync
+		n.LastCheck = existing.LastCheck
+		n.CreatedAt = existing.CreatedAt
+		if n.AgentURL != existing.AgentURL || n.TLSFingerprint != existing.TLSFingerprint {
+			n.Status = "unknown"
+			n.LastError = ""
+		}
+	}
+	return n, token, errs
+}
+
+func (s *Server) handleNodeSave(w http.ResponseWriter, r *http.Request) {
+	_ = r.ParseForm()
+	lang := s.lang(r)
+	id := int64(parseIntDefault(r.FormValue("id"), 0))
+	var existing *store.Node
+	if id != 0 {
+		existing, _ = s.st.NodeByID(id)
+		if existing == nil {
+			http.NotFound(w, r)
+			return
+		}
+	}
+	n, token, errs := parseNodeForm(r, existing, lang)
+	if existing != nil && (token != "" || n.AgentURL != existing.AgentURL || n.TLSFingerprint != existing.TLSFingerprint) {
+		n.Status = "unknown"
+		n.LastSync = ""
+		n.LastError = ""
+	}
+	nodes, _ := s.st.ListNodes()
+	for _, other := range nodes {
+		if other.ID != n.ID && strings.EqualFold(other.Name, n.Name) {
+			errs = append(errs, fmt.Sprintf(T(lang, "nodes.err_duplicate"), n.Name))
+			break
+		}
+	}
+	if token != "" {
+		enc, err := cryptox.Encrypt(s.key, token)
+		if err != nil {
+			http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
+			return
+		}
+		n.TokenEnc = enc
+	}
+	if len(errs) > 0 {
+		d := s.nodesData(0)
+		d.Edit = n
+		d.Errors = errs
+		s.render(w, r, "nodes", pageData{
+			Title: T(lang, "nodes.title"), Active: "nodes",
+			Error: T(lang, "nodes.validation"), Data: d,
+		})
+		return
+	}
+	if err := s.st.SaveNode(n); err != nil {
+		http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
+		return
+	}
+	actor := actorName(adminFrom(r))
+	_ = s.st.Audit(actor, "node_save", n.Name, s.clientIP(r))
+	if n.Enabled {
+		go s.checkNodeAsync(n.ID)
+	}
+	http.Redirect(w, r, "/nodes?m=nodes.saved", http.StatusSeeOther)
+}
+
+func (s *Server) handleNodeTest(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	n, err := s.st.NodeByID(id)
+	if err != nil || n == nil {
+		http.NotFound(w, r)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	health, checkErr := s.nodes.Check(ctx, n)
+	status := "offline"
+	if checkErr == nil && health.OK {
+		status = "online"
+	}
+	msg := ""
+	if checkErr != nil {
+		msg = checkErr.Error()
+	} else if health.Error != "" {
+		msg = health.Error
+	}
+	_ = s.st.SetNodeStatus(id, status, msg, time.Now().UTC().Format(time.RFC3339), "")
+	_ = s.st.Audit(actorName(adminFrom(r)), "node_check", n.Name+": "+status, s.clientIP(r))
+	if status == "online" {
+		http.Redirect(w, r, "/nodes?m=nodes.online", http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, "/nodes?e=nodes.offline", http.StatusSeeOther)
+}
+
+func (s *Server) handleNodeSync(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	n, err := s.st.NodeByID(id)
+	if err != nil || n == nil {
+		http.NotFound(w, r)
+		return
+	}
+	if !n.Enabled {
+		http.Redirect(w, r, "/nodes?e=nodes.sync_disabled", http.StatusSeeOther)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
+	defer cancel()
+	if err := s.syncNode(ctx, n); err != nil {
+		_ = s.st.SetNodeStatus(id, "offline", err.Error(), time.Now().UTC().Format(time.RFC3339), "")
+		http.Redirect(w, r, "/nodes?e=nodes.sync_failed", http.StatusSeeOther)
+		return
+	}
+	_ = s.st.Audit(actorName(adminFrom(r)), "node_sync", n.Name, s.clientIP(r))
+	http.Redirect(w, r, "/nodes?m=nodes.synced", http.StatusSeeOther)
+}
+
+func (s *Server) handleNodeRevoke(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	n, err := s.st.NodeByID(id)
+	if err != nil || n == nil {
+		http.NotFound(w, r)
+		return
+	}
+	n.Enabled = false
+	if err := s.st.SaveNode(n); err != nil {
+		http.Error(w, T(s.lang(r), "errors.internal"), http.StatusInternalServerError)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
+	defer cancel()
+	if err := s.revokeNode(ctx, n); err != nil {
+		_ = s.st.SetNodeStatus(id, "offline", err.Error(), time.Now().UTC().Format(time.RFC3339), "")
+		http.Redirect(w, r, "/nodes?e=nodes.revoke_failed", http.StatusSeeOther)
+		return
+	}
+	_ = s.st.Audit(actorName(adminFrom(r)), "node_revoke", n.Name, s.clientIP(r))
+	http.Redirect(w, r, "/nodes?m=nodes.revoked", http.StatusSeeOther)
+}
+
+func (s *Server) handleNodeToggle(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	n, err := s.st.NodeByID(id)
+	if err != nil || n == nil {
+		http.NotFound(w, r)
+		return
+	}
+	n.Enabled = !n.Enabled
+	if err := s.st.SaveNode(n); err != nil {
+		http.Error(w, T(s.lang(r), "errors.internal"), http.StatusInternalServerError)
+		return
+	}
+	_ = s.st.Audit(actorName(adminFrom(r)), "node_toggle", fmt.Sprintf("%s=%v", n.Name, n.Enabled), s.clientIP(r))
+	if n.Enabled {
+		go s.checkNodeAsync(n.ID)
+	}
+	http.Redirect(w, r, "/nodes?m=nodes.saved", http.StatusSeeOther)
+}
+
+func (s *Server) handleNodeDelete(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	n, err := s.st.NodeByID(id)
+	if err != nil || n == nil {
+		http.NotFound(w, r)
+		return
+	}
+	if err := s.st.DeleteNode(id); err != nil {
+		http.Error(w, T(s.lang(r), "errors.internal"), http.StatusInternalServerError)
+		return
+	}
+	_ = s.st.Audit(actorName(adminFrom(r)), "node_delete", n.Name, s.clientIP(r))
+	http.Redirect(w, r, "/nodes?m=nodes.deleted", http.StatusSeeOther)
+}

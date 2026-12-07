@@ -202,7 +202,7 @@
     <span class="badge badge-muted">{{.T "outbounds.endpoints_badge"}}</span>
   </div>
   <div class="card-body stack">
-    <p class="hint">{{.T "outbounds.endpoints_help"}}</p>
+    <p class="hint">{{.T "outbounds.endpoints_help"}} <a class="link" href="/nodes">{{.T "outbounds.endpoints_nodes_link"}}</a>.</p>
     <div class="banner banner-warn">{{template "i-alert"}} {{.T "outbounds.endpoints_warning"}}</div>
     <div class="banner banner-warn">{{template "i-alert"}} {{.T "outbounds.endpoints_scope"}}</div>
     <form id="endpoints-form" method="post" action="/outbounds/endpoints" class="stack" data-max-endpoints="{{$d.EndpointLimit}}" data-empty="{{.T "outbounds.endpoints_empty"}}" data-limit="{{.T "outbounds.endpoint_limit_hint"}}">

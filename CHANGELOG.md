@@ -1,5 +1,55 @@
 # История изменений / Changelog
 
+## 0.9.0 — управляемые ноды / managed nodes (в разработке / in development)
+
+### Русский
+
+- Включает мультисерверные подписки из 0.8.6: статические дополнительные серверы, Clash/mihomo
+  `AUTO`, Hiddify `urltest` и несколько профилей `client.json`.
+- **Агент `noctra-node`**: отдельный бинарник для удалённого сервера. Принимает только HTTPS-запросы
+  `/v1/health` и `/v1/sync`, не выполняет shell-команды и не знает о других нодах.
+- **Защита канала**: у каждой ноды свой токен, SHA256 pinning сертификата, опциональный allowlist
+  IP/CIDR. Панель не использует SSH и не хранит root-ключи от нод.
+- **Изоляция нод**: пользователь получает отдельный сгенерированный пароль на каждой ноде; нода A
+  не может использовать пароль ноды B. Адреса и токены других нод ей не передаются.
+- **Раздел «Ноды»**: добавление, проверка, синхронизация, отзыв пользователей, включение в подписку
+  и удаление; понятные подсказки по установке агента и firewall.
+- **Синхронизация пользователей**: активные пользователи, квоты, сроки и разрешения частных IP
+  автоматически отправляются на включённые ноды; отключённые и истёкшие пользователи удаляются.
+- **Подписки**: управляемые ноды входят в Clash/mihomo/Hiddify с per-node паролями и `AUTO`;
+  native `client.json` разделяет профили, если пароли различаются.
+- **Ротация**: смена локального пароля, удаление пользователя и кнопка «Отозвать пользователей»
+  отзывают доступ на нодах.
+- Новые endpoint'ы и ноды входят в резервные копии; ключи шифруются panel.db.
+- **Ограничения**: сетевые порты mita на ноде пока задаются локально; панель синхронизирует
+  пользователей, но не egress/каскады и не обновляет mita на ноде. Квоты и трафик считаются
+  на каждой ноде отдельно и не суммируются. Все активные пользователи синхронизируются на все
+  включённые ноды; выборочного доступа к отдельным нодам пока нет.
+
+### English
+
+- Includes the 0.8.6 multi-server subscriptions: static extra servers, Clash/mihomo `AUTO`,
+  Hiddify `urltest` and multiple `client.json` profiles.
+- **`noctra-node` agent**: a separate remote-server binary. It exposes only HTTPS `/v1/health` and
+  `/v1/sync`, executes no shell commands and knows nothing about other nodes.
+- **Channel security**: a token per node, SHA256 certificate pinning and an optional IP/CIDR allowlist.
+  The panel does not use SSH and stores no root keys for nodes.
+- **Node isolation**: each node receives a separate generated password per user; node A cannot reuse
+  node B's password. It never receives other nodes' addresses or tokens.
+- **Nodes UI**: add, check, sync, revoke users, include in subscription and remove nodes, with clear
+  agent installation and firewall guidance.
+- **User sync**: active users, quotas, expiry and private-IP permissions are sent to enabled nodes;
+  disabled and expired users are removed.
+- **Subscriptions**: managed nodes are included in Clash/mihomo/Hiddify with per-node passwords and
+  `AUTO`; native `client.json` splits profiles when passwords differ.
+- **Rotation**: a local password change, user deletion or the Revoke users button removes access on
+  nodes.
+- Endpoints and nodes are included in backups; secrets are encrypted in panel.db.
+- **Limits**: mita network ports on a node are still configured locally; the panel syncs users but not
+  egress/cascades and does not update mita on the node. Quotas and traffic are counted per node and
+  are not aggregated. Every active user is sent to every enabled node; per-node user selection is
+  not implemented yet.
+
 ## 0.8.6 — мультисерверные подписки / multi-server subscriptions (в разработке / in development)
 
 ### Русский

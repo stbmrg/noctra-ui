@@ -47,6 +47,9 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 | `users` | логин, AES-GCM пароль, теги, флаги, квоты, срок, токен подписки |
 | `server_config` | JSON конфигурации mita (одна строка) |
 | `cascades` | каскады A → B: зашифрованная ссылка, локальные порты, маршрут, статус |
+| `endpoints` | статические дополнительные адреса для подписок |
+| `nodes` | управляемые ноды: агент, токен, публичный адрес, статус |
+| `node_users` | отдельные пароли пользователей для каждой ноды |
 | `config_versions` | история конфигураций mita и diff |
 | `traffic` | снимки 30-дневного трафика по пользователям |
 | `sessions` | хеш токена, CSRF, IP/UA, срок |
@@ -65,6 +68,8 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 | GET/POST | `/server` | админ |
 | GET | `/server/history`, `/server/history/{id}` | админ |
 | POST | `/server/history/{id}/rollback` | админ |
+| GET/POST | `/nodes` | админ |
+| POST | `/nodes/{id}/{test,sync,revoke,toggle,delete}` | админ |
 | GET/POST | `/outbounds` | админ |
 | POST | `/outbounds/cascade`, `/outbounds/cascade/{toggle,delete,test}` | админ |
 | GET | `/terminal`, `/terminal/ws` | админ + Origin/WebSocket |
@@ -111,6 +116,7 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 
 - снимает трафик (`mita get users` → таблица `traffic`) и удаляет записи старше 31 дня;
 - отключает истёкших пользователей и при необходимости применяет конфигурацию;
+- синхронизирует пользователей с включёнными managed-нодами (если включён агент);
 - запускает автоматические бэкапы после 04:00 по расписанию (день / 72 часа / неделя / месяц),
   хранит 3 последние копии; отдельная копия создаётся перед обновлением панели;
 - после восстановления из архива применяет конфигурацию mita;
@@ -130,6 +136,7 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 - бэкапы: AES-256-GCM-архивы с паролем; `secret.key` входит только внутрь зашифрованного архива,
   TLS-приватные ключи не входят никогда;
 - rate-limit входа: 10 попыток с IP за 15 минут;
+- агент ноды: отдельный токен, SHA256 pinning, allowlist IP/CIDR и отдельные пароли на каждую ноду;
 - CSP: только свои скрипты/стили, изображения `self`/`data:` (QR);
 - systemd: `PrivateTmp`, `ProtectHome`, root (нужен для установки пакетов и сокета mita).
 
@@ -147,7 +154,7 @@ go run ./cmd/noctra-ui --demo --addr 127.0.0.1:2096 --data-dir ./data
 Demo-режим заменяет mita заглушкой и не трогает систему. Локальная сборка:
 
 ```bash
-make build-linux   # build/noctra-ui-linux-amd64, -arm64
+make build-linux   # noctra-ui и noctra-node для amd64/arm64
 ```
 
 Релизы собираются GitHub Actions по тегу `v*`: workflow прогоняет `go vet`/`go test`, собирает
@@ -156,8 +163,9 @@ amd64/arm64 архивы и прикладывает их к Release Assets. У�
 
 ## Ограничения и планы
 
-- одна панель — один управляемый сервер mita; дополнительные серверы в подписке — только
-  статические endpoint’ы без управления и health-check (multi-node control plane не реализован);
+- панель управляет локальным mita и удалёнными нодами через агент `noctra-node`; статические
+  endpoint’ы без агента остаются только адресами в подписке;
+- полноценного HA control plane с общей БД и репликацией панели нет;
 - нет биллинга, платежей и Telegram-бота;
 - одна роль администратора (без ролей);
 - traffic pattern — только серверная настройка, в ссылки не попадает.
