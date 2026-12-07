@@ -79,6 +79,12 @@ func TestNewUII18nKeysExist(t *testing.T) {
 		"nodes.mtu_help",
 		"nodes.health_note",
 		"nodes.network_not_applied",
+		"nodes.auth_mode",
+		"nodes.enroll_title",
+		"nodes.enroll_https_warning",
+		"nodes.setup_methods",
+		"nodes.setup_manual",
+		"nodes.setup_enroll",
 	}
 	for _, key := range keys {
 		if msg := T("ru", key); msg == key || msg == "" {

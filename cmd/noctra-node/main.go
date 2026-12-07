@@ -42,6 +42,7 @@ func usage() {
 
 Usage:
   noctra-node init  [--dir DIR] [--listen ADDR] [--mita-bin PATH] [--allow-cidrs LIST] [--force]
+                    [--panel URL --code CODE [--panel-ca PATH]]
   noctra-node serve [--config PATH] [--allow-insecure]
   noctra-node version
 
@@ -56,6 +57,9 @@ func runInit(args []string) {
 	mitaBin := fs.String("mita-bin", "/usr/bin/mita", "path to the mita binary")
 	allowCIDRs := fs.String("allow-cidrs", "", "optional comma-separated panel IP/CIDR allowlist")
 	force := fs.Bool("force", false, "replace an existing configuration")
+	panelURL := fs.String("panel", "", "panel base URL for one-time code enrollment")
+	code := fs.String("code", "", "one-time enrollment code from the panel")
+	panelCA := fs.String("panel-ca", "", "optional PEM CA for the panel HTTPS certificate")
 	_ = fs.Parse(args)
 	var cidrs []string
 	for _, item := range strings.Split(*allowCIDRs, ",") {
@@ -65,9 +69,14 @@ func runInit(args []string) {
 	}
 	res, err := nodeagent.Init(nodeagent.InitOptions{
 		Dir: *dir, Listen: *listen, MitaBin: *mitaBin, AllowCIDRs: cidrs, Force: *force,
+		PanelURL: *panelURL, EnrollmentCode: *code, PanelCA: *panelCA, AgentVersion: config.Version,
 	})
 	if err != nil {
 		log.Fatalf("init: %v", err)
+	}
+	tokenLine := res.Token
+	if res.Enrolled {
+		tokenLine = "received from the panel and saved in config"
 	}
 	fmt.Printf(`Noctra node initialised.
 
@@ -76,7 +85,16 @@ Listen:       %s
 Token:        %s
 Fingerprint:  %s
 
-Add these values in the panel: Nodes → Add node.
+`, res.ConfigPath, res.Listen, tokenLine, res.Fingerprint)
+	if res.Enrolled {
+		fmt.Printf(`The agent is registered with the panel. Start the service:
+  systemctl enable --now noctra-node
+
+Then return to the panel and click Check, followed by Sync.
+`)
+		return
+	}
+	fmt.Printf(`Add these values in the panel: Nodes → Add node.
   - management URL: https://%s
   - token and fingerprint exactly as printed above
   - public address/ports: the address clients use for mita (not the agent port)
@@ -84,7 +102,7 @@ Add these values in the panel: Nodes → Add node.
 The agent config is readable by root only. Keep the token secret.
 Start the agent with:
   noctra-node serve --config %s
-`, res.ConfigPath, res.Listen, res.Token, res.Fingerprint, res.Listen, res.ConfigPath)
+`, res.Listen, res.ConfigPath)
 }
 
 func runServe(args []string) {

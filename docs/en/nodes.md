@@ -20,6 +20,7 @@ Client → mita A/B/C directly over mieru
 - The panel stores the node list and sends an agent only its user list.
 - The agent applies that list to local mita and returns status.
 - Clients connect to mita directly; the agent is never in a client subscription.
+- Connect the agent manually with a token or with a one-time code from the panel.
 - A node does not receive another node's address, token or passwords.
 - The client subscription, by contrast, contains the public addresses of all enabled nodes; failover
   needs them. The client sees those addresses, but another node's agent does not.
@@ -34,6 +35,8 @@ Client → mita A/B/C directly over mieru
 | Private listen | the agent binds a private IP or loopback, not the public interface |
 | Per-node passwords | every user has a different password on each node; compromising A does not grant B |
 | AES-256-GCM | node tokens and passwords are encrypted in `panel.db` |
+| One-time code | the enrollment code lives for 15 minutes, is stored as SHA-256 and can be used once |
+| Rate limit | public agent enrollment is limited by IP and does not reveal whether a code exists |
 | No shell API | the agent supports only health and sync, not arbitrary commands |
 
 The agent port **(2097/tcp by default)** is not a mieru port. Never expose it to the internet.
@@ -51,7 +54,13 @@ not install them over SSH.
 # on the node, as root
 tar -xzf noctra-ui-linux-amd64.tar.gz
 install -m 0755 noctra-node /usr/local/bin/noctra-node
+```
 
+Then choose one of the two connection methods.
+
+### Method 1 — token from the node
+
+```bash
 noctra-node init \
   --listen 10.0.0.2:2097 \
   --allow-cidrs 203.0.113.10/32
@@ -66,7 +75,31 @@ Token:        ...
 Fingerprint:  sha256:...
 ```
 
-Keep **Token** and **Fingerprint** for the panel. `/etc/noctra-node/config.json` is root-only.
+In the panel choose **“Paste an existing token”** and copy **Token** and **Fingerprint** into the
+form. `/etc/noctra-node/config.json` is root-only.
+
+### Method 2 — one-time code
+
+1. Fill in the node form, choose **“One-time code”** and save.
+2. The panel shows a code and a ready command. The code is valid for **15 minutes**, stored only as
+   SHA-256 and can be used once.
+3. Run the command on the node:
+
+```bash
+noctra-node init \
+  --panel https://panel.example.com \
+  --code XXXX-XXXX-XXXX-XXXX \
+  --listen 10.0.0.2:2097 \
+  --allow-cidrs 203.0.113.10/32
+```
+
+The agent registers with the panel, receives a permanent token and reports its certificate
+fingerprint. No manual `Token`/`Fingerprint` copying is needed. The panel must be reachable from the
+node over HTTPS; for a self-signed panel certificate add `--panel-ca /path/to/ca.crt`.
+The code in a command line may be visible to local users through `ps` and remains in shell history —
+run the command immediately and clear history if this matters.
+
+After `init`, start the service and click **Check**, then **Sync** in the panel.
 
 Create the service:
 
@@ -112,12 +145,15 @@ Open **Nodes → Add node**:
 | MTU | `1400` | mita MTU on the node |
 | User access | all / selected | who can use this node |
 | Traffic pattern | off | optional mita traffic pattern on the node |
-| Node token | from `init` | agent secret |
-| Certificate SHA256 | `sha256:...` | certificate pin |
+| Connection method | manual / one-time code | how the agent receives its permanent token |
+| Node token | from `init` | needed only for manual setup |
+| Certificate SHA256 | `sha256:...` | manual setup; filled automatically for a one-time code |
 | Include in subscription | yes | add the node to new subscriptions |
 
-After saving, click **Check**, then **Sync**. The panel applies ports, MTU and traffic pattern, creates
-a separate password for selected users and sends the list to the agent.
+For manual setup, click **Check**, then **Sync** after saving. For a one-time code, the panel shows the
+code and command; after `noctra-node init` and starting the service, click **Check** and **Sync**. The
+panel applies ports, MTU and traffic pattern, creates a separate password for selected users and sends
+the list to the agent.
 
 Ports and traffic pattern must be compatible with the current server, otherwise the client cannot
 connect. The panel synchronises **ports, MTU and traffic pattern**, but **does not change egress or
@@ -171,7 +207,7 @@ The node form sets:
 
 On save and sync the agent applies them to the local mita configuration. Changing ports or traffic
 pattern restarts mita. Egress, cascades and DNS on the node are not changed. Update `noctra-node` to
-0.9.1: an older agent cannot apply network fields.
+0.9.2: an older agent cannot apply network fields or one-time codes.
 
 Nodes created before 0.9.1 are treated as having no applied network settings: background sync keeps
 their local configuration until the node form is saved once. This protects existing installations from
@@ -223,6 +259,11 @@ updates it automatically.
 | `connection refused` | agent listen address and private network |
 | sync failed | `journalctl -u noctra-node -n 100`, mita and its config |
 | user missing | user is active in the panel, sync completed, node has no error |
+| `invalid or expired enrollment code` | code expired or was used; generate a new one in the panel |
+| `panel URL must be https://host` | panel base URL must be HTTPS and reachable from the node |
+| `x509: certificate signed by unknown authority` | add `--panel-ca /path/to/ca.crt` |
+| `too many enrollment attempts` | wait 10 minutes or use another panel IP |
 
 After rotating a token or certificate, update the values in the panel. For a full rotation run
-`noctra-node init --force` and copy the new values into the panel.
+`noctra-node init --force` and copy the new values into the panel. For a one-time code use a new code:
+the old one is invalid after successful enrollment.

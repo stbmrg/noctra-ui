@@ -18,11 +18,13 @@ import (
 )
 
 type nodesPageData struct {
-	Nodes  []*store.Node
-	Edit   *store.Node
-	Users  []*store.User
-	Access map[string]bool
-	Errors []string
+	Nodes      []*store.Node
+	Edit       *store.Node
+	Users      []*store.User
+	Access     map[string]bool
+	AuthMode   string
+	Enrollment *nodeEnrollmentView
+	Errors     []string
 }
 
 func nodeStatusText(status, lang string) string {
@@ -39,12 +41,15 @@ func nodeStatusText(status, lang string) string {
 }
 
 func (s *Server) nodesData(editID int64) *nodesPageData {
-	d := &nodesPageData{Access: map[string]bool{}}
+	d := &nodesPageData{Access: map[string]bool{}, AuthMode: "manual"}
 	d.Nodes, _ = s.st.ListNodes()
 	d.Users, _ = s.st.ListUsers()
 	if editID != 0 {
 		if n, err := s.st.NodeByID(editID); err == nil {
 			d.Edit = n
+			if n.TokenEnc == "" {
+				d.AuthMode = "enroll"
+			}
 			if names, err := s.st.ListNodeAccess(n.ID); err == nil {
 				for _, name := range names {
 					d.Access[name] = true
@@ -199,14 +204,21 @@ func parseNodeForm(r *http.Request, existing *store.Node, lang string) (*store.N
 	if userMode != "selected" {
 		userMode = "all"
 	}
+	authMode := strings.TrimSpace(r.FormValue("auth_mode"))
+	if authMode != "enroll" {
+		authMode = "manual"
+	}
 	token := strings.TrimSpace(r.FormValue("token"))
 	if token != "" && !validNodeToken(token) {
 		errs = append(errs, T(lang, "nodes.err_token"))
 	}
-	if existing == nil && token == "" {
+	if existing == nil && token == "" && authMode != "enroll" {
 		errs = append(errs, T(lang, "nodes.err_token_required"))
 	}
 	fingerprint := nodepkg.NormalizeFingerprint(r.FormValue("tls_fingerprint"))
+	if existing != nil && authMode == "enroll" && fingerprint == "" {
+		fingerprint = existing.TLSFingerprint
+	}
 	if fingerprint != "" {
 		if len(fingerprint) != 64 {
 			errs = append(errs, T(lang, "nodes.err_fingerprint"))
@@ -254,7 +266,17 @@ func (s *Server) handleNodeSave(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	n, token, errs := parseNodeForm(r, existing, lang)
+	authMode := strings.TrimSpace(r.FormValue("auth_mode"))
+	if authMode != "enroll" {
+		authMode = "manual"
+	}
 	n.NetworkConfigured = true
+	if authMode == "enroll" && n.TokenEnc == "" {
+		n.Status = "unknown"
+		n.LastError = ""
+		n.LastSync = ""
+		n.LastCheck = ""
+	}
 	if existing != nil && (token != "" || n.AgentURL != existing.AgentURL || n.TLSFingerprint != existing.TLSFingerprint ||
 		!existing.NetworkConfigured || nodeNetworkSignature(n) != nodeNetworkSignature(existing) || n.UserMode != existing.UserMode) {
 		n.Status = "unknown"
@@ -280,6 +302,7 @@ func (s *Server) handleNodeSave(w http.ResponseWriter, r *http.Request) {
 	if len(errs) > 0 {
 		d := s.nodesData(0)
 		d.Edit = n
+		d.AuthMode = authMode
 		d.Access = make(map[string]bool, len(selectedUsers))
 		for _, username := range selectedUsers {
 			d.Access[username] = true
@@ -312,6 +335,23 @@ func (s *Server) handleNodeSave(w http.ResponseWriter, r *http.Request) {
 	}
 	actor := actorName(adminFrom(r))
 	_ = s.st.Audit(actor, "node_save", n.Name, s.clientIP(r))
+	if authMode == "enroll" {
+		enrollment, err := s.createNodeEnrollment(r, n)
+		if err != nil {
+			http.Error(w, T(lang, "errors.internal"), http.StatusInternalServerError)
+			return
+		}
+		_ = s.st.Audit(actor, "node_enroll_code", n.Name, s.clientIP(r))
+		d := s.nodesData(n.ID)
+		d.AuthMode = "enroll"
+		d.Enrollment = enrollment
+		w.Header().Set("Cache-Control", "no-store")
+		s.render(w, r, "nodes", pageData{
+			Title: T(lang, "nodes.title"), Active: "nodes", Data: d,
+		})
+		return
+	}
+	_ = s.st.DeleteNodeEnrollments(n.ID)
 	if n.Enabled {
 		go s.checkNodeAsync(n.ID)
 	}
@@ -381,6 +421,7 @@ func (s *Server) handleNodeRevoke(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, T(s.lang(r), "errors.internal"), http.StatusInternalServerError)
 		return
 	}
+	_ = s.st.DeleteNodeEnrollments(id)
 	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 	defer cancel()
 	if err := s.revokeNode(ctx, n); err != nil {

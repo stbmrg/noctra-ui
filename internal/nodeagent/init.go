@@ -27,20 +27,25 @@ const (
 
 // InitOptions controls the one-time agent initialisation.
 type InitOptions struct {
-	Dir        string
-	Listen     string
-	MitaBin    string
-	AllowCIDRs []string
-	Force      bool
+	Dir            string
+	Listen         string
+	MitaBin        string
+	AllowCIDRs     []string
+	Force          bool
+	PanelURL       string
+	EnrollmentCode string
+	PanelCA        string
+	AgentVersion   string
 }
 
 // InitResult is printed by `noctra-node init`. The token and fingerprint are
-// the two values the administrator enters into the panel.
+// the two values the administrator enters into the panel for manual setup.
 type InitResult struct {
 	ConfigPath  string
 	Listen      string
 	Token       string
 	Fingerprint string
+	Enrolled    bool
 }
 
 func LoadConfig(path string) (Config, error) {
@@ -87,12 +92,27 @@ func Init(opts InitOptions) (*InitResult, error) {
 		}
 	}
 
-	token := cryptox.RandomPassword(40)
+	panelURL := strings.TrimSpace(opts.PanelURL)
+	enrollmentCode := strings.TrimSpace(opts.EnrollmentCode)
+	if (panelURL == "") != (enrollmentCode == "") {
+		return nil, fmt.Errorf("--panel and --code must be used together")
+	}
 	certPath := filepath.Join(dir, "agent.crt")
 	keyPath := filepath.Join(dir, "agent.key")
 	certPEM, keyPEM, fingerprint, err := generateCert(listen)
 	if err != nil {
 		return nil, err
+	}
+	token := ""
+	enrolled := false
+	if panelURL != "" {
+		token, err = enrollWithPanel(panelURL, enrollmentCode, opts.PanelCA, "sha256:"+fingerprint, opts.AgentVersion)
+		if err != nil {
+			return nil, fmt.Errorf("enroll with panel: %w", err)
+		}
+		enrolled = true
+	} else {
+		token = cryptox.RandomPassword(40)
 	}
 	if err := os.WriteFile(certPath, certPEM, 0o644); err != nil {
 		return nil, err
@@ -122,7 +142,7 @@ func Init(opts InitOptions) (*InitResult, error) {
 	}
 	return &InitResult{
 		ConfigPath: configPath, Listen: listen, Token: token,
-		Fingerprint: "sha256:" + fingerprint,
+		Fingerprint: "sha256:" + fingerprint, Enrolled: enrolled,
 	}, nil
 }
 

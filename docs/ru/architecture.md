@@ -51,6 +51,7 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 | `nodes` | управляемые ноды: агент, токен, публичный адрес, network settings, статус |
 | `node_users` | отдельные пароли пользователей для каждой ноды |
 | `node_access` | выбранные пользователи для режима «только выбранные» |
+| `node_enrollments` | одноразовые коды подключения нод: SHA-256, срок, отметка использования |
 | `config_versions` | история конфигураций mita и diff |
 | `traffic` | снимки 30-дневного трафика по пользователям |
 | `sessions` | хеш токена, CSRF, IP/UA, срок |
@@ -71,6 +72,7 @@ mita (`ValidateFullServerConfig`). Если mita не установлен, на
 | POST | `/server/history/{id}/rollback` | админ |
 | GET/POST | `/nodes` | админ |
 | POST | `/nodes/{id}/{test,sync,revoke,toggle,delete}` | админ |
+| POST | `/api/node/enroll` | одноразовый код + rate limit |
 | GET/POST | `/outbounds` | админ |
 | POST | `/outbounds/cascade`, `/outbounds/cascade/{toggle,delete,test}` | админ |
 | GET | `/terminal`, `/terminal/ws` | админ + Origin/WebSocket |

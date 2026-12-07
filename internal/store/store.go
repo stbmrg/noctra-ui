@@ -158,6 +158,16 @@ func (s *Store) Migrate() error {
 			PRIMARY KEY(node_id, username),
 			FOREIGN KEY(node_id) REFERENCES nodes(id) ON DELETE CASCADE
 		)`,
+		`CREATE TABLE IF NOT EXISTS node_enrollments (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			node_id INTEGER NOT NULL,
+			code_hash TEXT NOT NULL UNIQUE,
+			expires_at INTEGER NOT NULL,
+			used_at TEXT NOT NULL DEFAULT '',
+			created_at TEXT NOT NULL,
+			FOREIGN KEY(node_id) REFERENCES nodes(id) ON DELETE CASCADE
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_node_enrollments_node ON node_enrollments(node_id)`,
 		`CREATE TABLE IF NOT EXISTS node_users (
 			node_id INTEGER NOT NULL,
 			username TEXT NOT NULL,
@@ -1016,6 +1026,86 @@ func (s *Store) SetNodeAccess(nodeID int64, usernames []string) error {
 
 func (s *Store) DeleteNodeAccessByUsername(username string) error {
 	_, err := s.db.Exec(`DELETE FROM node_access WHERE username = ?`, username)
+	return err
+}
+
+// ErrNodeEnrollmentInvalid is returned for an unknown, expired or already used
+// enrollment code. Callers must not distinguish these cases in API responses.
+var ErrNodeEnrollmentInvalid = errors.New("node enrollment code is invalid")
+
+// CreateNodeEnrollment replaces any pending code for a node. The code itself
+// is never stored; only its SHA-256 hash is kept.
+func (s *Store) CreateNodeEnrollment(nodeID int64, codeHash string, expires time.Time) error {
+	if strings.TrimSpace(codeHash) == "" {
+		return ErrNodeEnrollmentInvalid
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	now := time.Now().UTC()
+	if _, err := tx.Exec(`DELETE FROM node_enrollments WHERE node_id = ? OR expires_at < ?`,
+		nodeID, now.Unix()); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT INTO node_enrollments(node_id, code_hash, expires_at, used_at, created_at)
+		VALUES(?,?,?,?,?)`, nodeID, codeHash, expires.Unix(), "", now.Format(timeLayout)); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// ConsumeNodeEnrollment atomically marks a code as used and installs the new
+// token/fingerprint on the node. The returned id is the node id.
+func (s *Store) ConsumeNodeEnrollment(codeHash, tokenEnc, fingerprint string, now time.Time) (int64, error) {
+	if strings.TrimSpace(codeHash) == "" {
+		return 0, ErrNodeEnrollmentInvalid
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	var id, nodeID, expiresAt int64
+	err = tx.QueryRow(`SELECT id, node_id, expires_at FROM node_enrollments
+		WHERE code_hash = ? AND used_at = ''`, codeHash).Scan(&id, &nodeID, &expiresAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, ErrNodeEnrollmentInvalid
+	}
+	if err != nil {
+		return 0, err
+	}
+	if expiresAt < now.Unix() {
+		_, _ = tx.Exec(`DELETE FROM node_enrollments WHERE id = ?`, id)
+		_ = tx.Commit()
+		return 0, ErrNodeEnrollmentInvalid
+	}
+	res, err := tx.Exec(`UPDATE node_enrollments SET used_at = ? WHERE id = ? AND used_at = ''`,
+		now.UTC().Format(timeLayout), id)
+	if err != nil {
+		return 0, err
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		return 0, ErrNodeEnrollmentInvalid
+	}
+	res, err = tx.Exec(`UPDATE nodes SET token_enc = ?, tls_fingerprint = ?, status = 'unknown',
+		last_error = '', last_sync = '', last_check = '', updated_at = ? WHERE id = ?`,
+		tokenEnc, fingerprint, now.UTC().Format(timeLayout), nodeID)
+	if err != nil {
+		return 0, err
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		return 0, ErrNodeEnrollmentInvalid
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return nodeID, nil
+}
+
+func (s *Store) DeleteNodeEnrollments(nodeID int64) error {
+	_, err := s.db.Exec(`DELETE FROM node_enrollments WHERE node_id = ?`, nodeID)
 	return err
 }
 

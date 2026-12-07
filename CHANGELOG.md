@@ -1,5 +1,30 @@
 # История изменений / Changelog
 
+## 0.9.2 — одноразовый код подключения ноды / one-time node enrollment (в разработке / in development)
+
+### Русский
+
+- **Два варианта подключения ноды**: вставить готовый токен из `noctra-node init` или выбрать
+  «Одноразовый код» и выполнить готовую команду `noctra-node init --panel ... --code ...`.
+- Агент сам регистрируется в панели, получает постоянный токен и передаёт fingerprint сертификата;
+  вручную копировать `Token`/`Fingerprint` не нужно.
+- Код действует 15 минут, хранится в базе только как SHA-256, используется один раз и показывается
+  в интерфейсе ровно один раз.
+- Публичный endpoint регистрации защищён rate-limit и не раскрывает, существует ли код.
+- В блоке «Как подключить ноду» исправлена двойная нумерация и добавлены два варианта инструкции.
+- Для самоподписанного сертификата панели поддерживается `--panel-ca`; `--panel` обязателен с HTTPS.
+
+### English
+
+- **Two node connection methods**: paste an existing token from `noctra-node init`, or choose
+  “One-time code” and run the generated `noctra-node init --panel ... --code ...` command.
+- The agent registers with the panel itself, receives a permanent token and reports its certificate
+  fingerprint; no manual `Token`/`Fingerprint` copying.
+- The code is valid for 15 minutes, stored only as a SHA-256 hash, used once and shown once in the UI.
+- The public enrollment endpoint is rate-limited and does not reveal whether a code exists.
+- The “How to connect a node” block no longer duplicates list numbers and now documents both methods.
+- Self-signed panel certificates are supported with `--panel-ca`; `--panel` must use HTTPS.
+
 ## 0.9.1 — доступ по нодам, health-check и сетевые настройки / node access, health and network sync (в разработке / in development)
 
 ### Русский

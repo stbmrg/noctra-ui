@@ -16,11 +16,11 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 > The panel does not use Xray and is not a 3x-ui fork. It manages the official `mita` daemon
 > through its CLI and stores its own metadata (users, tokens, audit) in SQLite.
 
-> **0.9.1 — node access, health checks and network sync.** Send only selected
-> users to a node; dead or stale nodes are excluded from new subscriptions. The
-> panel applies mita ports, MTU and traffic pattern through the `noctra-node`
-> agent without SSH. Every node keeps its own token and per-node user passwords.
-> The first full release was **0.8.0**.
+> **0.9.2 — one-time node enrollment.** Connect a node manually with a token,
+> or with a single code from the panel; the agent registers itself and receives
+> a permanent token. Send only selected users to a node; dead nodes are excluded
+> from subscriptions. Ports, MTU and traffic pattern are synced through
+> `noctra-node` without SSH. The first full release was **0.8.0**.
 
 ## Why Noctra UI
 
@@ -38,8 +38,9 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
   `urltest`. This is client-side failover; managed nodes with synchronisation are under
   [Nodes](docs/en/nodes.md).
 - **Managed nodes.** A `noctra-node` agent synchronises selected users, ports, MTU and traffic
-  pattern, reports status and never receives data about other nodes. The link is HTTPS + token +
-  SHA256 pinning, with no SSH. Dead nodes are automatically excluded from new subscriptions.
+  pattern, reports status and never receives data about other nodes. Connect it manually with a
+  token or with a one-time code from the panel. The link is HTTPS + SHA256 pinning, with no SSH.
+  Dead nodes are automatically excluded from new subscriptions.
 - **One binary and simple operations.** SQLite, systemd, the `sudo noctra-ui` SSH menu,
   backups, diagnostics, updates and rollback without a separate stack.
 
@@ -233,7 +234,7 @@ reported through [Issues](https://github.com/stbmrg/noctra-ui/issues).
 
 ## Status
 
-The current development version is **0.9.1**; the latest stable release is **0.8.5**. The first full release was **0.8.0**. Active development. The source code is open; release archives are built in GitHub Actions and
+The current development version is **0.9.2**; the latest stable release is **0.8.5**. The first full release was **0.8.0**. Active development. The source code is open; release archives are built in GitHub Actions and
 published as Release Assets. See [CHANGELOG.md](CHANGELOG.md) for the full list of changes. You can inspect
 the source and build the panel yourself before installing it.
 

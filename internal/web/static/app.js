@@ -1233,6 +1233,25 @@
     syncNodeUserMode();
   }
 
+  // managed nodes: hide the manual token field for one-time enrolment
+  const nodeAuthMode = $("[data-node-auth-mode]");
+  if (nodeAuthMode) {
+    const tokenField = $("[data-node-token-field]");
+    const tokenInput = tokenField && $('input[name="token"]', tokenField);
+    const tokenRequired = tokenInput && tokenInput.dataset.tokenRequired === "1";
+    const syncNodeAuthMode = () => {
+      if (!tokenField) return;
+      const enroll = nodeAuthMode.value === "enroll";
+      tokenField.hidden = enroll;
+      if (tokenInput) {
+        tokenInput.disabled = enroll;
+        tokenInput.required = tokenRequired && !enroll;
+      }
+    };
+    nodeAuthMode.addEventListener("change", syncNodeAuthMode);
+    syncNodeAuthMode();
+  }
+
   // SSH terminal
   const terminalForm = $("#terminal-form");
   if (terminalForm) {

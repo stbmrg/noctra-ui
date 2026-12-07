@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"encoding/pem"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -159,6 +160,47 @@ func TestAgentSyncAppliesNetwork(t *testing.T) {
 	}
 	if cfg.TrafficPattern == nil || cfg.TrafficPattern.Seed != 7 {
 		t.Fatalf("traffic pattern was not applied: %#v", cfg.TrafficPattern)
+	}
+}
+
+func TestInitEnrollsWithPanel(t *testing.T) {
+	var got nodeapi.EnrollRequest
+	panel := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/node/enroll" {
+			t.Errorf("unexpected path: %s", r.URL.Path)
+		}
+		if err := json.NewDecoder(r.Body).Decode(&got); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(nodeapi.EnrollResponse{Token: "permanent-panel-token"})
+	}))
+	defer panel.Close()
+	caPath := filepath.Join(t.TempDir(), "panel-ca.pem")
+	caPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: panel.Certificate().Raw})
+	if err := os.WriteFile(caPath, caPEM, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	res, err := Init(InitOptions{
+		Dir: dir, Listen: "127.0.0.1:2097", PanelURL: panel.URL,
+		EnrollmentCode: "ABCD-EFGH-IJKL-MNOP", PanelCA: caPath, AgentVersion: "0.9.2",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.Enrolled || res.Token != "permanent-panel-token" {
+		t.Fatalf("unexpected enrollment result: %#v", res)
+	}
+	if got.Code != "ABCD-EFGH-IJKL-MNOP" || got.Fingerprint != res.Fingerprint || got.Version != "0.9.2" {
+		t.Fatalf("unexpected enrollment request: %#v", got)
+	}
+	cfg, err := LoadConfig(filepath.Join(dir, "config.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Token != "permanent-panel-token" || cfg.TLSCert == "" || cfg.TLSKey == "" {
+		t.Fatalf("unexpected config: %#v", cfg)
 	}
 }
 

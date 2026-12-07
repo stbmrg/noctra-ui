@@ -31,22 +31,24 @@ var templatesFS embed.FS
 var staticFS embed.FS
 
 type Server struct {
-	cfg      *config.Config
-	st       *store.Store
-	mita     mita.Runner
-	key      []byte
-	pages    map[string]*template.Template
-	jobs     *jobManager
-	backups  *backup.Manager
-	updateMu sync.Mutex
-	updating bool
-	backupMu sync.Mutex
-	sys      *sysmon.Sampler
-	sysOnce  sync.Once
-	cascades *cascade.Manager
-	nodes    *nodepkg.Manager
-	nodeMu   sync.Mutex
-	rules    *rules.Manager
+	cfg            *config.Config
+	st             *store.Store
+	mita           mita.Runner
+	key            []byte
+	pages          map[string]*template.Template
+	jobs           *jobManager
+	backups        *backup.Manager
+	updateMu       sync.Mutex
+	updating       bool
+	backupMu       sync.Mutex
+	sys            *sysmon.Sampler
+	sysOnce        sync.Once
+	cascades       *cascade.Manager
+	nodes          *nodepkg.Manager
+	nodeMu         sync.Mutex
+	enrollMu       sync.Mutex
+	enrollAttempts map[string][]time.Time
+	rules          *rules.Manager
 }
 
 func defaultStr(def, v string) string {
@@ -216,6 +218,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /metrics", s.handleMetrics)
 	mux.HandleFunc("GET /api/monitoring", s.handleMonitoringJSON)
+	mux.HandleFunc("POST /api/node/enroll", s.handleNodeEnroll)
 	mux.HandleFunc("GET /lang/{code}", s.handleLang)
 	mux.HandleFunc("GET /theme/{name}", s.handleTheme)
 

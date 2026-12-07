@@ -4,6 +4,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -26,7 +27,7 @@ func newNodesTestServer(t *testing.T) (*Server, *store.Store) {
 		t.Fatal(err)
 	}
 	key := []byte("01234567890123456789012345678901")
-	return New(&config.Config{Version: "0.9.1", DataDir: t.TempDir()}, st, mita.NewMock(), key), st
+	return New(&config.Config{Version: "0.9.2", DataDir: t.TempDir()}, st, mita.NewMock(), key), st
 }
 
 func TestNodesPageRendersAndSavesNode(t *testing.T) {
@@ -37,10 +38,13 @@ func TestNodesPageRendersAndSavesNode(t *testing.T) {
 	if rec.Code != 200 {
 		t.Fatalf("GET /nodes status = %d", rec.Code)
 	}
-	for _, want := range []string{"Управляемые серверы", "noctra-node init", "https://10.0.0.2:2097"} {
+	for _, want := range []string{"Управляемые серверы", "noctra-node init", "https://10.0.0.2:2097", "Одноразовый код", "Способ подключения"} {
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("nodes page misses %q", want)
 		}
+	}
+	if strings.Contains(rec.Body.String(), "1. 1.") {
+		t.Error("setup list numbering is duplicated")
 	}
 
 	enc, _ := cryptox.Encrypt(s.key, "local-password")
@@ -90,6 +94,36 @@ func TestNodesPageRendersAndSavesNode(t *testing.T) {
 	s.handleNodes(rec, edit)
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "exit-2") {
 		t.Fatalf("edit page failed: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestNodeEnrollFormCreatesCode(t *testing.T) {
+	s, st := newNodesTestServer(t)
+	form := url.Values{
+		"name":        {"exit-enroll"},
+		"agent_url":   {"https://10.0.0.9:2097"},
+		"public_host": {"198.51.100.9"},
+		"ports":       {"42242/tcp"},
+		"auth_mode":   {"enroll"},
+		"user_mode":   {"all"},
+	}
+	req := httptest.NewRequest("POST", "/nodes", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	s.handleNodeSave(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "noctra-node init --panel") || !regexp.MustCompile(`[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}`).MatchString(body) {
+		t.Fatalf("enrollment page does not contain a code/command: %s", body)
+	}
+	nodes, err := st.ListNodes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(nodes) != 1 || nodes[0].TokenEnc != "" {
+		t.Fatalf("enrollment node must have no token yet: %#v", nodes)
 	}
 }
 

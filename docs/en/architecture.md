@@ -52,6 +52,7 @@ the problem.
 | `nodes` | managed nodes: agent URL, token, public address, network settings, status |
 | `node_users` | separate per-node user passwords |
 | `node_access` | selected users for the selected-users mode |
+| `node_enrollments` | one-time node enrollment codes: SHA-256, expiry, used timestamp |
 | `config_versions` | mita configuration history and diff |
 | `traffic` | 30-day traffic snapshots per user |
 | `sessions` | token hash, CSRF token, IP/UA, expiry |
@@ -72,6 +73,7 @@ the problem.
 | POST | `/server/history/{id}/rollback` | admin |
 | GET/POST | `/nodes` | admin |
 | POST | `/nodes/{id}/{test,sync,revoke,toggle,delete}` | admin |
+| POST | `/api/node/enroll` | one-time code + rate limit |
 | GET/POST | `/outbounds` | admin |
 | POST | `/outbounds/cascade`, `/outbounds/cascade/{toggle,delete,test}` | admin |
 | GET | `/terminal`, `/terminal/ws` | admin + Origin/WebSocket |

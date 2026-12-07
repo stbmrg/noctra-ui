@@ -21,6 +21,21 @@ type Network struct {
 	TrafficPattern *mita.TrafficPattern `json:"trafficPattern,omitempty"`
 }
 
+// EnrollRequest registers a new agent with a one-time code. The code is bound
+// to a node record in the panel; the permanent token is returned only after a
+// successful registration.
+type EnrollRequest struct {
+	Code        string `json:"code"`
+	Fingerprint string `json:"fingerprint"`
+	Version     string `json:"version,omitempty"`
+}
+
+// EnrollResponse contains the permanent node token. It is returned over HTTPS
+// once and stored by the agent in its root-only config.
+type EnrollResponse struct {
+	Token string `json:"token"`
+}
+
 // SyncRequest replaces the complete user list on a node. Passwords are
 // generated per node by the panel; an agent never receives credentials that
 // belong to another node. Network is omitted for older clients and preserves

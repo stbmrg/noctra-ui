@@ -3,6 +3,7 @@ package store
 import (
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/mita"
 )
@@ -56,6 +57,48 @@ func TestNodesAndNodeUsers(t *testing.T) {
 	}
 	if cred, _ := st.NodeUserByUsername(n.ID, "alice"); cred != nil {
 		t.Fatalf("node_users were not cascaded: %#v", cred)
+	}
+}
+
+func TestNodeEnrollment(t *testing.T) {
+	st, err := Open(filepath.Join(t.TempDir(), "panel.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if err := st.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	n := &Node{Name: "one", AgentURL: "https://10.0.0.1:2097", PublicHost: "198.51.100.1", TokenEnc: "old"}
+	if err := st.SaveNode(n); err != nil {
+		t.Fatal(err)
+	}
+	expires := time.Now().Add(time.Hour)
+	if err := st.CreateNodeEnrollment(n.ID, "hash-one", expires); err != nil {
+		t.Fatal(err)
+	}
+	nodeID, err := st.ConsumeNodeEnrollment("hash-one", "new-token-enc", "fingerprint", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if nodeID != n.ID {
+		t.Fatalf("node id = %d, want %d", nodeID, n.ID)
+	}
+	loaded, err := st.NodeByID(n.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.TokenEnc != "new-token-enc" || loaded.TLSFingerprint != "fingerprint" || loaded.Status != "unknown" {
+		t.Fatalf("enrollment was not applied: %#v", loaded)
+	}
+	if _, err := st.ConsumeNodeEnrollment("hash-one", "other", "other", time.Now()); err == nil {
+		t.Fatal("used enrollment code was accepted twice")
+	}
+	if err := st.CreateNodeEnrollment(n.ID, "hash-expired", time.Now().Add(-time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.ConsumeNodeEnrollment("hash-expired", "x", "x", time.Now()); err == nil {
+		t.Fatal("expired enrollment code was accepted")
 	}
 }
 
