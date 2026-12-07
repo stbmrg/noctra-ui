@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/config"
@@ -45,6 +46,17 @@ type Server struct {
 	runner    mita.Runner
 	allowList []*net.IPNet
 	insecure  bool
+
+	// applyMu serializes config applies: overlapping DescribeConfig →
+	// ReplaceConfig → Stop/Start sequences could otherwise interleave and
+	// leave mita with a half-applied snapshot.
+	applyMu sync.Mutex
+
+	// revMu guards appliedRevision, the last revision the agent applied.
+	// It is intentionally in-memory: after an agent restart the panel re-syncs
+	// within its next pass and the revision is re-confirmed.
+	revMu           sync.Mutex
+	appliedRevision string
 }
 
 var userNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$`)
@@ -144,9 +156,9 @@ func (s *Server) remoteAllowed(r *http.Request) bool {
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
-	out := nodeapi.Health{OK: true, AgentVersion: config.Version}
+	out := nodeapi.Health{OK: false, AgentVersion: config.Version, CheckedAt: time.Now().UTC().Format(time.RFC3339)}
+	out.AppliedRevision = s.revision()
 	if !s.runner.Available() {
-		out.OK = false
 		out.Status = "UNKNOWN"
 		out.Systemd = "unknown"
 		out.Error = "mita binary is not available"
@@ -154,15 +166,21 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var errs []string
+	statusOK := false
 	if status, err := s.runner.Status(ctx); err != nil {
 		errs = append(errs, err.Error())
+		out.Status = "UNKNOWN"
 	} else {
 		out.Status = status
+		statusOK = status == "RUNNING"
 	}
+	systemdOK := false
 	if systemd, err := s.runner.SystemdActive(ctx); err != nil {
 		errs = append(errs, err.Error())
+		out.Systemd = "unknown"
 	} else {
 		out.Systemd = systemd
+		systemdOK = systemd == "active"
 	}
 	if version, err := s.runner.Version(ctx); err != nil {
 		errs = append(errs, err.Error())
@@ -174,6 +192,10 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	} else {
 		out.UserCount = len(users)
 	}
+	// OK means "this node is verified to serve clients". Errors while reading
+	// the version or the user list are reported but do not make a serving
+	// node unhealthy; a stopped or unknown mita does.
+	out.OK = statusOK && systemdOK
 	if len(errs) > 0 {
 		out.Error = strings.Join(errs, "; ")
 	}
@@ -200,12 +222,20 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, nodeapi.APIError{Error: err.Error()})
 		return
 	}
+	s.applyMu.Lock()
 	status, err := s.applyUsers(ctx, req.Users, req.Network)
+	if err == nil {
+		s.setRevision(req.Revision)
+	}
+	s.applyMu.Unlock()
 	if err != nil {
 		writeJSON(w, http.StatusBadGateway, nodeapi.APIError{Error: err.Error()})
 		return
 	}
-	writeJSON(w, http.StatusOK, nodeapi.SyncResponse{OK: true, Status: status, UserCount: len(req.Users)})
+	ok := status == "RUNNING" || (len(req.Users) == 0 && mitaIdle(status))
+	writeJSON(w, http.StatusOK, nodeapi.SyncResponse{
+		OK: ok, Status: status, UserCount: len(req.Users), Revision: req.Revision,
+	})
 }
 
 func validateUsers(users []nodeapi.User) error {
@@ -337,11 +367,18 @@ func (s *Server) applyUsers(ctx context.Context, users []nodeapi.User, network *
 				return "", fmt.Errorf("stop mita: %w", err)
 			}
 		}
-		return "STOPPED", nil
+		status, err := s.runner.Status(ctx)
+		if err != nil {
+			return "UNKNOWN", fmt.Errorf("verify mita stopped: %w", err)
+		}
+		if !mitaIdle(status) {
+			return status, fmt.Errorf("mita is %s after stop; expected idle with zero users", status)
+		}
+		return status, nil
 	}
 	status, err := s.runner.Status(ctx)
 	if err != nil {
-		return "UNKNOWN", nil
+		return "UNKNOWN", fmt.Errorf("read mita status: %w", err)
 	}
 	if restart && status == "RUNNING" {
 		if err := s.runner.Stop(ctx); err != nil {
@@ -353,9 +390,56 @@ func (s *Server) applyUsers(ctx context.Context, users []nodeapi.User, network *
 		if err := s.runner.Start(ctx); err != nil {
 			return status, fmt.Errorf("start mita: %w", err)
 		}
-		status = "RUNNING"
+		status = s.waitRunning(ctx)
+		if status != "RUNNING" {
+			return status, fmt.Errorf("mita did not reach RUNNING after start (status %s)", status)
+		}
 	}
 	return status, nil
+}
+
+// mitaIdle reports whether a status means "not serving", which is expected
+// when a node intentionally has zero users.
+func mitaIdle(status string) bool {
+	return status == "STOPPED" || status == "IDLE"
+}
+
+// waitRunning re-reads the mita status a few times after start; a single
+// status call right after Start can race the daemon startup.
+func (s *Server) waitRunning(ctx context.Context) string {
+	status := "UNKNOWN"
+	for i := 0; i < 6; i++ {
+		select {
+		case <-ctx.Done():
+			return "UNKNOWN"
+		case <-time.After(400 * time.Millisecond):
+		}
+		st, err := s.runner.Status(ctx)
+		if err != nil {
+			status = "UNKNOWN"
+			continue
+		}
+		status = st
+		if st == "RUNNING" {
+			return st
+		}
+	}
+	return status
+}
+
+func (s *Server) revision() string {
+	s.revMu.Lock()
+	defer s.revMu.Unlock()
+	return s.appliedRevision
+}
+
+func (s *Server) setRevision(rev string) {
+	if rev == "" {
+		return
+	}
+	s.revMu.Lock()
+	s.appliedRevision = rev
+	s.revMu.Unlock()
 }
 
 // Serve starts the agent. TLS is required for a real deployment.

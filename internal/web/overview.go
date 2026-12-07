@@ -109,6 +109,16 @@ func effectiveHost(s *Server) string {
 
 func (s *Server) startBackground() {
 	s.systemSampler()
+	// Commit-confirm watchdog: restores unconfirmed node network changes.
+	go func() {
+		ticker := time.NewTicker(30 * time.Second)
+		defer ticker.Stop()
+		for range ticker.C {
+			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+			s.revertExpiredNodeChanges(ctx)
+			cancel()
+		}
+	}()
 	go func() {
 		ticker := time.NewTicker(5 * time.Minute)
 		defer ticker.Stop()

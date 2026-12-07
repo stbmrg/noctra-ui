@@ -2,7 +2,12 @@ package web
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
+	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -120,6 +125,36 @@ func nodeNetwork(node *store.Node) *nodeapi.Network {
 	}
 }
 
+// desiredNodeRevision hashes the exact snapshot the panel wants a node to
+// apply. Passwords are included (a rotated credential is a new revision), the
+// user list is sorted for determinism and the network section mirrors what the
+// agent will write into the mita config.
+func desiredNodeRevision(users []nodeapi.User, network *nodeapi.Network) string {
+	cp := append([]nodeapi.User(nil), users...)
+	sort.Slice(cp, func(i, j int) bool { return cp[i].Name < cp[j].Name })
+	payload, _ := json.Marshal(struct {
+		Users   []nodeapi.User
+		Network *nodeapi.Network
+	}{cp, network})
+	sum := sha256.Sum256(payload)
+	return hex.EncodeToString(sum[:])[:32]
+}
+
+// nodeStatusFromHealth maps an agent response to the panel status.
+//
+//	online   — the agent confirms mita is serving
+//	degraded — the agent is reachable but mita is stopped or unknown
+//	offline  — the agent cannot be reached at all
+func nodeStatusFromHealth(h nodeapi.Health, err error) string {
+	if err != nil {
+		return "offline"
+	}
+	if h.OK {
+		return "online"
+	}
+	return "degraded"
+}
+
 func (s *Server) syncNode(ctx context.Context, node *store.Node) error {
 	users, err := s.nodeUsers(node)
 	if err != nil {
@@ -132,7 +167,9 @@ func (s *Server) syncNodeWithUsers(ctx context.Context, node *store.Node, users 
 	if s.nodes == nil {
 		return fmt.Errorf("node manager is unavailable")
 	}
-	result, err := s.nodes.Sync(ctx, node, users, network)
+	revision := desiredNodeRevision(users, network)
+	_ = s.st.SetNodeDesiredRevision(node.ID, revision)
+	result, err := s.nodes.Sync(ctx, node, users, network, revision)
 	now := time.Now().UTC().Format(time.RFC3339)
 	if err != nil {
 		_ = s.st.SetNodeStatus(node.ID, "offline", err.Error(), now, "")
@@ -141,11 +178,20 @@ func (s *Server) syncNodeWithUsers(ctx context.Context, node *store.Node, users 
 	if !result.OK {
 		msg := result.Error
 		if msg == "" {
-			msg = "node rejected the user list"
+			state := strings.TrimSpace(result.Status)
+			if state == "" {
+				state = "unknown"
+			}
+			msg = fmt.Sprintf("mita state after sync is %s", state)
 		}
-		_ = s.st.SetNodeStatus(node.ID, "offline", msg, now, "")
+		_ = s.st.SetNodeStatus(node.ID, "degraded", msg, now, "")
 		return fmt.Errorf("%s", msg)
 	}
+	applied := result.Revision
+	if applied == "" {
+		applied = revision
+	}
+	_ = s.st.SetNodeAppliedRevision(node.ID, applied)
 	_ = s.st.SetNodeStatus(node.ID, "online", "", now, now)
 	return nil
 }
@@ -163,15 +209,21 @@ func (s *Server) checkNodeAsync(id int64) {
 		}
 		health, err := s.nodes.Check(healthCtx, node)
 		now := time.Now().UTC().Format(time.RFC3339)
+		status := nodeStatusFromHealth(health, err)
+		msg := ""
 		if err != nil {
-			_ = s.st.SetNodeStatus(id, "offline", err.Error(), now, "")
-			return
+			msg = err.Error()
+		} else if !health.OK {
+			msg = health.Error
+			if msg == "" {
+				state := strings.TrimSpace(health.Status)
+				if state == "" {
+					state = "unknown"
+				}
+				msg = fmt.Sprintf("mita state is %s", state)
+			}
 		}
-		status := "offline"
-		if health.OK {
-			status = "online"
-		}
-		_ = s.st.SetNodeStatus(id, status, health.Error, now, "")
+		_ = s.st.SetNodeStatus(id, status, msg, now, "")
 		if health.OK {
 			syncCtx, syncCancel := context.WithTimeout(context.Background(), 45*time.Second)
 			defer syncCancel()
@@ -188,30 +240,38 @@ func (s *Server) syncNodesAsync() {
 		return
 	}
 	if !s.nodeMu.TryLock() {
+		// A wave is already running; make sure it runs once more so the
+		// latest change is delivered instead of being dropped.
+		s.nodeSyncPending.Store(true)
 		return
 	}
 	go func() {
 		defer s.nodeMu.Unlock()
-		ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-		defer cancel()
-		nodes, err := s.st.ListNodes()
-		if err != nil {
-			return
-		}
-		var wg sync.WaitGroup
-		for _, node := range nodes {
-			if !node.Enabled {
-				continue
+		for {
+			s.nodeSyncPending.Store(false)
+			ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+			nodes, err := s.st.ListNodes()
+			if err == nil {
+				var wg sync.WaitGroup
+				for _, node := range nodes {
+					if !node.Enabled {
+						continue
+					}
+					wg.Add(1)
+					go func(n *store.Node) {
+						defer wg.Done()
+						nctx, ncancel := context.WithTimeout(ctx, 45*time.Second)
+						defer ncancel()
+						_ = s.syncNode(nctx, n)
+					}(node)
+				}
+				wg.Wait()
 			}
-			wg.Add(1)
-			go func(n *store.Node) {
-				defer wg.Done()
-				nctx, ncancel := context.WithTimeout(ctx, 45*time.Second)
-				defer ncancel()
-				_ = s.syncNode(nctx, n)
-			}(node)
+			cancel()
+			if !s.nodeSyncPending.Load() {
+				return
+			}
 		}
-		wg.Wait()
 	}()
 }
 

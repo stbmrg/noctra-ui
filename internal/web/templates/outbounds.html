@@ -396,4 +396,79 @@
     </footer>
   </div>
 </dialog>
+
+<section class="card" id="route-explain">
+  <div class="card-head"><h2>{{.T "outbounds.explain_title"}}</h2><span class="badge badge-muted">{{.T "outbounds.explain_badge"}}</span></div>
+  <div class="card-body stack">
+    <p class="hint">{{.T "outbounds.explain_intro"}}</p>
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "outbounds.explain_domain"}}</span><input class="input mono" id="explain-domain" placeholder="youtube.com"></label>
+      <label class="field"><span>{{.T "outbounds.explain_format"}}</span>
+        <select class="select" id="explain-format">
+          <option value="clash">mihomo / Clash Meta</option>
+          <option value="hiddify">Hiddify (sing-box)</option>
+          <option value="json">client.json</option>
+        </select>
+      </label>
+    </div>
+    <div class="actions"><button class="btn btn-primary" type="button" id="explain-run">{{.T "outbounds.explain_run"}}</button></div>
+    <ul class="stack" id="explain-steps" hidden></ul>
+    <div class="banner banner-info" id="explain-conclusion" hidden></div>
+    <small class="hint">{{.T "outbounds.explain_disclaimer"}}</small>
+  </div>
+</section>
+<script>
+(function () {
+  var btn = document.getElementById("explain-run");
+  if (!btn) return;
+  var steps = document.getElementById("explain-steps");
+  var concl = document.getElementById("explain-conclusion");
+  btn.addEventListener("click", function () {
+    var domain = document.getElementById("explain-domain").value.trim();
+    var format = document.getElementById("explain-format").value;
+    steps.hidden = false;
+    steps.innerHTML = "";
+    fetch("/outbounds/explain?domain=" + encodeURIComponent(domain) + "&format=" + encodeURIComponent(format), { headers: { Accept: "application/json" }, cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("invalid domain");
+        return r.json();
+      })
+      .then(function (d) {
+        (d.steps || []).forEach(function (st) {
+          var li = document.createElement("li");
+          li.textContent = (st.status === "ok" ? "✓ " : st.status === "warn" ? "⚠ " : "· ") + st.detail;
+          steps.appendChild(li);
+        });
+        concl.hidden = false;
+        concl.textContent = "→ " + d.conclusion;
+      })
+      .catch(function (e) {
+        var li = document.createElement("li");
+        li.className = "cascade-error";
+        li.textContent = String(e.message || e);
+        steps.appendChild(li);
+        concl.hidden = true;
+      });
+  });
+})();
+</script>
+{{if $d.Compat}}
+<section class="card" id="compat">
+  <div class="card-head"><h2>{{.T "outbounds.compat_title"}}</h2><span class="badge badge-muted">{{.T "outbounds.compat_badge"}}</span></div>
+  <div class="card-body stack">
+    <p class="hint">{{.T "outbounds.compat_intro"}}</p>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>{{.T "outbounds.compat_feature"}}</th><th>mihomo / Clash Meta</th><th>Hiddify (sing-box)</th><th>{{.T "outbounds.compat_official"}}</th><th>{{.T "outbounds.compat_links"}}</th></tr></thead>
+        <tbody>
+          {{range $d.Compat.Rows}}<tr><td>{{.Feature}}</td><td>{{.Clash}}</td><td>{{.Hiddify}}</td><td>{{.Official}}</td><td>{{.Links}}</td></tr>{{end}}
+        </tbody>
+      </table>
+    </div>
+    {{range $d.Compat.Findings}}
+    <div class="banner {{if eq .Status "warn"}}banner-warn{{else}}banner-info{{end}}">{{if eq .Status "warn"}}{{template "i-alert"}}{{else}}{{template "i-info"}}{{end}} {{.Text}}</div>
+    {{end}}
+  </div>
+</section>
+{{end}}
 {{end}}

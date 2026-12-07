@@ -58,6 +58,15 @@ func (s *Server) enrollmentAllowed(ip string) bool {
 		return false
 	}
 	s.enrollAttempts[ip] = append(kept, now)
+	// Bound memory under a distributed spray: drop stale per-IP buckets when
+	// the map grows beyond a sane size.
+	if len(s.enrollAttempts) > 4096 {
+		for k, v := range s.enrollAttempts {
+			if len(v) == 0 || !v[len(v)-1].After(cutoff) {
+				delete(s.enrollAttempts, k)
+			}
+		}
+	}
 	return true
 }
 

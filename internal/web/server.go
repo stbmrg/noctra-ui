@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/backup"
@@ -31,24 +32,26 @@ var templatesFS embed.FS
 var staticFS embed.FS
 
 type Server struct {
-	cfg            *config.Config
-	st             *store.Store
-	mita           mita.Runner
-	key            []byte
-	pages          map[string]*template.Template
-	jobs           *jobManager
-	backups        *backup.Manager
-	updateMu       sync.Mutex
-	updating       bool
-	backupMu       sync.Mutex
-	sys            *sysmon.Sampler
-	sysOnce        sync.Once
-	cascades       *cascade.Manager
-	nodes          *nodepkg.Manager
-	nodeMu         sync.Mutex
-	enrollMu       sync.Mutex
-	enrollAttempts map[string][]time.Time
-	rules          *rules.Manager
+	cfg             *config.Config
+	st              *store.Store
+	mita            mita.Runner
+	key             []byte
+	pages           map[string]*template.Template
+	jobs            *jobManager
+	backups         *backup.Manager
+	updateMu        sync.Mutex
+	updating        bool
+	backupMu        sync.Mutex
+	sys             *sysmon.Sampler
+	sysOnce         sync.Once
+	cascades        *cascade.Manager
+	nodes           *nodepkg.Manager
+	nodeMu          sync.Mutex
+	nodeSyncPending atomic.Bool
+	enrollMu        sync.Mutex
+	enrollAttempts  map[string][]time.Time
+	subLimiter      *subRateLimiter
+	rules           *rules.Manager
 }
 
 func defaultStr(def, v string) string {
@@ -66,7 +69,7 @@ func divide(a, b int) int {
 }
 
 func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *Server {
-	s := &Server{cfg: cfg, st: st, mita: runner, key: key, jobs: newJobManager()}
+	s := &Server{cfg: cfg, st: st, mita: runner, key: key, jobs: newJobManager(), subLimiter: newSubRateLimiter()}
 	s.cascades = cascade.NewManager(cfg.DataDir, cfg.MieruBin)
 	s.nodes = nodepkg.NewManager(st, key)
 	s.rules = rules.NewManager(cfg.DataDir)
@@ -87,6 +90,8 @@ func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *S
 		"f2":               func(v float64) string { return fmt.Sprintf("%.2f", v) },
 		"rate":             func(v float64) string { return mita.HumanBytes(int64(v)) + "/s" },
 		"div":              divide,
+		"nodePending":      nodePendingConfirm,
+		"nodeDrift":        nodeRevisionDrift,
 		"list":             func(items ...string) []string { return items },
 		"safeURL":          func(s string) template.URL { return template.URL(s) },
 		"statusText":       statusText,
@@ -248,7 +253,12 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /nodes/{id}/revoke", s.auth(http.HandlerFunc(s.handleNodeRevoke)))
 	mux.Handle("POST /nodes/{id}/toggle", s.auth(http.HandlerFunc(s.handleNodeToggle)))
 	mux.Handle("POST /nodes/{id}/delete", s.auth(http.HandlerFunc(s.handleNodeDelete)))
+	mux.Handle("POST /nodes/{id}/confirm", s.auth(http.HandlerFunc(s.handleNodeConfirm)))
+	mux.Handle("POST /nodes/{id}/rollback", s.auth(http.HandlerFunc(s.handleNodeRollback)))
+	mux.Handle("GET /nodes/{id}/diagnose", s.auth(http.HandlerFunc(s.handleNodeDiagnose)))
+	mux.Handle("POST /nodes/rollout", s.auth(http.HandlerFunc(s.handleNodeRollout)))
 	mux.Handle("GET /outbounds", s.auth(http.HandlerFunc(s.handleOutbounds)))
+	mux.Handle("GET /outbounds/explain", s.auth(http.HandlerFunc(s.handleOutboundsExplain)))
 	mux.Handle("POST /outbounds", s.auth(http.HandlerFunc(s.handleOutboundsSave)))
 	mux.Handle("POST /outbounds/endpoints", s.auth(http.HandlerFunc(s.handleEndpointsSave)))
 	mux.Handle("POST /outbounds/cascade", s.auth(http.HandlerFunc(s.handleCascadeSave)))

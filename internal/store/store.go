@@ -256,6 +256,10 @@ func (s *Store) Migrate() error {
 		{"mtu", "INTEGER NOT NULL DEFAULT 1400"},
 		{"traffic_pattern", "TEXT NOT NULL DEFAULT ''"},
 		{"network_configured", "INTEGER NOT NULL DEFAULT 0"},
+		{"applied_revision", "TEXT NOT NULL DEFAULT ''"},
+		{"desired_revision", "TEXT NOT NULL DEFAULT ''"},
+		{"pending_confirm_until", "TEXT NOT NULL DEFAULT ''"},
+		{"rollback_network", "TEXT NOT NULL DEFAULT ''"},
 	} {
 		if err := s.ensureColumn("nodes", column.name, column.def); err != nil {
 			return fmt.Errorf("migrate nodes.%s: %w", column.name, err)
@@ -786,29 +790,34 @@ func (s *Store) ReplaceEndpoints(endpoints []*Endpoint) error {
 // address is private management traffic; PublicHost/PortBindings are what
 // clients receive in a subscription.
 type Node struct {
-	ID                int64
-	Name              string
-	AgentURL          string
-	PublicHost        string
-	PortBindings      []mita.PortBinding
-	TokenEnc          string
-	TLSFingerprint    string
-	UserMode          string // all | selected
-	MTU               int32
-	TrafficPattern    *mita.TrafficPattern
-	NetworkConfigured bool
-	Enabled           bool
-	Status            string
-	LastError         string
-	LastSync          string
-	LastCheck         string
-	CreatedAt         string
-	UpdatedAt         string
+	ID                  int64
+	Name                string
+	AgentURL            string
+	PublicHost          string
+	PortBindings        []mita.PortBinding
+	TokenEnc            string
+	TLSFingerprint      string
+	UserMode            string // all | selected
+	MTU                 int32
+	TrafficPattern      *mita.TrafficPattern
+	NetworkConfigured   bool
+	Enabled             bool
+	Status              string
+	LastError           string
+	LastSync            string
+	LastCheck           string
+	AppliedRevision     string
+	DesiredRevision     string
+	PendingConfirmUntil string
+	RollbackNetwork     string
+	CreatedAt           string
+	UpdatedAt           string
 }
 
 const nodeColumns = `id, name, agent_url, public_host, port_bindings, token_enc,
 	tls_fingerprint, user_mode, mtu, traffic_pattern, network_configured, enabled, status, last_error,
-	last_sync, last_check, created_at, updated_at`
+	last_sync, last_check, applied_revision, desired_revision, pending_confirm_until, rollback_network,
+	created_at, updated_at`
 
 func scanNode(sc scanner) (*Node, error) {
 	var n Node
@@ -817,7 +826,8 @@ func scanNode(sc scanner) (*Node, error) {
 	var mtu int64
 	if err := sc.Scan(&n.ID, &n.Name, &n.AgentURL, &n.PublicHost, &raw, &n.TokenEnc,
 		&n.TLSFingerprint, &n.UserMode, &mtu, &trafficRaw, &networkConfigured, &enabled, &n.Status,
-		&n.LastError, &n.LastSync, &n.LastCheck, &n.CreatedAt, &n.UpdatedAt); err != nil {
+		&n.LastError, &n.LastSync, &n.LastCheck, &n.AppliedRevision, &n.DesiredRevision,
+		&n.PendingConfirmUntil, &n.RollbackNetwork, &n.CreatedAt, &n.UpdatedAt); err != nil {
 		return nil, err
 	}
 	if err := json.Unmarshal([]byte(raw), &n.PortBindings); err != nil {
@@ -895,11 +905,13 @@ func (s *Store) SaveNode(n *Node) error {
 		n.CreatedAt = now
 		res, err := s.db.Exec(`INSERT INTO nodes(name, agent_url, public_host, port_bindings, token_enc,
 			tls_fingerprint, user_mode, mtu, traffic_pattern, network_configured, enabled, status,
-			last_error, last_sync, last_check, created_at, updated_at)
-			VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			last_error, last_sync, last_check, applied_revision, desired_revision, pending_confirm_until,
+			rollback_network, created_at, updated_at)
+			VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			n.Name, n.AgentURL, n.PublicHost, string(raw), n.TokenEnc, n.TLSFingerprint,
 			n.UserMode, n.MTU, trafficRaw, boolInt(n.NetworkConfigured), boolInt(n.Enabled),
-			n.Status, n.LastError, n.LastSync, n.LastCheck, n.CreatedAt, n.UpdatedAt)
+			n.Status, n.LastError, n.LastSync, n.LastCheck, n.AppliedRevision, n.DesiredRevision,
+			n.PendingConfirmUntil, n.RollbackNetwork, n.CreatedAt, n.UpdatedAt)
 		if err != nil {
 			return err
 		}
@@ -909,10 +921,12 @@ func (s *Store) SaveNode(n *Node) error {
 	_, err = s.db.Exec(`UPDATE nodes SET name = ?, agent_url = ?, public_host = ?, port_bindings = ?,
 		token_enc = ?, tls_fingerprint = ?, user_mode = ?, mtu = ?, traffic_pattern = ?,
 		network_configured = ?, enabled = ?, status = ?, last_error = ?, last_sync = ?, last_check = ?,
+		applied_revision = ?, desired_revision = ?, pending_confirm_until = ?, rollback_network = ?,
 		updated_at = ? WHERE id = ?`,
 		n.Name, n.AgentURL, n.PublicHost, string(raw), n.TokenEnc, n.TLSFingerprint,
 		n.UserMode, n.MTU, trafficRaw, boolInt(n.NetworkConfigured), boolInt(n.Enabled),
-		n.Status, n.LastError, n.LastSync, n.LastCheck, n.UpdatedAt, n.ID)
+		n.Status, n.LastError, n.LastSync, n.LastCheck, n.AppliedRevision, n.DesiredRevision,
+		n.PendingConfirmUntil, n.RollbackNetwork, n.UpdatedAt, n.ID)
 	return err
 }
 
@@ -926,6 +940,57 @@ func (s *Store) SetNodeStatus(id int64, status, lastError, lastCheck, lastSync s
 		last_sync = CASE WHEN ? = '' THEN last_sync ELSE ? END, updated_at = ? WHERE id = ?`,
 		status, lastError, lastCheck, lastSync, lastSync, time.Now().UTC().Format(timeLayout), id)
 	return err
+}
+
+// SetNodeDesiredRevision records the snapshot the panel wants to apply. It is
+// written before a sync attempt, so a failed delivery is visible as drift even
+// when the agent still reports an older applied revision.
+func (s *Store) SetNodeDesiredRevision(id int64, revision string) error {
+	_, err := s.db.Exec(`UPDATE nodes SET desired_revision = ?, updated_at = ? WHERE id = ?`,
+		revision, time.Now().UTC().Format(timeLayout), id)
+	return err
+}
+
+// SetNodeAppliedRevision records the revision the agent confirmed after a
+// successful sync.
+func (s *Store) SetNodeAppliedRevision(id int64, revision string) error {
+	_, err := s.db.Exec(`UPDATE nodes SET applied_revision = ?, updated_at = ? WHERE id = ?`,
+		revision, time.Now().UTC().Format(timeLayout), id)
+	return err
+}
+
+// SetNodePendingConfirm stores the rollback snapshot and the commit-confirm
+// deadline for a risky network change.
+func (s *Store) SetNodePendingConfirm(id int64, until, rollbackJSON string) error {
+	_, err := s.db.Exec(`UPDATE nodes SET pending_confirm_until = ?, rollback_network = ?, updated_at = ? WHERE id = ?`,
+		until, rollbackJSON, time.Now().UTC().Format(timeLayout), id)
+	return err
+}
+
+// ClearNodePendingConfirm drops the pending confirmation and its snapshot.
+func (s *Store) ClearNodePendingConfirm(id int64) error {
+	_, err := s.db.Exec(`UPDATE nodes SET pending_confirm_until = '', rollback_network = '', updated_at = ? WHERE id = ?`,
+		time.Now().UTC().Format(timeLayout), id)
+	return err
+}
+
+// ListNodesPastConfirm returns nodes whose commit-confirm deadline has passed.
+func (s *Store) ListNodesPastConfirm(now string) ([]*Node, error) {
+	rows, err := s.db.Query(`SELECT `+nodeColumns+` FROM nodes
+		WHERE pending_confirm_until <> '' AND pending_confirm_until <= ? ORDER BY id`, now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]*Node, 0)
+	for rows.Next() {
+		n, err := scanNode(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, n)
+	}
+	return out, rows.Err()
 }
 
 // NodeUser is a per-node credential. The password is encrypted with the

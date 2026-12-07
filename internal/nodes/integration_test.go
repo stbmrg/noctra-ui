@@ -42,9 +42,12 @@ func TestPanelClientAndAgentIntegration(t *testing.T) {
 	}}, &nodeapi.Network{
 		PortBindings: []mita.PortBinding{{Port: 43333, Protocol: "TCP"}},
 		MTU:          1300,
-	})
+	}, "rev-test-1")
 	if err != nil || !result.OK {
 		t.Fatalf("sync: %v %#v", err, result)
+	}
+	if result.Revision != "rev-test-1" {
+		t.Fatalf("revision echo: %#v", result)
 	}
 	raw, err := mock.DescribeConfig(context.Background())
 	if err != nil {

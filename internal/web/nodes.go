@@ -25,6 +25,7 @@ type nodesPageData struct {
 	AuthMode   string
 	Enrollment *nodeEnrollmentView
 	Errors     []string
+	JobID      string
 }
 
 func nodeStatusText(status, lang string) string {
@@ -33,6 +34,8 @@ func nodeStatusText(status, lang string) string {
 		return T(lang, "nodes.status_online")
 	case "offline":
 		return T(lang, "nodes.status_offline")
+	case "degraded":
+		return T(lang, "nodes.status_degraded")
 	case "syncing":
 		return T(lang, "nodes.status_syncing")
 	default:
@@ -63,9 +66,11 @@ func (s *Server) nodesData(editID int64) *nodesPageData {
 func (s *Server) handleNodes(w http.ResponseWriter, r *http.Request) {
 	lang := s.lang(r)
 	editID := int64(parseIntDefault(r.URL.Query().Get("edit"), 0))
+	d := s.nodesData(editID)
+	d.JobID = strings.TrimSpace(r.URL.Query().Get("job"))
 	s.render(w, r, "nodes", pageData{
 		Title: T(lang, "nodes.title"), Active: "nodes",
-		Data: s.nodesData(editID),
+		Data: d,
 	})
 }
 
@@ -244,6 +249,10 @@ func parseNodeForm(r *http.Request, existing *store.Node, lang string) (*store.N
 		n.LastError = existing.LastError
 		n.LastSync = existing.LastSync
 		n.LastCheck = existing.LastCheck
+		n.AppliedRevision = existing.AppliedRevision
+		n.DesiredRevision = existing.DesiredRevision
+		n.PendingConfirmUntil = existing.PendingConfirmUntil
+		n.RollbackNetwork = existing.RollbackNetwork
 		n.CreatedAt = existing.CreatedAt
 		if n.AgentURL != existing.AgentURL || n.TLSFingerprint != existing.TLSFingerprint {
 			n.Status = "unknown"
@@ -282,6 +291,16 @@ func (s *Server) handleNodeSave(w http.ResponseWriter, r *http.Request) {
 		n.Status = "unknown"
 		n.LastSync = ""
 		n.LastError = ""
+	}
+	// A changed network opens a commit-confirm window: unless the admin
+	// confirms within nodeConfirmWindow, the previous ports/MTU/traffic
+	// pattern are restored automatically.
+	if existing != nil && existing.NetworkConfigured && !nodePendingConfirm(existing) &&
+		nodeNetworkSignature(n) != nodeNetworkSignature(existing) {
+		if snap := networkSnapshot(existing); snap != "" {
+			n.PendingConfirmUntil = time.Now().UTC().Add(nodeConfirmWindow).Format(time.RFC3339)
+			n.RollbackNetwork = snap
+		}
 	}
 	nodes, _ := s.st.ListNodes()
 	for _, other := range nodes {
@@ -368,23 +387,26 @@ func (s *Server) handleNodeTest(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
 	health, checkErr := s.nodes.Check(ctx, n)
-	status := "offline"
-	if checkErr == nil && health.OK {
-		status = "online"
-	}
+	status := nodeStatusFromHealth(health, checkErr)
 	msg := ""
 	if checkErr != nil {
 		msg = checkErr.Error()
-	} else if health.Error != "" {
+	} else if !health.OK {
 		msg = health.Error
+		if msg == "" {
+			msg = fmt.Sprintf("mita state is %s", blank(health.Status))
+		}
 	}
 	_ = s.st.SetNodeStatus(id, status, msg, time.Now().UTC().Format(time.RFC3339), "")
 	_ = s.st.Audit(actorName(adminFrom(r)), "node_check", n.Name+": "+status, s.clientIP(r))
-	if status == "online" {
+	switch status {
+	case "online":
 		http.Redirect(w, r, "/nodes?m=nodes.online", http.StatusSeeOther)
-		return
+	case "degraded":
+		http.Redirect(w, r, "/nodes?e=nodes.check_degraded", http.StatusSeeOther)
+	default:
+		http.Redirect(w, r, "/nodes?e=nodes.offline", http.StatusSeeOther)
 	}
-	http.Redirect(w, r, "/nodes?e=nodes.offline", http.StatusSeeOther)
 }
 
 func (s *Server) handleNodeSync(w http.ResponseWriter, r *http.Request) {
@@ -401,7 +423,6 @@ func (s *Server) handleNodeSync(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 	defer cancel()
 	if err := s.syncNode(ctx, n); err != nil {
-		_ = s.st.SetNodeStatus(id, "offline", err.Error(), time.Now().UTC().Format(time.RFC3339), "")
 		http.Redirect(w, r, "/nodes?e=nodes.sync_failed", http.StatusSeeOther)
 		return
 	}

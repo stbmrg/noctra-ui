@@ -224,3 +224,103 @@ func TestInitCreatesPrivateConfig(t *testing.T) {
 		t.Fatalf("config permissions: %v %v", info, err)
 	}
 }
+
+func TestAgentHealthDegradedWhenStopped(t *testing.T) {
+	agent, mock := testAgent(t)
+	_ = mock.Stop(context.Background())
+	srv := httptest.NewServer(agent.Handler())
+	defer srv.Close()
+
+	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/v1/health", nil)
+	req.Header.Set("Authorization", "Bearer "+strings.Repeat("t", 40))
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var health nodeapi.Health
+	if err := json.NewDecoder(resp.Body).Decode(&health); err != nil {
+		t.Fatal(err)
+	}
+	if health.OK {
+		t.Fatalf("stopped mita must not report OK: %#v", health)
+	}
+	if health.Status != "IDLE" {
+		t.Fatalf("status = %q, want IDLE", health.Status)
+	}
+}
+
+func TestAgentSyncEchoesRevision(t *testing.T) {
+	agent, _ := testAgent(t)
+	srv := httptest.NewServer(agent.Handler())
+	defer srv.Close()
+
+	body := `{"users":[{"name":"alice","password":"password-123"}],"revision":"rev-42"}`
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/v1/sync", strings.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+strings.Repeat("t", 40))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("sync status = %d", resp.StatusCode)
+	}
+	var result nodeapi.SyncResponse
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if !result.OK || result.Revision != "rev-42" || result.Status != "RUNNING" {
+		t.Fatalf("unexpected sync response: %#v", result)
+	}
+
+	hreq, _ := http.NewRequest(http.MethodGet, srv.URL+"/v1/health", nil)
+	hreq.Header.Set("Authorization", "Bearer "+strings.Repeat("t", 40))
+	hresp, err := http.DefaultClient.Do(hreq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer hresp.Body.Close()
+	var health nodeapi.Health
+	if err := json.NewDecoder(hresp.Body).Decode(&health); err != nil {
+		t.Fatal(err)
+	}
+	if health.AppliedRevision != "rev-42" {
+		t.Fatalf("applied revision = %q", health.AppliedRevision)
+	}
+}
+
+type idleOnlyRunner struct {
+	mita.Runner
+}
+
+func (r idleOnlyRunner) Available() bool                                   { return true }
+func (r idleOnlyRunner) Status(ctx context.Context) (string, error)        { return "IDLE", nil }
+func (r idleOnlyRunner) SystemdActive(ctx context.Context) (string, error) { return "active", nil }
+func (r idleOnlyRunner) Start(ctx context.Context) error                   { return nil }
+
+func TestAgentSyncFailsWhenMitaDoesNotReachRunning(t *testing.T) {
+	mock := mita.NewMock()
+	agent, err := NewWithRunner(Config{
+		Listen: "127.0.0.1:0", Token: strings.Repeat("t", 40),
+	}, true, idleOnlyRunner{mock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(agent.Handler())
+	defer srv.Close()
+
+	body := `{"users":[{"name":"alice","password":"password-123"}],"revision":"rev-x"}`
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/v1/sync", strings.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+strings.Repeat("t", 40))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusBadGateway {
+		t.Fatalf("sync status = %d, want 502 (mita never RUNNING)", resp.StatusCode)
+	}
+}

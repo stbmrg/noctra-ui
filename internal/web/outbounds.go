@@ -21,6 +21,7 @@ type outboundsPageData struct {
 	Cascade        *cascadeView
 	CascadeActive  bool
 	HasCascadeRule bool
+	Compat         *compatReport
 }
 
 func (s *Server) outboundsData() *outboundsPageData {
@@ -60,6 +61,7 @@ func splitValues(v string) []string {
 func (s *Server) handleOutbounds(w http.ResponseWriter, r *http.Request) {
 	lang := s.lang(r)
 	data := s.outboundsData()
+	data.Compat = s.compatReport(lang)
 	editID := int64(parseIntDefault(r.URL.Query().Get("cascade"), 0))
 	data.Cascade = s.cascadeViewData(r.Context(), editID)
 	s.render(w, r, "outbounds", pageData{

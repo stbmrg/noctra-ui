@@ -73,6 +73,10 @@ func subscriptionHeaders(w http.ResponseWriter, v *userView) {
 }
 
 func (s *Server) handleSubscription(w http.ResponseWriter, r *http.Request) {
+	if !s.subscriptionAllowed(r) {
+		http.Error(w, "too many requests", http.StatusTooManyRequests)
+		return
+	}
 	u, v := s.subscriptionUser(r)
 	lang := s.lang(r)
 	if u == nil {
@@ -150,6 +154,10 @@ func subscriptionFormatForUA(ua string) string {
 }
 
 func (s *Server) handleSubscriptionPage(w http.ResponseWriter, r *http.Request) {
+	if !s.subscriptionAllowed(r) {
+		http.Error(w, "too many requests", http.StatusTooManyRequests)
+		return
+	}
 	u, v := s.subscriptionUser(r)
 	lang := s.lang(r)
 	if u == nil {
