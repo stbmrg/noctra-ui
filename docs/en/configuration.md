@@ -199,8 +199,9 @@ client IP for rate limiting and `Secure` cookies.
 - custom **direct / proxy / block** lists are configured in settings.
 
 Rules apply after the client refreshes its subscription. The Hiddify subscription (`/hiddify`)
-is unchanged for now: Hiddify manages TUN, DNS and routing itself. The legacy all-through-proxy
-mode is unchanged and remains the default.
+is unchanged for now: Hiddify manages TUN, DNS and routing itself. Existing installations keep
+the legacy all-through-proxy mode; new installations start with Russia direct and can switch
+it in settings.
 
 
 

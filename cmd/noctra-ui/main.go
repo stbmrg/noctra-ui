@@ -169,7 +169,7 @@ func seed(st *store.Store, cfg *config.Config) error {
 		"monitoring_enabled":   "off",
 		"trusted_proxies":      "127.0.0.1/32,::1/128",
 		"sub_base_path":        "sub",
-		"routing_mode":         "all",
+		"routing_mode":         "ru-direct",
 		"routing_direct":       "",
 		"routing_proxy":        "",
 		"routing_block":        "",
