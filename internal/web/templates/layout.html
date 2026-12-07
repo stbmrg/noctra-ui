@@ -122,3 +122,27 @@
 {{define "i-check"}}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg>{{end}}
 {{define "i-alert"}}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 17H3z"/><path d="M12 9v5M12 17.5v.5"/></svg>{{end}}
 {{define "i-info"}}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>{{end}}
+{{define "glossary"}}
+<details class="card" id="glossary">
+  <summary class="card-head"><h2>{{.T "glossary.title"}}</h2><span class="badge badge-muted">{{.T "glossary.badge"}}</span></summary>
+  <div class="card-body stack">
+    <p class="hint">{{.T "glossary.intro"}}</p>
+    <div class="grid grid-2 compact">
+      <div class="field"><span>{{.T "glossary.mita_t"}}</span><small class="hint">{{.T "glossary.mita_d"}}</small></div>
+      <div class="field"><span>{{.T "glossary.node_t"}}</span><small class="hint">{{.T "glossary.node_d"}}</small></div>
+      <div class="field"><span>{{.T "glossary.agent_t"}}</span><small class="hint">{{.T "glossary.agent_d"}}</small></div>
+      <div class="field"><span>{{.T "glossary.sub_t"}}</span><small class="hint">{{.T "glossary.sub_d"}}</small></div>
+      <div class="field"><span>{{.T "glossary.transport_t"}}</span><small class="hint">{{.T "glossary.transport_d"}}</small></div>
+      <div class="field"><span>{{.T "glossary.mtu_t"}}</span><small class="hint">{{.T "glossary.mtu_d"}}</small></div>
+      <div class="field"><span>{{.T "glossary.tp_t"}}</span><small class="hint">{{.T "glossary.tp_d"}}</small></div>
+      <div class="field"><span>{{.T "glossary.multiplex_t"}}</span><small class="hint">{{.T "glossary.multiplex_d"}}</small></div>
+      <div class="field"><span>{{.T "glossary.handshake_t"}}</span><small class="hint">{{.T "glossary.handshake_d"}}</small></div>
+      <div class="field"><span>{{.T "glossary.auto_t"}}</span><small class="hint">{{.T "glossary.auto_d"}}</small></div>
+      <div class="field"><span>{{.T "glossary.cascade_t"}}</span><small class="hint">{{.T "glossary.cascade_d"}}</small></div>
+      <div class="field"><span>{{.T "glossary.revision_t"}}</span><small class="hint">{{.T "glossary.revision_d"}}</small></div>
+      <div class="field"><span>{{.T "glossary.confirm_t"}}</span><small class="hint">{{.T "glossary.confirm_d"}}</small></div>
+      <div class="field"><span>{{.T "glossary.degraded_t"}}</span><small class="hint">{{.T "glossary.degraded_d"}}</small></div>
+    </div>
+  </div>
+</details>
+{{end}}

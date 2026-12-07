@@ -66,6 +66,10 @@ func TestNewUIStrings094(t *testing.T) {
 		"explain.d_custom_rule",
 		"explain.d_no_custom",
 		"diag.d_ports_fail",
+		"glossary.title",
+		"glossary.mita_d",
+		"glossary.cascade_d",
+		"glossary.degraded_d",
 	}
 	for _, key := range keys {
 		if msg := T("ru", key); msg == key || msg == "" {

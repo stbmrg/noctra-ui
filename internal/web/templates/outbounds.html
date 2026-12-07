@@ -18,6 +18,8 @@
   <small class="muted">{{.T "outbounds.priority_help"}}</small>
 </div>
 
+{{template "glossary" .}}
+
 {{if and $d.HasCascadeRule (not $d.CascadeActive) (not $d.Errors)}}
 <div class="banner banner-warn">{{template "i-alert"}} {{.T "outbounds.cascade_rule_no_active"}}</div>
 {{end}}
