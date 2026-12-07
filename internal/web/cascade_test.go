@@ -46,6 +46,9 @@ func TestOutboundsRendersCascadeCard(t *testing.T) {
 	if !strings.Contains(body, "YouTube") || !strings.Contains(body, `name="rule_name"`) {
 		t.Fatal("named rule is missing from the outbounds form")
 	}
+	if !strings.Contains(body, "data-rule-import") || !strings.Contains(body, `id="rule-import-dialog"`) {
+		t.Fatal("rule import UI is missing")
+	}
 
 	cfg := &mita.ServerConfig{}
 	if err := s.applyCascadeEgress(cfg); err != nil {

@@ -906,6 +906,20 @@ body.drawer-open .drawer-backdrop { opacity: 1; pointer-events: auto; }
 .route-priority {
   display: flex;
   align-items: center;
+.import-modal .flash { margin: 0; }
+.import-preview {
+  display: flex;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+  font-size: 12.5px;
+}
+.import-preview b { color: var(--text); }
+.import-modal input[type="file"] { padding: 8px; }
+
   gap: 8px;
   flex-wrap: wrap;
   font-size: 12.5px;

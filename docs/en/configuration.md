@@ -138,6 +138,22 @@ a `DIRECT` or `REJECT` rule can override it.
 GeoIP/GeoSite tags and automatic category expansion are not supported yet; paste ready domain and
 CIDR lists. Bulk list import can be added separately.
 
+### Importing a list into a rule
+
+Each rule row has an **Import** button. Choose a file or paste text. The first batch supports:
+
+- **Text / Comma** — domains, IPs or CIDR, one per line or comma-separated;
+- **Keenetic Routes (.bat)** — IPv4/CIDR only;
+- **Keenetic KVAS** — domains and IPv4/CIDR;
+- **Keenetic DNS** — domains only, including wildcards.
+
+For `.bat` the panel shows a warning that domains and IPv6 are not included. For a site such as
+YouTube, prefer KVAS/Keenetic DNS or add domains with a second import. Continuing with `.bat`
+requires an acknowledgement.
+
+Limits: **3,000 lines and 1 MB per import**, **10,000 entries per rule** and **30,000 entries total**.
+Duplicates are removed. Import fills only domains and IP/CIDR; click **Save and apply** afterwards.
+
 ## Users
 
 | Field | Meaning |

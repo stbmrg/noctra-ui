@@ -145,6 +145,7 @@
         {{range $d.Rules}}
         <div class="egress-row" data-egress-row data-kind="rule">
           <div class="egress-row-head"><b>{{if .Name}}{{.Name}}{{else}}{{$.T "outbounds.rule_unnamed"}}{{end}}</b><div class="actions">
+            <button class="btn btn-ghost btn-sm" type="button" data-rule-import>{{$.T "outbounds.import"}}</button>
             <button class="icon-btn" type="button" data-egress-up title="{{$.T "outbounds.move_up"}}">↑</button>
             <button class="icon-btn" type="button" data-egress-down title="{{$.T "outbounds.move_down"}}">↓</button>
             <button class="icon-btn" type="button" data-egress-remove title="{{$.T "outbounds.remove"}}">✕</button>
@@ -201,6 +202,7 @@
 <template id="egress-rule-template">
   <div class="egress-row" data-egress-row data-kind="rule">
     <div class="egress-row-head"><b>{{.T "outbounds.rule_unnamed"}}</b><div class="actions">
+      <button class="btn btn-ghost btn-sm" type="button" data-rule-import>{{.T "outbounds.import"}}</button>
       <button class="icon-btn" type="button" data-egress-up title="{{.T "outbounds.move_up"}}">↑</button>
       <button class="icon-btn" type="button" data-egress-down title="{{.T "outbounds.move_down"}}">↓</button>
       <button class="icon-btn" type="button" data-egress-remove title="{{.T "outbounds.remove"}}">✕</button>
@@ -223,4 +225,69 @@
     </div>
   </div>
 </template>
+
+<dialog class="modal import-modal" id="rule-import-dialog"
+  data-msg-empty="{{.T "outbounds.import_empty"}}"
+  data-msg-too-many-lines="{{.T "outbounds.import_too_many_lines"}}"
+  data-msg-too-large="{{.T "outbounds.import_too_large"}}"
+  data-msg-bat-ack="{{.T "outbounds.import_bat_ack"}}"
+  data-msg-rule-limit="{{.T "outbounds.import_rule_limit"}}"
+  data-msg-done="{{.T "outbounds.import_done"}}">
+  <div class="modal-card">
+    <header class="modal-head">
+      <h2 data-import-title>{{.T "outbounds.import_title"}}</h2>
+      <button class="icon-btn" type="button" data-close-dialog aria-label="{{.T "common.close"}}">✕</button>
+    </header>
+    <div class="modal-body stack">
+      <p class="hint">{{.T "outbounds.import_help"}}</p>
+      <div class="grid grid-2 compact">
+        <label class="field"><span>{{.T "outbounds.import_format"}}</span>
+          <select class="select" data-import-format>
+            <option value="auto">{{.T "outbounds.import_auto"}}</option>
+            <option value="bat">{{.T "outbounds.import_bat"}}</option>
+            <option value="kvas">{{.T "outbounds.import_kvas"}}</option>
+            <option value="dns">{{.T "outbounds.import_dns"}}</option>
+            <option value="text">{{.T "outbounds.import_text"}}</option>
+          </select>
+        </label>
+        <label class="field"><span>{{.T "outbounds.import_mode"}}</span>
+          <select class="select" data-import-mode>
+            <option value="append">{{.T "outbounds.import_append"}}</option>
+            <option value="replace">{{.T "outbounds.import_replace"}}</option>
+          </select>
+        </label>
+      </div>
+      <label class="field"><span>{{.T "outbounds.import_file"}}</span>
+        <input class="input" type="file" data-import-file accept=".bat,.txt,.csv,.kvas,.list,.conf,.js">
+        <small class="hint">{{.T "outbounds.import_file_help"}}</small>
+      </label>
+      <label class="field"><span>{{.T "outbounds.import_or_paste"}}</span>
+        <textarea class="input mono" data-import-text rows="6" placeholder="{{.T "outbounds.import_placeholder"}}"></textarea>
+      </label>
+      <div class="flash flash-warn import-bat-warning" data-import-bat-warning hidden>
+        <div class="stack">
+          <b>{{.T "outbounds.import_bat_warning_title"}}</b>
+          <p>{{.T "outbounds.import_bat_warning"}}</p>
+          <small>{{.T "outbounds.import_bat_alternatives"}}</small>
+        </div>
+      </div>
+      <label class="check" data-import-bat-confirm-wrap hidden>
+        <input type="checkbox" data-import-bat-confirm>
+        <span>{{.T "outbounds.import_bat_confirm"}}</span>
+      </label>
+      <div class="import-preview" data-import-preview hidden>
+        <span>{{.T "outbounds.import_preview_domains"}}: <b data-import-domains>0</b></span>
+        <span>{{.T "outbounds.import_preview_ips"}}: <b data-import-ips>0</b></span>
+        <span>{{.T "outbounds.import_preview_skipped"}}: <b data-import-skipped>0</b></span>
+        <span>{{.T "outbounds.import_preview_duplicates"}}: <b data-import-duplicates>0</b></span>
+      </div>
+      <div class="flash flash-err" data-import-error hidden></div>
+    </div>
+    <footer class="modal-foot">
+      <button class="btn btn-ghost" type="button" data-close-dialog>{{.T "common.cancel"}}</button>
+      <button class="btn btn-ghost" type="button" data-import-check>{{.T "outbounds.import_check"}}</button>
+      <button class="btn btn-primary" type="button" data-import-apply disabled>{{.T "outbounds.import_apply"}}</button>
+    </footer>
+  </div>
+</dialog>
 {{end}}

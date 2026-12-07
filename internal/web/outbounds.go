@@ -54,6 +54,11 @@ func (s *Server) handleOutbounds(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+const (
+	maxRuleEntries        = 10000
+	maxTotalEgressEntries = 30000
+)
+
 func (s *Server) handleOutboundsSave(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
 	lang := s.lang(r)
@@ -119,6 +124,7 @@ func (s *Server) handleOutboundsSave(w http.ResponseWriter, r *http.Request) {
 	rProxies := r.Form["rule_proxies"]
 	rNames := r.Form["rule_name"]
 	ruleNames := make(map[string]bool)
+	totalEntries := 0
 	for i := range rDomains {
 		ruleName := ""
 		if i < len(rNames) {
@@ -151,6 +157,15 @@ func (s *Server) handleOutboundsSave(w http.ResponseWriter, r *http.Request) {
 		}
 		if len(domains) == 0 && len(ips) == 0 {
 			continue
+		}
+		if len(domains)+len(ips) > maxRuleEntries {
+			errs = append(errs, fmt.Sprintf(T(lang, "outbounds.err_rule_too_large"), maxRuleEntries))
+			continue
+		}
+		totalEntries += len(domains) + len(ips)
+		if totalEntries > maxTotalEgressEntries {
+			errs = append(errs, fmt.Sprintf(T(lang, "outbounds.err_total_too_large"), maxTotalEgressEntries))
+			break
 		}
 		if action != "DIRECT" && action != "PROXY" && action != "REJECT" {
 			errs = append(errs, T(lang, "outbounds.err_action"))

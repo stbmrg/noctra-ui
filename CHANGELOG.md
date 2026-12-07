@@ -18,6 +18,9 @@
   приостанавливается; в окне обновления показывается предупреждение о возможном разрыве каскада.
 - Правила подключений получили названия: можно создать группу `YouTube`, добавить в неё домены и
   IP/CIDR и выбрать одно действие. Названия хранятся только в панели и не передаются mita.
+- В правило можно импортировать списки: Text/Comma, Keenetic Routes (.bat), Keenetic KVAS и
+  Keenetic DNS. Для `.bat` показывается предупреждение об отсутствии доменов; лимиты — 3000 строк
+  за импорт, 10 000 записей в правиле и 30 000 суммарно.
 - Страница «Подключения» перестроена: приоритет «правила → каскад → напрямую», вводный блок
   сворачивается, а сохранение ручных правил перенесено в нижнюю панель формы.
 - Добавлено руководство по каскадам.
@@ -38,6 +41,9 @@
   the update dialog warns that cascade connections may drop.
 - Connection rules can be named: create a `YouTube` group with domains and IP/CIDR entries and one
   action. Names are panel-only metadata and are not sent to mita.
+- A rule can import lists: Text/Comma, Keenetic Routes (.bat), Keenetic KVAS and Keenetic DNS.
+  `.bat` shows a warning that domains are not included; limits are 3,000 lines per import, 10,000
+  entries per rule and 30,000 total.
 - The Connections page was restructured: priority “rules → cascade → direct”, a collapsible intro and
   manual-form save moved to the bottom panel.
 - Added a cascade guide.

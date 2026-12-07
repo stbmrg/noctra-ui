@@ -689,7 +689,9 @@
     outboundsForm.addEventListener("click", (event) => {
       const row = event.target.closest("[data-egress-row]");
       if (!row) return;
-      if (event.target.closest("[data-egress-remove]")) {
+      if (event.target.closest("[data-rule-import]")) {
+        openRuleImport(row);
+      } else if (event.target.closest("[data-egress-remove]")) {
         row.remove();
       } else if (event.target.closest("[data-egress-up]") && row.previousElementSibling) {
         row.parentNode.insertBefore(row, row.previousElementSibling);
@@ -700,6 +702,293 @@
       }
       outboundsForm.dispatchEvent(new Event("input", { bubbles: true }));
     });
+
+    // rule importer: parse a small list in the browser; the server still
+    // validates the resulting rule and its total size.
+    const importDialog = $("#rule-import-dialog");
+    const IMPORT_MAX_LINES = 3000;
+    const IMPORT_MAX_BYTES = 1024 * 1024;
+    const RULE_MAX_ENTRIES = 10000;
+    let importRow = null;
+    let importTimer = 0;
+    let importParsed = null;
+
+    const setImportError = (message) => {
+      const box = $("[data-import-error]", importDialog);
+      if (!box) return;
+      box.textContent = message;
+      box.hidden = !message;
+    };
+    const splitRuleValues = (value) => String(value || "")
+      .split(/[\s,]+/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+    const normalizeDomain = (raw) => {
+      let value = String(raw || "").trim().toLowerCase();
+      value = value.replace(/^\*\./, "").replace(/^\./, "").replace(/\.$/, "");
+      if (!value || value.length > 253 || value.includes("..") || !value.includes(".")) return "";
+      if (!/^[a-z0-9.-]+$/.test(value)) return "";
+      const labels = value.split(".");
+      if (!/[a-z]/.test(labels[labels.length - 1])) return "";
+      if (labels.some((label) => !label || label.length > 63 || label.startsWith("-") || label.endsWith("-"))) return "";
+      return value;
+    };
+    const normalizeAddress = (raw) => {
+      const value = String(raw || "").trim();
+      const v4 = value.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:\/(\d{1,2}))?$/);
+      if (v4) {
+        const octets = v4.slice(1, 5).map(Number);
+        if (octets.some((part) => part > 255)) return "";
+        const prefix = v4[5] === undefined ? 32 : Number(v4[5]);
+        if (prefix > 32) return "";
+        return octets.join(".") + "/" + prefix;
+      }
+      const v6 = value.match(/^([0-9a-f:]+)(?:\/(\d{1,3}))?$/i);
+      if (v6 && value.includes(":")) {
+        const prefix = v6[2] === undefined ? 128 : Number(v6[2]);
+        if (prefix < 0 || prefix > 128) return "";
+        return v6[1].toLowerCase() + "/" + prefix;
+      }
+      return "";
+    };
+    const addImportValue = (value, domains, ips) => {
+      const address = normalizeAddress(value);
+      if (address) {
+        if (ips.has(address)) return "duplicate";
+        ips.add(address);
+        return "ip";
+      }
+      const domain = normalizeDomain(value);
+      if (domain) {
+        if (domains.has(domain)) return "duplicate";
+        domains.add(domain);
+        return "domain";
+      }
+      return "skipped";
+    };
+
+    const maskToPrefix = (mask) => {
+      const parts = mask.split(".").map(Number);
+      if (parts.length !== 4 || parts.some((part) => Number.isNaN(part) || part < 0 || part > 255)) return -1;
+      const bits = parts.map((part) => part.toString(2).padStart(8, "0")).join("");
+      if (!/^1*0*$/.test(bits)) return -1;
+      return bits.indexOf("0") === -1 ? 32 : bits.indexOf("0");
+    };
+    const parseRuleImport = (text, requestedFormat) => {
+      const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
+      let format = requestedFormat || "auto";
+      if (format === "auto") {
+        if (/^\s*route(?:\s+-p)?\s+add\b/im.test(text)) format = "bat";
+        else if (/^\s*kvas\s+add\b/im.test(text)) format = "kvas";
+        else format = "text";
+      }
+      const domains = new Set();
+      const ips = new Set();
+      let skipped = 0;
+      let duplicates = 0;
+      const add = (value) => {
+        const result = addImportValue(value, domains, ips);
+        if (result === "duplicate") duplicates++;
+        else if (result === "skipped") skipped++;
+      };
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith("#") || line.startsWith(";") || /^rem\b/i.test(line) || /^@echo\b/i.test(line)) continue;
+        if (format === "bat") {
+          if (/^route\s+delete\b/i.test(line)) continue;
+          const match = line.match(/^route(?:\s+-p)?\s+add\s+(\S+)\s+mask\s+(\S+)(?:\s+\S+)?$/i);
+          if (!match) { skipped++; continue; }
+          const prefix = maskToPrefix(match[2]);
+          const address = prefix < 0 ? "" : normalizeAddress(match[1] + "/" + prefix);
+          if (!address) { skipped++; continue; }
+          if (ips.has(address)) duplicates++; else ips.add(address);
+          continue;
+        }
+        if (format === "kvas") {
+          const match = line.match(/^kvas\s+add\s+(\S+)(?:\s+(\S+))?/i);
+          if (!match) { skipped++; continue; }
+          if (match[2] && /^(n|no|false|0)$/i.test(match[2])) continue;
+          add(match[1]);
+          continue;
+        }
+        if (format === "dns") {
+          const value = line.replace(/^#.*$/, "").trim();
+          if (!value) continue;
+          const domain = normalizeDomain(value);
+          if (domain) {
+            if (domains.has(domain)) duplicates++; else domains.add(domain);
+          } else {
+            skipped++;
+          }
+          continue;
+        }
+        for (const value of line.split(/[\s,]+/)) {
+          if (value) add(value);
+        }
+      }
+      return { format, domains, ips, skipped, duplicates, lines: lines.filter((line) => line.trim()).length };
+    };
+    const importFormatLabel = () => {
+      const select = $("[data-import-format]", importDialog);
+      return select ? select.value : "auto";
+    };
+    const currentRuleValues = (row) => {
+      const domainsField = row.querySelector('[name="rule_domains"]');
+      const ipsField = row.querySelector('[name="rule_ips"]');
+      return {
+        domains: splitRuleValues(domainsField ? domainsField.value : ""),
+        ips: splitRuleValues(ipsField ? ipsField.value : ""),
+      };
+    };
+
+    const updateImportPreview = () => {
+      if (!importDialog || !importRow) return;
+      importParsed = null;
+      const textField = $("[data-import-text]", importDialog);
+      const text = textField ? textField.value : "";
+      const error = $("[data-import-error]", importDialog);
+      const preview = $("[data-import-preview]", importDialog);
+      const apply = $("[data-import-apply]", importDialog);
+      const batWarning = $("[data-import-bat-warning]", importDialog);
+      const batConfirmWrap = $("[data-import-bat-confirm-wrap]", importDialog);
+      const batConfirm = $("[data-import-bat-confirm]", importDialog);
+      if (error) error.hidden = true;
+      if (preview) preview.hidden = true;
+      if (apply) apply.disabled = true;
+      if (!text.trim()) {
+        if (batWarning) batWarning.hidden = true;
+        if (batConfirmWrap) batConfirmWrap.hidden = true;
+        return;
+      }
+      const parsed = parseRuleImport(text, importFormatLabel());
+      const isBat = parsed.format === "bat";
+      if (batWarning) batWarning.hidden = !isBat;
+      if (batConfirmWrap) batConfirmWrap.hidden = !isBat;
+      if (!isBat && batConfirm) batConfirm.checked = false;
+      if (parsed.lines > IMPORT_MAX_LINES) {
+        setImportError(importDialog.dataset.msgTooManyLines || "");
+        return;
+      }
+      const existing = currentRuleValues(importRow);
+      const modeField = $("[data-import-mode]", importDialog);
+      const mode = modeField ? modeField.value : "append";
+      const finalDomains = new Set(mode === "replace" ? [] : existing.domains);
+      const finalIps = new Set(mode === "replace" ? [] : existing.ips);
+      parsed.domains.forEach((value) => finalDomains.add(value));
+      parsed.ips.forEach((value) => finalIps.add(value));
+      const total = finalDomains.size + finalIps.size;
+      if (parsed.domains.size + parsed.ips.size === 0) {
+        setImportError(importDialog.dataset.msgEmpty || "");
+        return;
+      }
+      if (total > RULE_MAX_ENTRIES) {
+        setImportError((importDialog.dataset.msgRuleLimit || "%d").replace("%d", String(RULE_MAX_ENTRIES)));
+        return;
+      }
+      if (preview) {
+        const setCount = (selector, value) => { const node = $(selector, importDialog); if (node) node.textContent = String(value); };
+        setCount("[data-import-domains]", parsed.domains.size);
+        setCount("[data-import-ips]", parsed.ips.size);
+        setCount("[data-import-skipped]", parsed.skipped);
+        setCount("[data-import-duplicates]", parsed.duplicates);
+        preview.hidden = false;
+      }
+      if (isBat && batConfirm && !batConfirm.checked) {
+        setImportError(importDialog.dataset.msgBatAck || "");
+        return;
+      }
+      importParsed = { parsed, mode, total };
+      if (apply) apply.disabled = false;
+    };
+    const importTitle = $("[data-import-title]", importDialog);
+    const importBaseTitle = importTitle ? importTitle.textContent : "";
+    function openRuleImport(row) {
+      if (!importDialog) return;
+      importRow = row;
+      importParsed = null;
+      const file = $("[data-import-file]", importDialog);
+      const text = $("[data-import-text]", importDialog);
+      const format = $("[data-import-format]", importDialog);
+      const mode = $("[data-import-mode]", importDialog);
+      const confirm = $("[data-import-bat-confirm]", importDialog);
+      if (file) file.value = "";
+      if (text) text.value = "";
+      if (format) format.value = "auto";
+      if (mode) mode.value = "append";
+      if (confirm) confirm.checked = false;
+      if (importTitle) {
+        const nameField = row.querySelector('[name="rule_name"]');
+        const name = nameField ? nameField.value.trim() : "";
+        importTitle.textContent = importBaseTitle + (name ? ": " + name : "");
+      }
+      setImportError("");
+      updateImportPreview();
+      if (typeof importDialog.showModal === "function") importDialog.showModal();
+      else importDialog.setAttribute("open", "");
+      if (text) text.focus();
+    }
+    const applyRuleImport = () => {
+      if (!importParsed || !importRow) return;
+      updateImportPreview();
+      if (!importParsed) return;
+      const domainsField = importRow.querySelector('[name="rule_domains"]');
+      const ipsField = importRow.querySelector('[name="rule_ips"]');
+      if (!domainsField || !ipsField) return;
+      const existing = currentRuleValues(importRow);
+      const finalDomains = new Set(importParsed.mode === "replace" ? [] : existing.domains);
+      const finalIps = new Set(importParsed.mode === "replace" ? [] : existing.ips);
+      importParsed.parsed.domains.forEach((value) => finalDomains.add(value));
+      importParsed.parsed.ips.forEach((value) => finalIps.add(value));
+      domainsField.value = Array.from(finalDomains).join("\n");
+      ipsField.value = Array.from(finalIps).join("\n");
+      outboundsForm.dispatchEvent(new Event("input", { bubbles: true }));
+      if (importDialog) importDialog.close();
+      toast(importDialog ? importDialog.dataset.msgDone || "" : "");
+    };
+    if (importDialog) {
+      const text = $("[data-import-text]", importDialog);
+      const file = $("[data-import-file]", importDialog);
+      const format = $("[data-import-format]", importDialog);
+      const mode = $("[data-import-mode]", importDialog);
+      const confirm = $("[data-import-bat-confirm]", importDialog);
+      const apply = $("[data-import-apply]", importDialog);
+      const check = $("[data-import-check]", importDialog);
+      const invalidate = () => {
+        importParsed = null;
+        if (apply) apply.disabled = true;
+      };
+      if (text) {
+        text.addEventListener("input", () => {
+          invalidate();
+          clearTimeout(importTimer);
+          importTimer = setTimeout(updateImportPreview, 250);
+        });
+      }
+      if (format) format.addEventListener("change", () => { invalidate(); updateImportPreview(); });
+      if (mode) mode.addEventListener("change", () => { invalidate(); updateImportPreview(); });
+      if (confirm) confirm.addEventListener("change", updateImportPreview);
+      if (check) check.addEventListener("click", updateImportPreview);
+      if (apply) apply.addEventListener("click", applyRuleImport);
+      if (file) {
+        file.addEventListener("change", () => {
+          const selected = file.files && file.files[0];
+          if (!selected) return;
+          invalidate();
+          if (selected.size > IMPORT_MAX_BYTES) {
+            setImportError(importDialog.dataset.msgTooLarge || "");
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (text) text.value = String(reader.result || "");
+            if (format && format.value === "auto" && /\.bat$/i.test(selected.name)) format.value = "bat";
+            updateImportPreview();
+          };
+          reader.readAsText(selected);
+        });
+      }
+    }
+
   }
 
   // SSH terminal
