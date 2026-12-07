@@ -50,6 +50,12 @@ func newAdminTestServer(t *testing.T) (*Server, *store.Store, *admCapture) {
 	s, st := newNodesTestServer(t)
 	cap := &admCapture{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// The background long-poll loop also talks to the fake API; skip its
+		// getUpdates requests so they cannot be mistaken for bot replies.
+		if strings.HasSuffix(r.URL.Path, "/getUpdates") {
+			_, _ = io.WriteString(w, `{"ok":true,"result":[]}`)
+			return
+		}
 		var p admPayload
 		_ = json.NewDecoder(r.Body).Decode(&p)
 		cap.add(p)
