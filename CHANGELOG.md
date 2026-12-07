@@ -1,5 +1,37 @@
 # История изменений / Changelog
 
+## 0.12.0 — лимиты IP / IP limits
+
+### Русский
+
+- **Защита подписки.** Панель считает уникальные IP, с которых скачивают подписку, за настраиваемое
+  окно (по умолчанию 5 адресов за 24 ч). IP хранятся только как HMAC-хэши и удаляются через 7 дней;
+  пока защита выключена, запись не ведётся. Действия: уведомлять или приостановить доступ
+  с автовозвратом (и продлением паузы, если лимит всё ещё превышен). Есть исключения IP/CIDR,
+  уведомления в Telegram (событие «Лимиты IP»), аудит и баннер в карточке пользователя.
+- **Глобальный лимит IP (nftables).** Отдельная таблица `inet noctra_guard` ограничивает число
+  уникальных адресов на портах mieru. Режимы «наблюдение» и «ограничение»; включение требует
+  подтверждения после предупреждения. Выключение удаляет только таблицу панели и не трогает
+  остальной firewall. Если `nft` недоступен, ограничение не включается, наблюдение работает.
+- Документация: новый раздел [«Лимиты IP»](docs/ru/guard.md) (RU/EN), обновлены возможности.
+- Честное ограничение: mieru 3.40 не отдаёт привязку активных сессий к пользователю, поэтому
+  per-user лимит одновременных IP/сессий не реализован — только защита подписки и глобальный лимит.
+
+### English
+
+- **Subscription guard.** Counts unique IPs fetching a user subscription within a configurable
+  window (5 addresses per 24 h by default). IPs are stored only as HMAC hashes and are deleted
+  after 7 days; nothing is recorded while the guard is off. Actions: notify or suspend access with
+  automatic restore (extended while the limit is still exceeded). Includes IP/CIDR exceptions,
+  Telegram notifications (“IP limits” event), audit and a user-page banner.
+- **Global IP limit (nftables).** A dedicated `inet noctra_guard` table caps the number of unique
+  addresses on the mieru ports. Monitor and enforce modes; enabling requires a warning and explicit
+  confirmation. Disabling removes only the panel table and leaves the rest of the firewall intact.
+  Without `nft` enforce mode is unavailable; monitoring still works.
+- Docs: new [IP limits](docs/en/guard.md) section (RU/EN), capability table updated.
+- Honest limitation: mieru 3.40 does not expose active-session-to-user mapping, so a true per-user
+  concurrent IP/session limit is not implemented — only the subscription guard and global limit.
+
 ## 0.11.2 — выравнивание интерфейса / UI alignment (в разработке / in development)
 
 ### Русский

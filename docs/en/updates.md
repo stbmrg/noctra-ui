@@ -28,7 +28,7 @@ button changes to **Install mieru**, which is the supported rollback path.
 
 ## Dashboard and automatic checks
 
-The dashboard version card shows a short panel version without the commit, for example `0.11.2`.
+The dashboard version card shows a short panel version without the commit, for example `0.12.0`.
 When signing in, the panel checks for panel and mieru updates automatically, at most once every
 15 minutes. If either component has an update, the card shows a glowing **Update available** link to
 the Updates section. Otherwise it shows a **Check for updates** link. The dashboard never installs an
