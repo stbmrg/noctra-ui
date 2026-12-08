@@ -130,8 +130,14 @@ sudo bash install.sh --domain panel.example.com --letsencrypt --port 2541
 ```
 
 Открывайте панель по `https://panel.example.com:2541` — имя в сертификате совпадает, поэтому
-браузер считает подключение защищённым и PWA устанавливается. Если сертификат лежит не в
-`/etc/letsencrypt/live/<домен>`, передайте его явно через `--tls-cert` и `--tls-key`.
+браузер считает подключение защищённым и PWA устанавливается. Если сертификат лежит не в `/etc/letsencrypt/live/<домен>`, найдите пути в nginx и передайте их явно:
+
+```bash
+sudo nginx -T | grep -E 'ssl_certificate(_key)? '
+sudo bash install.sh --domain panel.example.com --port 2541 \
+  --tls-cert /путь/fullchain.pem --tls-key /путь/privkey.pem \
+  --panel-url https://panel.example.com:2541
+```
 
 Если готового сертификата нет, а порт 80 занят или закрыт, установщик автоматически пробует
 TLS-ALPN-01 на порту 443. Освободите и откройте 80 или 443 (для IP-сертификата) либо используйте
