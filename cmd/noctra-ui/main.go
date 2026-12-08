@@ -70,6 +70,7 @@ func run(cfg *config.Config) error {
 	if err := seed(st, cfg); err != nil {
 		return err
 	}
+	applyStoredTLS(st, cfg)
 	username, password, created, err := ensureAdmin(st, cfg.DataDir, key)
 	if err != nil {
 		return err
@@ -151,6 +152,22 @@ func run(cfg *config.Config) error {
 		}
 	}
 	return nil
+}
+
+func applyStoredTLS(st *store.Store, cfg *config.Config) {
+	cert, certOK, _ := st.GetSetting("tls_cert_path")
+	key, keyOK, _ := st.GetSetting("tls_key_path")
+	cert = strings.TrimSpace(cert)
+	key = strings.TrimSpace(key)
+	if !certOK || !keyOK || cert == "" || key == "" {
+		return
+	}
+	if _, err := tls.LoadX509KeyPair(cert, key); err != nil {
+		log.Printf("stored TLS certificate ignored: %v", err)
+		return
+	}
+	cfg.TLSCert = cert
+	cfg.TLSKey = key
 }
 
 func seed(st *store.Store, cfg *config.Config) error {

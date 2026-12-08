@@ -140,6 +140,8 @@ sudo bash install.sh --domain panel.example.com --port 2541 \
   --panel-url https://panel.example.com:2541
 ```
 
+Certificate paths can also be changed after installation under **Settings → TLS certificate**.
+
 If there is no ready certificate and port 80 is busy or blocked, the installer automatically tries
 TLS-ALPN-01 on port 443. Free and open 80 or 443 (for an IP certificate), or use a domain with DNS
 validation. Check ports with `ss -lntp 'sport = :80'` and `ss -lntp 'sport = :443'`.

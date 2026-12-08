@@ -201,6 +201,25 @@ sudo noctra-ui
 (`127.0.0.1/32,::1/128`) and pass headers only from the proxy itself. This fixes the real
 client IP for rate limiting and `Secure` cookies.
 
+## Panel TLS certificate
+
+Use **Settings → TLS certificate** to enter absolute paths to a certificate and private key on
+the server. This is useful when TLS is already managed by another proxy (nginx, Caddy, 3x-ui) or
+when the certificate was issued by certbot/acme.sh. The panel verifies that the files are readable,
+form a pair and are not expired, saves the paths and restarts the service after 3 seconds.
+
+Common locations:
+
+- Let’s Encrypt / certbot — `/etc/letsencrypt/live/<domain>/fullchain.pem` and `privkey.pem`;
+- Noctra installer — `/etc/noctra-ui/tls/panel.crt` and `panel.key`;
+- nginx / 3x-ui — paths from `nginx -T | grep -E 'ssl_certificate(_key)? '`, often `/etc/nginx/ssl`, `/etc/ssl`, `/root/cert`;
+- Caddy — the Caddyfile/`caddy list-certificates` path, usually under `/var/lib/caddy/.local/share/caddy/certificates`.
+
+The certificate SAN must match the address used to open the panel: a domain certificate does not
+remove the warning when opening the panel by IP. PWA requires a trusted certificate; a self-signed
+certificate is shown as “Not secure”. When enabling HTTPS for the first time, open
+`https://<address>:<port>` after the restart.
+
 ## Client routing
 
 **Russia direct** affects the Clash/mihomo subscription:

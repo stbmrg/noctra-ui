@@ -138,6 +138,51 @@
     </div>
   </form></section>
 
+<section class="card" id="panel-tls">
+  <div class="card-head">
+    <h2>{{.T "settings.tls"}}</h2>
+    {{if .Data.TLSStatus.Enabled}}
+      {{if .Data.TLSStatus.Expired}}<span class="badge badge-err">{{.T "diag.cert_expired"}}</span>
+      {{else if .Data.TLSStatus.Trusted}}<span class="badge badge-ok">{{.T "diag.cert_trusted"}}</span>
+      {{else if .Data.TLSStatus.SelfSigned}}<span class="badge badge-warn">{{.T "diag.cert_self_signed"}}</span>
+      {{else}}<span class="badge badge-err">{{.T "diag.cert_untrusted"}}</span>{{end}}
+    {{else}}<span class="badge badge-muted">{{.T "settings.tls_disabled"}}</span>{{end}}
+  </div>
+  <form class="card-body stack" method="post" action="/settings/tls">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    {{if not .Data.TLSCurrentlyHTTPS}}<div class="banner banner-warn">{{template "i-alert"}} {{.T "settings.tls_http_warning"}}</div>{{end}}
+    <p class="hint">{{.T "settings.tls_help"}}</p>
+    <div class="grid grid-2 compact">
+      <label class="field"><span>{{.T "settings.tls_cert_path"}}</span>
+        <input class="input mono" name="tls_cert_path" value="{{.Data.TLSCertPath}}" placeholder="/etc/letsencrypt/live/panel.example.com/fullchain.pem" autocomplete="off">
+        <small class="hint">{{.T "settings.tls_cert_help"}}</small>
+      </label>
+      <label class="field"><span>{{.T "settings.tls_key_path"}}</span>
+        <input class="input mono" name="tls_key_path" value="{{.Data.TLSKeyPath}}" placeholder="/etc/letsencrypt/live/panel.example.com/privkey.pem" autocomplete="off">
+        <small class="hint">{{.T "settings.tls_key_help"}}</small>
+      </label>
+    </div>
+    {{if .Data.TLSStatus.Enabled}}
+    <div class="grid grid-3 compact cert-meta">
+      <div><span class="stat-label">{{.T "diag.cert_issuer"}}</span><b class="mono">{{default "—" .Data.TLSStatus.Issuer}}</b></div>
+      <div><span class="stat-label">{{.T "diag.cert_valid_until"}}</span><b>{{default "—" .Data.TLSStatus.NotAfter}}{{if gt .Data.TLSStatus.DaysLeft 0}} <small class="muted">· {{.Data.TLSStatus.DaysLeft}} {{.T "diag.cert_days"}}</small>{{end}}</b></div>
+      <div><span class="stat-label">{{.T "diag.cert_names"}}</span><b class="mono">{{default "—" .Data.TLSStatus.Names}}</b></div>
+    </div>
+    {{if .Data.TLSStatus.Error}}<div class="banner banner-warn">{{template "i-alert"}} <b>{{.T "diag.cert_chain_error"}}:</b> <span class="mono">{{.Data.TLSStatus.Error}}</span></div>{{end}}
+    {{if .Data.TLSStatus.SelfSigned}}<div class="banner banner-warn">{{template "i-alert"}} {{.T "settings.tls_self_signed"}}</div>{{end}}
+    {{end}}
+    <h3 class="subhead">{{.T "settings.tls_where"}}</h3>
+    <div class="howto"><b>Let’s Encrypt / certbot</b><span>{{.T "settings.tls_where_certbot"}}</span></div>
+    <div class="howto"><b>{{.T "settings.tls_where_installer_title"}}</b><span>{{.T "settings.tls_where_installer"}}</span></div>
+    <div class="howto"><b>nginx / 3x-ui</b><span>{{.T "settings.tls_where_nginx"}}</span></div>
+    <div class="howto"><b>Caddy</b><span>{{.T "settings.tls_where_caddy"}}</span></div>
+    <p class="hint mono">sudo nginx -T | grep -E 'ssl_certificate(_key)? '</p>
+    <p class="hint">{{.T "settings.tls_hostname_hint"}}</p>
+    <div class="actions"><button class="btn btn-primary" type="submit">{{.T "settings.tls_save"}}</button></div>
+    <p class="hint">{{.T "settings.tls_restart_hint"}}</p>
+  </form>
+</section>
+
 <section class="card">
   <div class="card-head"><h2>{{.T "settings.monitoring"}}</h2></div>
   <form class="card-body stack" method="post" action="/settings/monitoring">

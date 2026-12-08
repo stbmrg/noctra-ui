@@ -76,6 +76,11 @@ type settingsData struct {
 	ShieldBanned    int
 	ShieldBans      []shieldBanView
 	ShieldError     string
+
+	TLSCertPath       string
+	TLSKeyPath        string
+	TLSStatus         certStatus
+	TLSCurrentlyHTTPS bool
 }
 
 // shieldBanView is a banned address with a human-readable time to live.
@@ -137,6 +142,10 @@ func (s *Server) settingsData(r *http.Request) *settingsData {
 		ShieldAvailable: s.nft().Available(),
 	}
 	d.GlobalguardCount, d.GlobalguardApplied, d.GlobalguardError = s.guardStatus()
+	d.TLSCertPath = s.setting(tlsCertPathKey, s.cfg.TLSCert)
+	d.TLSKeyPath = s.setting(tlsKeyPathKey, s.cfg.TLSKey)
+	d.TLSStatus = inspectTLSCert(d.TLSCertPath, d.TLSKeyPath)
+	d.TLSCurrentlyHTTPS = strings.TrimSpace(s.cfg.TLSCert) != "" && strings.TrimSpace(s.cfg.TLSKey) != ""
 	if d.GlobalguardEnabled && d.GlobalguardMode == "enforce" && d.GlobalguardAvailable {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		d.GlobalguardApplied = s.nft().Applied(ctx, ipguard.Table)

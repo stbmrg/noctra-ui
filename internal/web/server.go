@@ -328,6 +328,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /updates/whats-new", s.auth(http.HandlerFunc(s.handleWhatsNew)))
 	mux.Handle("GET /settings", s.auth(http.HandlerFunc(s.handleSettings)))
 	mux.Handle("POST /settings", s.auth(http.HandlerFunc(s.handleSettingsSave)))
+	mux.Handle("POST /settings/tls", s.auth(http.HandlerFunc(s.handleTLSSettings)))
 	mux.Handle("POST /settings/updates", s.auth(http.HandlerFunc(s.handleUpdateSettings)))
 	mux.Handle("POST /settings/password", s.auth(http.HandlerFunc(s.handlePasswordChange)))
 	mux.Handle("POST /settings/2fa/start", s.auth(http.HandlerFunc(s.handleTOTPStart)))

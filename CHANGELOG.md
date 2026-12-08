@@ -13,6 +13,9 @@
   доступа» показывается, что сертификат самоподписанный и PWA с ним не установится.
 - **Карточка диска:** бейдж «Свободно» заменён на «Использовано» — теперь он соответствует
   проценту занятого места, а свободный объём по-прежнему указан в деталях.
+- **TLS-сертификат в настройках:** можно указать пути к сертификату и ключу (например, от nginx,
+  certbot или 3x-ui). Панель проверяет пару, показывает издателя/SAN/срок и перезапускается для
+  применения. В форме есть подсказки с типовыми путями и предупреждение о self-signed/PWA.
 - **PWA и TLS:** установщик громко предупреждает, что self-signed не подходит для PWA, проверяет
   занятость порта 80 перед HTTP-01, пробует TLS-ALPN-01 на 443 и переиспользует уже существующий
   Let’s Encrypt-сертификат домена (например, от nginx). В диалоге PWA появляется объяснение, если
@@ -29,6 +32,9 @@
   explain that PWA will not install with it.
 - **Disk card:** the badge now reads “Used” instead of “Free”, matching the used-percent value;
   free space remains in the details line.
+- **TLS certificate in Settings:** enter certificate and key paths (for example from nginx, certbot
+  or 3x-ui). The panel validates the pair, shows issuer/SAN/expiry and restarts to apply it. The form
+  includes common path hints and a self-signed/PWA warning.
 - **PWA and TLS:** the installer clearly warns that self-signed certificates block PWA, pre-checks
   whether port 80 is busy before HTTP-01, falls back to TLS-ALPN-01 on 443 and reuses an existing
   Let’s Encrypt domain certificate (for example, one managed by nginx). The PWA dialog explains when
