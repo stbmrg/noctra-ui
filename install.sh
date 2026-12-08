@@ -507,6 +507,34 @@ self_signed_cert() {
   TLS_KEY="${TLS_DIR}/panel.key"
 }
 
+reuse_le_cert() {
+  local domain="$1" live="/etc/letsencrypt/live/${domain}"
+  [[ -n "$domain" && -f "${live}/fullchain.pem" && -f "${live}/privkey.pem" ]] || return 1
+  command -v openssl >/dev/null 2>&1 || return 1
+  openssl x509 -in "${live}/fullchain.pem" -noout -checkend 604800 >/dev/null 2>&1 || return 1
+  mkdir -p "$TLS_DIR"
+  cp "${live}/fullchain.pem" "${TLS_DIR}/panel.crt"
+  cp "${live}/privkey.pem" "${TLS_DIR}/panel.key"
+  chmod 644 "${TLS_DIR}/panel.crt"
+  chmod 600 "${TLS_DIR}/panel.key"
+  TLS_CERT="${TLS_DIR}/panel.crt"
+  TLS_KEY="${TLS_DIR}/panel.key"
+  logt "Reusing the existing Let's Encrypt certificate for ${domain}" \
+    "Переиспользую существующий сертификат Let's Encrypt для ${domain}"
+  # Keep the panel certificate in sync with certbot renewals. The hook is
+  # idempotent and also used by the normal --domain issuance path below.
+  mkdir -p /etc/letsencrypt/renewal-hooks/deploy
+  cat > /etc/letsencrypt/renewal-hooks/deploy/noctra-ui.sh <<HOOK
+#!/bin/sh
+cp "${live}/fullchain.pem" "${TLS_DIR}/panel.crt"
+cp "${live}/privkey.pem" "${TLS_DIR}/panel.key"
+chmod 600 "${TLS_DIR}/panel.key"
+systemctl restart noctra-ui
+HOOK
+  chmod 755 /etc/letsencrypt/renewal-hooks/deploy/noctra-ui.sh
+  return 0
+}
+
 prepare_tls() {
   case "$TLS_MODE" in
     none) TLS_CERT=""; TLS_KEY=""; return 0 ;;
@@ -541,6 +569,9 @@ prepare_tls() {
     le)
       [[ -n "$PANEL_DOMAIN" ]] || { warn "no domain for Let's Encrypt; using self-signed"; self_signed_cert; return 0; }
       [[ "$PANEL_DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || { warn "invalid domain; using self-signed"; self_signed_cert; return 0; }
+      if reuse_le_cert "$PANEL_DOMAIN"; then
+        return 0
+      fi
       if command -v ss >/dev/null 2>&1 && ss -lnt '( sport = :80 )' 2>/dev/null | grep -q LISTEN; then
         warnt "TCP port 80 is already in use; HTTP-01 validation may fail. Stop the service on port 80 or use DNS validation" \
           "TCP-порт 80 уже занят; HTTP-01 может не пройти. Остановите службу на порту 80 или используйте DNS-валидацию"

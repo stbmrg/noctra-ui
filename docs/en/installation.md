@@ -122,10 +122,20 @@ sudo bash install.sh --ip-cert --port 2541
 sudo bash install.sh --domain panel.example.com --letsencrypt
 ```
 
-If port 80 is busy or blocked, the installer automatically tries TLS-ALPN-01 on port 443. Free
-and open 80 or 443 (for an IP certificate), or use a domain with DNS validation. After issuance
-the panel restarts with the trusted certificate and PWA installation becomes available. Check
-ports with `ss -lntp 'sport = :80'` and `ss -lntp 'sport = :443'`.
+If a Let’s Encrypt certificate for the domain already exists (for example, it is used by nginx),
+the installer reuses it without occupying ports 80/443:
+
+```bash
+sudo bash install.sh --domain panel.example.com --letsencrypt --port 2541
+```
+
+Open the panel at `https://panel.example.com:2541`; the certificate name matches, the browser
+shows a secure connection and PWA installation is available. If the certificate is not under
+`/etc/letsencrypt/live/<domain>`, pass it explicitly with `--tls-cert` and `--tls-key`.
+
+If there is no ready certificate and port 80 is busy or blocked, the installer automatically tries
+TLS-ALPN-01 on port 443. Free and open 80 or 443 (for an IP certificate), or use a domain with DNS
+validation. Check ports with `ss -lntp 'sport = :80'` and `ss -lntp 'sport = :443'`.
 
 ## First login
 

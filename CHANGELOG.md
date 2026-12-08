@@ -14,9 +14,9 @@
 - **Карточка диска:** бейдж «Свободно» заменён на «Использовано» — теперь он соответствует
   проценту занятого места, а свободный объём по-прежнему указан в деталях.
 - **PWA и TLS:** установщик громко предупреждает, что self-signed не подходит для PWA, проверяет
-  занятость порта 80 перед HTTP-01 и подсказывает переустановку с `--ip-cert` или `--domain`.
-  В диалоге PWA появляется объяснение, если service worker не зарегистрирован из-за недоверенного
-  сертификата.
+  занятость порта 80 перед HTTP-01, пробует TLS-ALPN-01 на 443 и переиспользует уже существующий
+  Let’s Encrypt-сертификат домена (например, от nginx). В диалоге PWA появляется объяснение, если
+  service worker не зарегистрирован из-за недоверенного сертификата.
 
 ### English
 
@@ -30,8 +30,9 @@
 - **Disk card:** the badge now reads “Used” instead of “Free”, matching the used-percent value;
   free space remains in the details line.
 - **PWA and TLS:** the installer clearly warns that self-signed certificates block PWA, pre-checks
-  whether port 80 is busy before HTTP-01 and suggests reinstalling with `--ip-cert` or `--domain`.
-  The PWA dialog explains when the service worker is blocked by an untrusted certificate.
+  whether port 80 is busy before HTTP-01, falls back to TLS-ALPN-01 on 443 and reuses an existing
+  Let’s Encrypt domain certificate (for example, one managed by nginx). The PWA dialog explains when
+  the service worker is blocked by an untrusted certificate.
 
 ## 1.0.1 — TSPU/16 КБ и клиентский traffic pattern
 
