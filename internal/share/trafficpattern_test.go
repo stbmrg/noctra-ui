@@ -1,6 +1,7 @@
 package share
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/stbmrg/noctra-ui/internal/mita"
@@ -26,5 +27,21 @@ func TestTrafficPatternBase64(t *testing.T) {
 	}
 	if got := TrafficPatternBase64(&mita.TrafficPattern{LowEntropy: &mita.LowEntropyPattern{Mode: "LOW_ENTROPY_MODE_OFF"}}); got != "" {
 		t.Fatalf("disabled low entropy should not be emitted: %q", got)
+	}
+}
+
+func TestClientJSONIncludesTrafficPattern(t *testing.T) {
+	tp := &mita.TrafficPattern{LowEntropy: &mita.LowEntropyPattern{Mode: "LOW_ENTROPY_MODE_56", MaskRotation: "LOW_ENTROPY_MASK_ROTATE_RIGHT_4"}}
+	p := Profile{
+		Username: "u", Password: "p", Host: "203.0.113.1",
+		Ports:          []mita.PortBinding{{Port: 42242, Protocol: "TCP"}},
+		TrafficPattern: TrafficPatternBase64(tp), TrafficPatternConfig: tp,
+	}
+	b, err := p.ClientJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(b, []byte(`"trafficPattern"`)) || !bytes.Contains(b, []byte(`LOW_ENTROPY_MODE_56`)) {
+		t.Fatalf("client.json does not contain the traffic pattern: %s", b)
 	}
 }

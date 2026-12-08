@@ -13,16 +13,17 @@ import (
 
 // Profile is everything needed to build a client configuration for one user.
 type Profile struct {
-	Username       string
-	Password       string
-	Host           string
-	Ports          []mita.PortBinding
-	MTU            int32
-	Multiplexing   string
-	Handshake      string
-	TrafficPattern string // base64 encoded, optional
-	Remark         string
-	HostIsDomain   bool
+	Username             string
+	Password             string
+	Host                 string
+	Ports                []mita.PortBinding
+	MTU                  int32
+	Multiplexing         string
+	Handshake            string
+	TrafficPattern       string               // base64 encoded, optional (links/Clash)
+	TrafficPatternConfig *mita.TrafficPattern // object form for client.json
+	Remark               string
+	HostIsDomain         bool
 }
 
 func (p Profile) hostForURL() string {

@@ -61,16 +61,17 @@ func (s *Server) profileFor(r *http.Request, v *userView) share.Profile {
 		remark = v.User.Username
 	}
 	return share.Profile{
-		Username:       v.User.Username,
-		Password:       v.Password,
-		Host:           host,
-		HostIsDomain:   net.ParseIP(host) == nil,
-		Ports:          ports,
-		MTU:            mtu,
-		Multiplexing:   s.setting("default_multiplexing", "MULTIPLEXING_HIGH"),
-		Handshake:      s.setting("default_handshake", "HANDSHAKE_NO_WAIT"),
-		TrafficPattern: share.TrafficPatternBase64(cfg.TrafficPattern),
-		Remark:         fmt.Sprintf("%s · mieru", remark),
+		Username:             v.User.Username,
+		Password:             v.Password,
+		Host:                 host,
+		HostIsDomain:         net.ParseIP(host) == nil,
+		Ports:                ports,
+		MTU:                  mtu,
+		Multiplexing:         s.setting("default_multiplexing", "MULTIPLEXING_HIGH"),
+		Handshake:            s.setting("default_handshake", "HANDSHAKE_NO_WAIT"),
+		TrafficPattern:       share.TrafficPatternBase64(cfg.TrafficPattern),
+		TrafficPatternConfig: cfg.TrafficPattern,
+		Remark:               fmt.Sprintf("%s · mieru", remark),
 	}
 }
 
@@ -122,6 +123,7 @@ func (s *Server) subscriptionProfiles(r *http.Request, v *userView) []share.Prof
 			p.MTU = n.MTU
 			if n.TrafficPattern != nil {
 				p.TrafficPattern = share.TrafficPatternBase64(n.TrafficPattern)
+				p.TrafficPatternConfig = n.TrafficPattern
 			}
 			p.Remark = n.Name + " · mieru"
 			p.HostIsDomain = net.ParseIP(host) == nil

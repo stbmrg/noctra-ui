@@ -25,12 +25,13 @@ type clientMultiplexing struct {
 }
 
 type clientProfile struct {
-	ProfileName   string             `json:"profileName"`
-	User          clientUser         `json:"user"`
-	Servers       []clientServer     `json:"servers"`
-	MTU           int32              `json:"mtu"`
-	Multiplexing  clientMultiplexing `json:"multiplexing"`
-	HandshakeMode string             `json:"handshakeMode"`
+	ProfileName    string               `json:"profileName"`
+	User           clientUser           `json:"user"`
+	Servers        []clientServer       `json:"servers"`
+	MTU            int32                `json:"mtu"`
+	Multiplexing   clientMultiplexing   `json:"multiplexing"`
+	HandshakeMode  string               `json:"handshakeMode"`
+	TrafficPattern *mita.TrafficPattern `json:"trafficPattern,omitempty"`
 }
 
 type clientConfig struct {
@@ -94,12 +95,13 @@ func ClientJSONProfiles(profiles []Profile) ([]byte, error) {
 			name = fmt.Sprintf("node-%d", i+1)
 		}
 		clientProfiles = append(clientProfiles, clientProfile{
-			ProfileName:   name,
-			User:          clientUser{Name: g.profile.Username, Password: g.profile.Password},
-			Servers:       g.servers,
-			MTU:           g.profile.mtu(),
-			Multiplexing:  clientMultiplexing{Level: g.profile.multiplexing()},
-			HandshakeMode: g.profile.handshake(),
+			ProfileName:    name,
+			User:           clientUser{Name: g.profile.Username, Password: g.profile.Password},
+			Servers:        g.servers,
+			MTU:            g.profile.mtu(),
+			Multiplexing:   clientMultiplexing{Level: g.profile.multiplexing()},
+			HandshakeMode:  g.profile.handshake(),
+			TrafficPattern: g.profile.TrafficPatternConfig,
 		})
 	}
 	cfg := clientConfig{
