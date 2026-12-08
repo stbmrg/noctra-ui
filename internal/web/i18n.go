@@ -1038,6 +1038,13 @@ var messages = map[string][2]string{
 	"diag.check_truncated":       {"… вывод обрезан (слишком длинный).", "… output truncated (too long)."},
 
 	"settings.title":                       {"Настройки панели", "Panel settings"},
+	"settings.tabs_label":                  {"Разделы настроек", "Settings sections"},
+	"settings.tab_general":                 {"Основное", "General"},
+	"settings.tab_network":                 {"Сеть", "Network"},
+	"settings.tab_security":                {"TLS и безопасность", "TLS and security"},
+	"settings.tab_notifications":           {"Уведомления", "Notifications"},
+	"settings.tab_protection":              {"Защита", "Protection"},
+	"settings.tab_audit":                   {"Журнал", "Audit"},
 	"settings.account":                     {"Учётная запись", "Account"},
 	"settings.username":                    {"Логин", "Username"},
 	"settings.change_password":             {"Смена пароля", "Change password"},

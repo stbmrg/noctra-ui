@@ -13,7 +13,7 @@ Web control panel for the [mieru](https://github.com/enfein/mieru) proxy (`mita`
 A lightweight single-binary alternative to 3x-ui for one protocol: users, quotas, traffic,
 TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 
-> **Noctra UI 1.0.1 is the stable release.** The `dev` branch carries 1.0.2 (installer ports, CLI colors, disk card and PWA/TLS); builds are published at [noctra-ui-dev/releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
+> **Noctra UI 1.0.1 is the stable release.** The `dev` branch carries 1.0.3 (settings tabs, TLS paths, installer and CLI); builds are published at [noctra-ui-dev/releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
 >
 > mieru management, nodes, subscriptions, Telegram, IP limits and Scanner Shield in one binary — no Xray, no extra stack.
 
@@ -219,7 +219,7 @@ reported through [Issues](https://github.com/stbmrg/noctra-ui/issues).
 
 ## Status
 
-The current stable version is **1.0.1**. The `dev` branch carries **1.0.2** (beta). The first full release was **0.8.0**. The source code is open; release archives are built in GitHub Actions and
+The current stable version is **1.0.1**. The `dev` branch carries **1.0.3** (beta). The first full release was **0.8.0**. The source code is open; release archives are built in GitHub Actions and
 published as Release Assets. See [CHANGELOG.md](CHANGELOG.md) for the full list of changes. You can inspect
 the source and build the panel yourself before installing it.
 

@@ -2221,3 +2221,84 @@
     new MutationObserver(() => scan()).observe(document.body, { childList: true, subtree: true });
   } catch (e) {}
 })();
+
+// Settings tabs: keep every panel in the DOM so unsaved form values survive
+// tab switches; the active tab is stored per browser tab and can be deep-linked.
+(() => {
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const page = document.querySelector("[data-settings-tabs]");
+  if (!page) return;
+  const strip = $(".settings-tabs", page);
+  const tabs = $$("[data-settings-tab]", page);
+  const panels = $$("[data-settings-panel]", page);
+  if (!strip || !tabs.length || !panels.length) return;
+  const valid = new Set(tabs.map((tab) => tab.dataset.settingsTab));
+  const key = "noctra-settings-tab";
+  const normalize = (name) => valid.has(name) ? name : "general";
+  let stored = "";
+  try { stored = sessionStorage.getItem(key) || ""; } catch (e) {}
+  const urlTab = new URLSearchParams(location.search).get("tab") || "";
+  const initial = normalize(urlTab || page.dataset.activeTab || stored);
+
+  const activate = (name, updateURL) => {
+    const active = normalize(name);
+    tabs.forEach((tab) => {
+      const on = tab.dataset.settingsTab === active;
+      tab.classList.toggle("is-active", on);
+      tab.setAttribute("aria-selected", on ? "true" : "false");
+      tab.tabIndex = on ? 0 : -1;
+    });
+    panels.forEach((panel) => {
+      panel.classList.toggle("is-active", panel.dataset.settingsPanel === active);
+    });
+    page.classList.add("tabs-ready");
+    try { sessionStorage.setItem(key, active); } catch (e) {}
+    if (updateURL) {
+      const url = new URL(location.href);
+      if (active === "general") url.searchParams.delete("tab");
+      else url.searchParams.set("tab", active);
+      history.replaceState(null, "", url);
+    }
+    const tab = tabs.find((item) => item.dataset.settingsTab === active);
+    if (tab) {
+      const left = tab.offsetLeft;
+      if (left < strip.scrollLeft) {
+        strip.scrollTo({ left: Math.max(0, left - 10), behavior: "smooth" });
+      } else if (left + tab.offsetWidth > strip.scrollLeft + strip.clientWidth) {
+        strip.scrollTo({ left: left + tab.offsetWidth - strip.clientWidth + 10, behavior: "smooth" });
+      }
+    }
+  };
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", (event) => {
+      event.preventDefault();
+      activate(tab.dataset.settingsTab, true);
+    });
+    tab.addEventListener("keydown", (event) => {
+      let next = null;
+      if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+      if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+      if (event.key === "Home") next = 0;
+      if (event.key === "End") next = tabs.length - 1;
+      if (next === null) return;
+      event.preventDefault();
+      tabs[next].focus();
+      activate(tabs[next].dataset.settingsTab, true);
+    });
+  });
+
+  // Show a dot on the tab when a form in that panel has unsaved input.
+  panels.forEach((panel) => {
+    const dot = $('[data-tab-dirty="' + panel.dataset.settingsPanel + '"]', page);
+    if (!dot) return;
+    $$("form", panel).forEach((form) => {
+      const mark = () => { dot.hidden = false; };
+      form.addEventListener("input", mark);
+      form.addEventListener("change", mark);
+    });
+  });
+
+  activate(initial, true);
+})();

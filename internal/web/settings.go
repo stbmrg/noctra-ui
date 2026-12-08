@@ -81,12 +81,23 @@ type settingsData struct {
 	TLSKeyPath        string
 	TLSStatus         certStatus
 	TLSCurrentlyHTTPS bool
+	ActiveTab         string
 }
 
 // shieldBanView is a banned address with a human-readable time to live.
 type shieldBanView struct {
 	IP      string
 	Expires string
+}
+
+// normalizeSettingsTab keeps tab links and redirects limited to known panels.
+func normalizeSettingsTab(tab string) string {
+	switch strings.TrimSpace(tab) {
+	case "network", "security", "notifications", "protection", "audit":
+		return strings.TrimSpace(tab)
+	default:
+		return "general"
+	}
 }
 
 func (s *Server) settingsData(r *http.Request) *settingsData {
@@ -146,6 +157,7 @@ func (s *Server) settingsData(r *http.Request) *settingsData {
 	d.TLSKeyPath = s.setting(tlsKeyPathKey, s.cfg.TLSKey)
 	d.TLSStatus = inspectTLSCert(d.TLSCertPath, d.TLSKeyPath)
 	d.TLSCurrentlyHTTPS = strings.TrimSpace(s.cfg.TLSCert) != "" && strings.TrimSpace(s.cfg.TLSKey) != ""
+	d.ActiveTab = normalizeSettingsTab(r.URL.Query().Get("tab"))
 	if d.GlobalguardEnabled && d.GlobalguardMode == "enforce" && d.GlobalguardAvailable {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		d.GlobalguardApplied = s.nft().Applied(ctx, ipguard.Table)
@@ -319,23 +331,42 @@ func redirectBack(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
-	lang := r.FormValue("lang")
-	if lang != "ru" && lang != "en" {
-		lang = "ru"
+	lang := s.lang(r)
+	theme := s.theme(r)
+	updates := map[string]string{}
+	// Each tab posts its own form. Only update fields that were actually
+	// submitted, otherwise saving one tab would wipe fields from another.
+	if r.Form.Has("lang") {
+		lang = r.FormValue("lang")
+		if lang != "ru" && lang != "en" {
+			lang = "ru"
+		}
+		updates["panel_lang"] = lang
 	}
-	theme := r.FormValue("theme")
-	if theme != "dark" && theme != "light" {
-		theme = "dark"
+	if r.Form.Has("theme") {
+		theme = r.FormValue("theme")
+		if theme != "dark" && theme != "light" {
+			theme = "dark"
+		}
+		updates["panel_theme"] = theme
 	}
-	updates := map[string]string{
-		"panel_lang":           lang,
-		"panel_theme":          theme,
-		"public_host":          strings.TrimSpace(r.FormValue("public_host")),
-		"panel_base_url":       strings.TrimRight(strings.TrimSpace(r.FormValue("panel_base_url")), "/"),
-		"panel_title":          strings.TrimSpace(r.FormValue("panel_title")),
-		"default_mtu":          strings.TrimSpace(r.FormValue("default_mtu")),
-		"default_handshake":    r.FormValue("default_handshake"),
-		"default_multiplexing": r.FormValue("default_multiplexing"),
+	if r.Form.Has("public_host") {
+		updates["public_host"] = strings.TrimSpace(r.FormValue("public_host"))
+	}
+	if r.Form.Has("panel_base_url") {
+		updates["panel_base_url"] = strings.TrimRight(strings.TrimSpace(r.FormValue("panel_base_url")), "/")
+	}
+	if r.Form.Has("panel_title") {
+		updates["panel_title"] = strings.TrimSpace(r.FormValue("panel_title"))
+	}
+	if r.Form.Has("default_mtu") {
+		updates["default_mtu"] = strings.TrimSpace(r.FormValue("default_mtu"))
+	}
+	if r.Form.Has("default_handshake") {
+		updates["default_handshake"] = r.FormValue("default_handshake")
+	}
+	if r.Form.Has("default_multiplexing") {
+		updates["default_multiplexing"] = r.FormValue("default_multiplexing")
 	}
 	if r.Form.Has("sub_base_path") {
 		subPath := strings.Trim(strings.TrimSpace(r.FormValue("sub_base_path")), "/")

@@ -1,5 +1,36 @@
 # История изменений / Changelog
 
+## 1.0.3 — вкладки настроек / settings tabs
+
+### Русский
+
+- **«Настройки» разбиты на шесть вкладок:** Основное, Сеть, TLS и безопасность,
+  Уведомления, Защита, Журнал. Страница больше не требует прокручивать все настройки подряд.
+- Вкладки не переносятся на вторую строку: при нехватке ширины появляется горизонтальная
+  прокрутка, активная вкладка автоматически подводится в видимую область. Строка вкладок
+  закреплена под верхним меню.
+- Активная вкладка сохраняется в `?tab=...`, поэтому работают прямые ссылки, обновление страницы
+  и возврат после сохранения формы. В рамках одной сессии вкладка запоминается и при переходах
+  без параметра.
+- У вкладок есть индикаторы: предупреждение TLS, включённый Telegram, активная защита и точка
+  несохранённых изменений.
+- Формы разных вкладок сохраняются независимо: сохранение «Основного» больше не перезаписывает
+  поля «Сети» скрытыми значениями.
+- Без JavaScript все панели показываются подряд, как раньше — вкладки остаются рабочими ссылками.
+
+### English
+
+- **Settings are split into six tabs:** General, Network, TLS and security, Notifications,
+  Protection, Audit. The page no longer requires scrolling through every setting at once.
+- Tabs never wrap to a second row: when the width is insufficient they scroll horizontally and the
+  active tab is brought into view. The tab strip is sticky below the top bar.
+- The active tab is kept in `?tab=...`, so direct links, reloads and post-save redirects work. Within
+  a browser tab the last active tab is remembered even when the URL has no tab parameter.
+- Tabs show indicators for TLS warnings, enabled Telegram, active protection and unsaved changes.
+- Forms on different tabs save independently: saving General no longer overwrites Network fields
+  with stale hidden values.
+- Without JavaScript every panel is shown stacked as before, with the tabs still working as links.
+
 ## 1.0.2 — установщик, CLI и PWA / installer, CLI and PWA
 
 ### Русский

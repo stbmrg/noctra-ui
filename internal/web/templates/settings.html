@@ -2,6 +2,39 @@
 {{$s := .Data.Settings}}
 {{if .Data.Forced2FA}}<div class="banner banner-warn">{{template "i-alert"}} <b>{{.T "settings.forced_2fa"}}</b></div>{{else if .Data.Forced}}<div class="banner banner-warn">{{template "i-alert"}} <b>{{.T "settings.forced"}}</b> {{.T "login.must_change"}}</div>{{end}}
 
+<div class="settings-page" data-settings-tabs data-active-tab="{{.Data.ActiveTab}}">
+  <nav class="settings-tabs-shell" aria-label="{{.T "settings.tabs_label"}}">
+    <div class="settings-tabs" role="tablist">
+    <a class="settings-tab{{if eq .Data.ActiveTab "general"}} is-active{{end}}" role="tab" id="settings-tab-general" href="/settings?tab=general" data-settings-tab="general" aria-controls="settings-panel-general" aria-selected="{{if eq .Data.ActiveTab "general"}}true{{else}}false{{end}}" tabindex="{{if eq .Data.ActiveTab "general"}}0{{else}}-1{{end}}">
+      <span>{{.T "settings.tab_general"}}</span>
+      <span class="settings-tab-dot" data-tab-dirty="general" hidden></span>
+    </a>
+    <a class="settings-tab{{if eq .Data.ActiveTab "network"}} is-active{{end}}" role="tab" id="settings-tab-network" href="/settings?tab=network" data-settings-tab="network" aria-controls="settings-panel-network" aria-selected="{{if eq .Data.ActiveTab "network"}}true{{else}}false{{end}}" tabindex="{{if eq .Data.ActiveTab "network"}}0{{else}}-1{{end}}">
+      <span>{{.T "settings.tab_network"}}</span>
+      <span class="settings-tab-dot" data-tab-dirty="network" hidden></span>
+    </a>
+    <a class="settings-tab{{if eq .Data.ActiveTab "security"}} is-active{{end}}" role="tab" id="settings-tab-security" href="/settings?tab=security" data-settings-tab="security" aria-controls="settings-panel-security" aria-selected="{{if eq .Data.ActiveTab "security"}}true{{else}}false{{end}}" tabindex="{{if eq .Data.ActiveTab "security"}}0{{else}}-1{{end}}">
+      <span>{{.T "settings.tab_security"}}</span>
+      {{if or .Data.TLSStatus.SelfSigned .Data.TLSStatus.Expired .Data.TLSStatus.Error}}<span class="settings-tab-alert" title="{{.T "settings.tls_self_signed"}}">!</span>{{end}}
+      <span class="settings-tab-dot" data-tab-dirty="security" hidden></span>
+    </a>
+    <a class="settings-tab{{if eq .Data.ActiveTab "notifications"}} is-active{{end}}" role="tab" id="settings-tab-notifications" href="/settings?tab=notifications" data-settings-tab="notifications" aria-controls="settings-panel-notifications" aria-selected="{{if eq .Data.ActiveTab "notifications"}}true{{else}}false{{end}}" tabindex="{{if eq .Data.ActiveTab "notifications"}}0{{else}}-1{{end}}">
+      <span>{{.T "settings.tab_notifications"}}</span>
+      {{if .Data.TelegramEnabled}}<span class="settings-tab-dot settings-tab-dot-on" title="{{.T "common.enabled"}}"></span>{{end}}
+      <span class="settings-tab-dot" data-tab-dirty="notifications" hidden></span>
+    </a>
+    <a class="settings-tab{{if eq .Data.ActiveTab "protection"}} is-active{{end}}" role="tab" id="settings-tab-protection" href="/settings?tab=protection" data-settings-tab="protection" aria-controls="settings-panel-protection" aria-selected="{{if eq .Data.ActiveTab "protection"}}true{{else}}false{{end}}" tabindex="{{if eq .Data.ActiveTab "protection"}}0{{else}}-1{{end}}">
+      <span>{{.T "settings.tab_protection"}}</span>
+      {{if or .Data.SubguardEnabled .Data.GlobalguardEnabled .Data.ShieldEnabled}}<span class="settings-tab-dot settings-tab-dot-on"></span>{{end}}
+      <span class="settings-tab-dot" data-tab-dirty="protection" hidden></span>
+    </a>
+    <a class="settings-tab{{if eq .Data.ActiveTab "audit"}} is-active{{end}}" role="tab" id="settings-tab-audit" href="/settings?tab=audit" data-settings-tab="audit" aria-controls="settings-panel-audit" aria-selected="{{if eq .Data.ActiveTab "audit"}}true{{else}}false{{end}}" tabindex="{{if eq .Data.ActiveTab "audit"}}0{{else}}-1{{end}}">
+      <span>{{.T "settings.tab_audit"}}</span>
+      <span class="settings-tab-dot" data-tab-dirty="audit" hidden></span>
+    </a>
+    </div>
+  </nav>
+  <div class="settings-panel" data-settings-panel="general" id="settings-panel-general" role="tabpanel" aria-labelledby="settings-tab-general" tabindex="0">
 <div class="grid grid-2">
   <section class="card">
     <div class="card-head"><h2>{{.T "settings.appearance"}}</h2></div>
@@ -12,12 +45,6 @@
         <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button>
       </div>
       <input type="hidden" name="theme" value="{{.Theme}}">
-      <input type="hidden" name="public_host" value="{{index $s "public_host"}}">
-      <input type="hidden" name="panel_base_url" value="{{index $s "panel_base_url"}}">
-      <input type="hidden" name="panel_title" value="{{index $s "panel_title"}}">
-      <input type="hidden" name="default_mtu" value="{{index $s "default_mtu"}}">
-      <input type="hidden" name="default_handshake" value="{{index $s "default_handshake"}}">
-      <input type="hidden" name="default_multiplexing" value="{{index $s "default_multiplexing"}}">
       <label class="field"><span>{{.T "settings.language"}}</span>
         <select class="select" name="lang">
           <option value="ru" {{if eq .Lang "ru"}}selected{{end}}>Русский</option>
@@ -46,12 +73,13 @@
   </section>
 </div>
 
+  </div>
+
+  <div class="settings-panel" data-settings-panel="network" id="settings-panel-network" role="tabpanel" aria-labelledby="settings-tab-network" tabindex="0">
 <section class="card">
   <div class="card-head"><h2>{{.T "settings.server"}}</h2></div>
   <form class="card-body stack" method="post" action="/settings" data-dirty-form>
     <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <input type="hidden" name="lang" value="{{.Lang}}">
-    <input type="hidden" name="theme" value="{{.Theme}}">
     <input type="hidden" name="bbr_present" value="1">
     <input type="hidden" name="bbr_available" value="{{if .Data.BBRAvailable}}1{{else}}0{{end}}">
     <div class="form-dock">
@@ -138,6 +166,9 @@
     </div>
   </form></section>
 
+  </div>
+
+  <div class="settings-panel" data-settings-panel="security" id="settings-panel-security" role="tabpanel" aria-labelledby="settings-tab-security" tabindex="0">
 <section class="card" id="panel-tls">
   <div class="card-head">
     <h2>{{.T "settings.tls"}}</h2>
@@ -183,6 +214,43 @@
   </form>
 </section>
 
+<section class="card">
+  <div class="card-head"><h2>{{.T "settings.totp"}}</h2><span class="badge {{if .Data.TOTPEnabled}}badge-ok{{else}}badge-muted{{end}}">{{if .Data.TOTPEnabled}}{{.T "settings.totp_on"}}{{else}}{{.T "settings.totp_off"}}{{end}}</span></div>
+  <div class="card-body stack">
+    {{if .Data.RecoveryCodes}}
+    <div class="banner banner-warn">{{template "i-alert"}} <div><b>{{.T "settings.totp_recovery_title"}}</b><br>{{.T "settings.totp_recovery_help"}}</div></div>
+    <pre class="code">{{range .Data.RecoveryCodes}}{{.}}{{"\n"}}{{end}}</pre>
+    {{end}}
+    {{if .Data.TOTPEnabled}}
+    <p class="hint">{{.T "settings.totp_enabled_help"}}</p>
+    <form method="post" action="/settings/2fa/policy" class="stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label class="switch-row"><input type="checkbox" name="require_2fa" {{if .Data.Require2FA}}checked{{end}}><span><b>{{.T "settings.totp_require"}}</b><small>{{.T "settings.totp_require_help"}}</small></span></label>
+      <div><button class="btn btn-ghost btn-sm" type="submit">{{.T "common.save"}}</button></div>
+    </form>
+    {{else if .Data.TOTPPending}}
+    <div class="grid grid-2 compact">
+      <div class="qr-box big">{{if .Data.TOTPQR}}<img src="{{safeURL .Data.TOTPQR}}" alt="TOTP QR" width="220" height="220">{{end}}</div>
+      <form method="post" action="/settings/2fa/enable" class="stack">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <p class="hint">{{.T "settings.totp_scan"}}</p>
+        <label class="field"><span>{{.T "settings.totp_code"}}</span><input class="input mono" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label>
+        <div><button class="btn btn-primary" type="submit">{{.T "settings.totp_enable"}}</button></div>
+      </form>
+    </div>
+    {{else}}
+    <p class="hint">{{.T "settings.totp_intro"}}</p>
+    <form method="post" action="/settings/2fa/start">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="btn btn-primary" type="submit">{{.T "settings.totp_start"}}</button>
+    </form>
+    {{end}}
+  </div>
+</section>
+
+  </div>
+
+  <div class="settings-panel" data-settings-panel="notifications" id="settings-panel-notifications" role="tabpanel" aria-labelledby="settings-tab-notifications" tabindex="0">
 <section class="card">
   <div class="card-head"><h2>{{.T "settings.monitoring"}}</h2></div>
   <form class="card-body stack" method="post" action="/settings/monitoring">
@@ -256,6 +324,9 @@
   </form>
 </section>
 
+  </div>
+
+  <div class="settings-panel" data-settings-panel="protection" id="settings-panel-protection" role="tabpanel" aria-labelledby="settings-tab-protection" tabindex="0">
 <section class="card">
   <div class="card-head"><h2>{{.T "settings.subguard"}}</h2>{{if .Data.SubguardEnabled}}<span class="badge badge-ok">{{.T "common.enabled"}}</span>{{else}}<span class="badge badge-muted">{{.T "common.disabled"}}</span>{{end}}</div>
   <form class="card-body stack" method="post" action="/settings/subguard">
@@ -388,40 +459,9 @@
   {{else if .Data.ShieldEnabled}}<div class="card-body muted">{{.T "settings.shield_bans_empty"}}</div>{{end}}
 </section>
 
-<section class="card">
-  <div class="card-head"><h2>{{.T "settings.totp"}}</h2><span class="badge {{if .Data.TOTPEnabled}}badge-ok{{else}}badge-muted{{end}}">{{if .Data.TOTPEnabled}}{{.T "settings.totp_on"}}{{else}}{{.T "settings.totp_off"}}{{end}}</span></div>
-  <div class="card-body stack">
-    {{if .Data.RecoveryCodes}}
-    <div class="banner banner-warn">{{template "i-alert"}} <div><b>{{.T "settings.totp_recovery_title"}}</b><br>{{.T "settings.totp_recovery_help"}}</div></div>
-    <pre class="code">{{range .Data.RecoveryCodes}}{{.}}{{"\n"}}{{end}}</pre>
-    {{end}}
-    {{if .Data.TOTPEnabled}}
-    <p class="hint">{{.T "settings.totp_enabled_help"}}</p>
-    <form method="post" action="/settings/2fa/policy" class="stack">
-      <input type="hidden" name="csrf" value="{{.CSRF}}">
-      <label class="switch-row"><input type="checkbox" name="require_2fa" {{if .Data.Require2FA}}checked{{end}}><span><b>{{.T "settings.totp_require"}}</b><small>{{.T "settings.totp_require_help"}}</small></span></label>
-      <div><button class="btn btn-ghost btn-sm" type="submit">{{.T "common.save"}}</button></div>
-    </form>
-    {{else if .Data.TOTPPending}}
-    <div class="grid grid-2 compact">
-      <div class="qr-box big">{{if .Data.TOTPQR}}<img src="{{safeURL .Data.TOTPQR}}" alt="TOTP QR" width="220" height="220">{{end}}</div>
-      <form method="post" action="/settings/2fa/enable" class="stack">
-        <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <p class="hint">{{.T "settings.totp_scan"}}</p>
-        <label class="field"><span>{{.T "settings.totp_code"}}</span><input class="input mono" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label>
-        <div><button class="btn btn-primary" type="submit">{{.T "settings.totp_enable"}}</button></div>
-      </form>
-    </div>
-    {{else}}
-    <p class="hint">{{.T "settings.totp_intro"}}</p>
-    <form method="post" action="/settings/2fa/start">
-      <input type="hidden" name="csrf" value="{{.CSRF}}">
-      <button class="btn btn-primary" type="submit">{{.T "settings.totp_start"}}</button>
-    </form>
-    {{end}}
   </div>
-</section>
 
+  <div class="settings-panel" data-settings-panel="audit" id="settings-panel-audit" role="tabpanel" aria-labelledby="settings-tab-audit" tabindex="0">
 <section class="card">
   <div class="card-head"><h2>{{.T "settings.audit"}}</h2></div>
   {{if .Data.Audit}}
@@ -433,4 +473,7 @@
   </div>
   {{else}}<div class="card-body muted">{{.T "dash.no_events"}}</div>{{end}}
 </section>
+  </div>
+
+</div>
 {{end}}

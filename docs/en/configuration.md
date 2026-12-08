@@ -4,6 +4,18 @@
 
 This page explains every setting of the **Server** page and how user accounts map to mita.
 
+## Settings tabs
+
+The **Settings** page is split into **General**, **Network**, **TLS and security**,
+**Notifications**, **Protection** and **Audit** tabs. If the tabs do not fit, they never wrap to a
+second row: the strip scrolls horizontally and the active tab is brought into view. The tab strip
+is sticky below the top bar.
+
+The active tab is kept in the URL (`?tab=...`), so `/settings?tab=security` can be bookmarked. In a
+browser tab the last active tab is remembered even after a form save or validation error. A dot on
+a tab means unsaved changes, the TLS badge warns about the certificate, and a green dot means
+notifications or protection are enabled. Forms on different tabs save independently.
+
 ## Transports and ports
 
 mieru can listen on TCP and UDP at the same time. Noctra UI exposes them as two independent

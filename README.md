@@ -13,7 +13,7 @@
 Лёгкая альтернатива 3x-ui для одного протокола: пользователи, квоты, трафик, транспорты TCP/UDP,
 подписки и конфигурации, совместимые с Hiddify и Clash.
 
-> **Noctra UI 1.0.1 — стабильный релиз.** Ветка `dev` — 1.0.2 (установщик: порты mieru, CLI-цвета, диск и PWA/TLS); бета-сборки публикуются в [noctra-ui-dev/releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
+> **Noctra UI 1.0.1 — стабильный релиз.** Ветка `dev` — 1.0.3 (вкладки настроек, TLS-пути, установщик и CLI); бета-сборки публикуются в [noctra-ui-dev/releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
 >
 > Управление mieru, ноды, подписки, Telegram, лимиты IP и Scanner Shield — в одном бинарнике без Xray и лишнего стека.
 
@@ -222,7 +222,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh 
 
 ## Статус
 
-Текущая стабильная версия — **1.0.1**. Ветка `dev` — **1.0.2** (бета). Первый полноценный релиз — **0.8.0**. Исходный код открыт, релизные архивы собираются в GitHub Actions и
+Текущая стабильная версия — **1.0.1**. Ветка `dev` — **1.0.3** (бета). Первый полноценный релиз — **0.8.0**. Исходный код открыт, релизные архивы собираются в GitHub Actions и
 публикуются в Release Assets. Полный список изменений — в [CHANGELOG.md](CHANGELOG.md). Перед установкой можно
 проверить исходники и собрать панель самостоятельно.
 
