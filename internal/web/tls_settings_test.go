@@ -83,6 +83,25 @@ func TestValidateTLSPair(t *testing.T) {
 	}
 }
 
+func TestNormalizeSettingsTab(t *testing.T) {
+	cases := map[string]string{
+		"":              "general",
+		"general":       "general",
+		"network":       "network",
+		"security":      "security",
+		"notifications": "notifications",
+		"protection":    "protection",
+		"audit":         "audit",
+		"../etc/passwd": "general",
+		"unknown":       "general",
+	}
+	for in, want := range cases {
+		if got := normalizeSettingsTab(in); got != want {
+			t.Errorf("normalizeSettingsTab(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func mustMarshalECKey(t *testing.T, key *ecdsa.PrivateKey) []byte {
 	t.Helper()
 	b, err := x509.MarshalECPrivateKey(key)
