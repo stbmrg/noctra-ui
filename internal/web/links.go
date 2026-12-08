@@ -48,6 +48,9 @@ func (s *Server) profileFor(r *http.Request, v *userView) share.Profile {
 	if len(ports) == 0 {
 		ports = []mita.PortBinding{{Port: 42242, Protocol: "TCP"}}
 	}
+	if tr := requestedTransport(r); tr != "" {
+		ports = filterPortsByTransport(ports, tr)
+	}
 	mtu := cfg.MTU
 	if mtu == 0 {
 		mtu = int32(parseIntDefault(s.setting("default_mtu", "1400"), 1400))
@@ -58,15 +61,16 @@ func (s *Server) profileFor(r *http.Request, v *userView) share.Profile {
 		remark = v.User.Username
 	}
 	return share.Profile{
-		Username:     v.User.Username,
-		Password:     v.Password,
-		Host:         host,
-		HostIsDomain: net.ParseIP(host) == nil,
-		Ports:        ports,
-		MTU:          mtu,
-		Multiplexing: s.setting("default_multiplexing", "MULTIPLEXING_HIGH"),
-		Handshake:    s.setting("default_handshake", "HANDSHAKE_NO_WAIT"),
-		Remark:       fmt.Sprintf("%s · mieru", remark),
+		Username:       v.User.Username,
+		Password:       v.Password,
+		Host:           host,
+		HostIsDomain:   net.ParseIP(host) == nil,
+		Ports:          ports,
+		MTU:            mtu,
+		Multiplexing:   s.setting("default_multiplexing", "MULTIPLEXING_HIGH"),
+		Handshake:      s.setting("default_handshake", "HANDSHAKE_NO_WAIT"),
+		TrafficPattern: share.TrafficPatternBase64(cfg.TrafficPattern),
+		Remark:         fmt.Sprintf("%s · mieru", remark),
 	}
 }
 
@@ -116,6 +120,9 @@ func (s *Server) subscriptionProfiles(r *http.Request, v *userView) []share.Prof
 			p.Ports = n.PortBindings
 			p.Password = password
 			p.MTU = n.MTU
+			if n.TrafficPattern != nil {
+				p.TrafficPattern = share.TrafficPatternBase64(n.TrafficPattern)
+			}
 			p.Remark = n.Name + " · mieru"
 			p.HostIsDomain = net.ParseIP(host) == nil
 			add(p, maxSubscriptionServers)
@@ -145,7 +152,49 @@ func (s *Server) subscriptionProfiles(r *http.Request, v *userView) []share.Prof
 		p.HostIsDomain = net.ParseIP(host) == nil
 		add(p, maxSubscriptionServers)
 	}
+	if tr := requestedTransport(r); tr != "" {
+		filtered := profiles[:0]
+		for _, p := range profiles {
+			p.Ports = filterPortsByTransport(p.Ports, tr)
+			if len(p.Ports) > 0 {
+				filtered = append(filtered, p)
+			}
+		}
+		profiles = filtered
+	}
 	return profiles
+}
+
+func requestedTransport(r *http.Request) string {
+	v := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("transport")))
+	if v == "tcp" || v == "udp" {
+		return v
+	}
+	return ""
+}
+
+func filterPortsByTransport(ports []mita.PortBinding, transport string) []mita.PortBinding {
+	out := make([]mita.PortBinding, 0, len(ports))
+	for _, p := range ports {
+		if strings.EqualFold(strings.TrimSpace(p.Protocol), transport) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// hasLocalTransport reports whether the panel server config has a port
+// binding for the requested transport.
+func (s *Server) hasLocalTransport(transport string) bool {
+	raw, _ := s.st.GetServerConfig()
+	var cfg mita.ServerConfig
+	if strings.TrimSpace(raw) != "" {
+		_ = json.Unmarshal([]byte(raw), &cfg)
+	}
+	if len(cfg.PortBindings) == 0 {
+		cfg.PortBindings = []mita.PortBinding{{Port: 42242, Protocol: "TCP"}}
+	}
+	return len(filterPortsByTransport(cfg.PortBindings, transport)) > 0
 }
 
 func profileKey(p share.Profile) string {

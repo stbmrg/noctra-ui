@@ -13,14 +13,14 @@
 Лёгкая альтернатива 3x-ui для одного протокола: пользователи, квоты, трафик, транспорты TCP/UDP,
 подписки и конфигурации, совместимые с Hiddify и Clash.
 
-> **Noctra UI 1.0.0 — стабильный релиз.** Ветка `dev` — бета следующих версий; бета-сборки публикуются в [noctra-ui-dev/releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
+> **Ветка `dev` — 1.0.1 (в разработке).** Стабильная версия — **1.0.0**; бета-сборки публикуются в [noctra-ui-dev/releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
 >
 > Управление mieru, ноды, подписки, Telegram, лимиты IP и Scanner Shield — в одном бинарнике без Xray и лишнего стека.
 
 ## Почему Noctra UI
 
 - **Создана под mieru.** Официальный `mita`, TCP/UDP, traffic pattern, порты и диапазоны, обновление mieru — без Xray и лишнего стека.
-- **Для сетей с DPI.** TCP и UDP одновременно, client-side port hopping по диапазону, traffic pattern, MTU и user hint; Scanner Shield и защита подписки против сканеров и утечек.
+- **Для сетей с DPI.** TCP и UDP одновременно, client-side port hopping по диапазону, traffic pattern (включая пресет TSPU против обрыва на ~16 КБ), MTU и user hint; Scanner Shield и защита подписки против сканеров и утечек.
 - **Один бинарник, минимум эксплуатации.** SQLite, systemd, установка одной командой, SSH-меню, бэкапы и обновления с pre-update backup и автооткатом.
 - **Надёжные раскатки.** Managed nodes с отдельными паролями и HTTPS pinning, ревизии, commit-confirm, тестовая нода и автоматический откат.
 - **Клиенты и подписки.** Hiddify/sing-box, mihomo/Clash, `mieru://`, QR, несколько серверов с failover и режим «Россия напрямую».
@@ -218,7 +218,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh 
 
 ## Статус
 
-Текущая стабильная версия — **1.0.0**. Ветка `dev` — бета следующих версий. Первый полноценный релиз — **0.8.0**. Исходный код открыт, релизные архивы собираются в GitHub Actions и
+Текущая стабильная версия — **1.0.0**; в ветке `dev` готовится **1.0.1**. Первый полноценный релиз — **0.8.0**. Исходный код открыт, релизные архивы собираются в GitHub Actions и
 публикуются в Release Assets. Полный список изменений — в [CHANGELOG.md](CHANGELOG.md). Перед установкой можно
 проверить исходники и собрать панель самостоятельно.
 

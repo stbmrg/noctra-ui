@@ -13,14 +13,14 @@ Web control panel for the [mieru](https://github.com/enfein/mieru) proxy (`mita`
 A lightweight single-binary alternative to 3x-ui for one protocol: users, quotas, traffic,
 TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 
-> **Noctra UI 1.0.0 is the stable release.** The `dev` branch carries the next beta; builds are published at [noctra-ui-dev/releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
+> **The `dev` branch carries 1.0.1 (in development).** The stable release is **1.0.0**; beta builds are published at [noctra-ui-dev/releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
 >
 > mieru management, nodes, subscriptions, Telegram, IP limits and Scanner Shield in one binary — no Xray, no extra stack.
 
 ## Why Noctra UI
 
 - **Built for mieru.** The official `mita`, TCP/UDP, traffic patterns, ports and ranges, mieru updates — no Xray, no extra stack.
-- **For networks with DPI.** TCP and UDP together, client-side port hopping across a range, traffic pattern, MTU and user hint; Scanner Shield and the subscription guard against scanners and leaks.
+- **For networks with DPI.** TCP and UDP together, client-side port hopping across a range, traffic pattern (including the TSPU preset against the ~16 KB cutoff), MTU and user hint; Scanner Shield and the subscription guard against scanners and leaks.
 - **One binary, minimal operations.** SQLite, systemd, one-command install, an SSH menu, backups and updates with a pre-update backup and automatic rollback.
 - **Safe rollouts.** Managed nodes with per-node passwords and HTTPS pinning, revisions, commit-confirm, a test node and automatic rollback.
 - **Clients and subscriptions.** Hiddify/sing-box, mihomo/Clash, `mieru://`, QR codes, several servers with failover and “Russia direct”.
@@ -217,7 +217,7 @@ reported through [Issues](https://github.com/stbmrg/noctra-ui/issues).
 
 ## Status
 
-The current stable version is **1.0.0**. The `dev` branch carries the next beta. The first full release was **0.8.0**. The source code is open; release archives are built in GitHub Actions and
+The current stable version is **1.0.0**; the `dev` branch prepares **1.0.1**. The first full release was **0.8.0**. The source code is open; release archives are built in GitHub Actions and
 published as Release Assets. See [CHANGELOG.md](CHANGELOG.md) for the full list of changes. You can inspect
 the source and build the panel yourself before installing it.
 

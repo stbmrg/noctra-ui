@@ -312,7 +312,8 @@
     off: { enable: false },
     light: { enable: true, frag: true, ms: 10, nonce: "NONCE_TYPE_PRINTABLE_SUBSET", mid: 0, end: 0, le: "LOW_ENTROPY_MODE_OFF" },
     medium: { enable: true, frag: true, ms: 30, nonce: "NONCE_TYPE_PRINTABLE", mid: 32, end: 64, le: "LOW_ENTROPY_MODE_OFF" },
-    strong: { enable: true, frag: true, ms: 60, nonce: "NONCE_TYPE_FIXED", mid: 64, end: 128, le: "LOW_ENTROPY_MODE_40" }
+    strong: { enable: true, frag: true, ms: 60, nonce: "NONCE_TYPE_FIXED", mid: 64, end: 128, le: "LOW_ENTROPY_MODE_40" },
+    tspu: { enable: true, frag: true, ms: 20, nonce: "NONCE_TYPE_PRINTABLE_SUBSET", mid: 0, end: 0, le: "LOW_ENTROPY_MODE_56" }
   };
   const presetRoot = $("[data-tp-preset]");
   if (presetRoot) {

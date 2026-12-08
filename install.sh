@@ -5,7 +5,7 @@ set -euo pipefail
 
 REPO="${NOCTRA_REPO:-stbmrg/noctra-ui}"
 REF="${NOCTRA_REF:-refs/heads/main}"
-PANEL_VERSION="${NOCTRA_VERSION:-1.0.0}"
+PANEL_VERSION="${NOCTRA_VERSION:-1.0.1}"
 LOCAL_ADDR="${NOCTRA_LOCAL_ADDR:-}"
 BIN_NAME="noctra-ui"
 PREFIX="/usr/local/bin"

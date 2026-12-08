@@ -92,6 +92,10 @@ func (s *Server) handleSubscription(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, T(lang, key), http.StatusForbidden)
 		return
 	}
+	if tr := requestedTransport(r); tr != "" && !s.hasLocalTransport(tr) {
+		http.Error(w, T(lang, "sub.transport_missing"), http.StatusBadRequest)
+		return
+	}
 	subscriptionHeaders(w, v)
 	format := strings.ToLower(r.PathValue("format"))
 	profiles := s.subscriptionProfiles(r, v)
@@ -165,8 +169,16 @@ func (s *Server) handleSubscriptionPage(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, T(lang, "sub.not_found"), http.StatusNotFound)
 		return
 	}
+	if tr := requestedTransport(r); tr != "" && !s.hasLocalTransport(tr) {
+		http.Error(w, T(lang, "sub.transport_missing"), http.StatusBadRequest)
+		return
+	}
 	if format := subscriptionFormatForUA(r.UserAgent()); format != "" {
-		http.Redirect(w, r, "/"+s.subBasePath()+"/"+r.PathValue("token")+"/"+format, http.StatusTemporaryRedirect)
+		target := "/" + s.subBasePath() + "/" + r.PathValue("token") + "/" + format
+		if r.URL.RawQuery != "" {
+			target += "?" + r.URL.RawQuery
+		}
+		http.Redirect(w, r, target, http.StatusTemporaryRedirect)
 		return
 	}
 	links, err := s.buildLinks(r, v)

@@ -68,6 +68,19 @@ one multi-server profile; the short Hiddify link and `mierus://` describe the cu
 Use Clash/mihomo or a Hiddify build with group support for automatic failover. If the client does not
 support groups, it will show several independent servers and you will have to switch manually.
 
+## Transport selection (UDP/TCP)
+
+Any subscription URL accepts a `transport` parameter:
+
+- `?transport=udp` — only UDP mieru ports are emitted;
+- `?transport=tcp` — only TCP ports;
+- without it — all ports (the default).
+
+Example: `https://panel.example.com/sub/TOKEN/clash?transport=udp`. This is useful for testing
+the ~16 KB TCP cutoff workaround and for routers that need one transport. If the requested
+transport is not configured on the server, the subscription returns HTTP 400. The parameter is
+preserved across the User-Agent redirect.
+
 ## Headers
 
 Every subscription response includes:

@@ -1,5 +1,33 @@
 # История изменений / Changelog
 
+## 1.0.1 — TSPU/16 КБ и клиентский traffic pattern
+
+### Русский
+
+- **Traffic pattern теперь передаётся клиентам.** Clash/mihomo и официальный mieru получают
+  `traffic-pattern` из подписки, поэтому клиентский исходящий трафик тоже фрагментируется и
+  использует low entropy. Hiddify/sing-box pattern не поддерживает — для них работает серверная
+  обработка направления «сервер → клиент».
+- **Пресет TSPU (16 КБ)** на странице «Сервер»: low entropy 56, TCP-фрагментация 20 мс,
+  printable nonce, без padding. Если обрыв остаётся — low entropy 40/32 и UDP.
+- **Выбор транспорта в подписке:** `?transport=udp` или `?transport=tcp` оставляет только порты
+  выбранного протокола; если транспорт не настроен, возвращается 400. Параметр сохраняется
+  при редиректе по User-Agent.
+- Документация: раздел про обрыв на ~16 КБ, матрица проверки (TCP/UDP, pattern, mux, AS).
+
+### English
+
+- **The traffic pattern is now delivered to clients.** Clash/mihomo and the official mieru client
+  receive `traffic-pattern` from the subscription, so client-to-server traffic is fragmented and
+  low-entropy as well. Hiddify/sing-box does not support patterns; for them the server-side
+  server → client shaping still applies.
+- **TSPU (16 KB) preset** on the Server page: low entropy 56, 20 ms TCP fragmentation, printable
+  nonce, no padding. If the cutoff persists, use low entropy 40/32 and UDP.
+- **Transport selection in subscriptions:** `?transport=udp` or `?transport=tcp` keeps only the
+  selected protocol ports; a missing transport returns 400. The parameter survives the
+  User-Agent redirect.
+- Docs: a section about the ~16 KB cutoff and a test matrix (TCP/UDP, pattern, mux, AS).
+
 ## 1.0.0 — первый стабильный релиз / first stable release
 
 ### Русский

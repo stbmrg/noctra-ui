@@ -1,4 +1,4 @@
-# Noctra UI 1.0.0 documentation
+# Noctra UI 1.0.1 documentation
 
 [Русский](../ru/index.md) · **English**
 
@@ -35,7 +35,7 @@ separate `noctra-node` agent. The source is open in the
 | RAM | 512 MB for the panel; 1 GB+ recommended with mita |
 | Ports | panel port (2096/tcp) + mieru ports (42242/tcp, 20200-20210/udp by default); managed nodes also need a private agent port (chosen at init) |
 
-## Capabilities and limitations (1.0.0)
+## Capabilities and limitations (1.0.1)
 
 | Capability | Status | Note |
 |---|---|---|
@@ -51,6 +51,8 @@ separate `noctra-node` agent. The source is open in the
 | Global unique-IP limit (nftables) | ✅ | off by default, confirmation required to enable |
 | Per-user concurrent IP/session limit | ❌ | mieru 3.40 does not expose user↔IP |
 | Scanner Shield: traps and scanner bans | ✅ | 15–30 random ports per install, monitor by default |
+| Client traffic pattern and the TSPU (16 KB) preset | ✅ | Clash/mihomo and official mieru; Hiddify/sing-box does not support patterns |
+| Transport selection in subscriptions | ✅ | `?transport=udp` or `?transport=tcp` |
 | Prometheus `/metrics` and the Zabbix template | ✅ | token; local `--local-addr` listener without a token |
 | Cluster-wide quota | ❌ | quotas and traffic are counted per server |
 | Panel high availability (HA) | ❌ | single instance, SQLite |

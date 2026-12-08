@@ -31,6 +31,49 @@ same IP it enters**. Use a SOCKS5 proxy on a second server for outbound traffic.
   baseline requirements.
 - Traffic pattern can help under active DPI; start with Light, escalate only if needed.
 
+## The ~16 KB cutoff (TSPU, 2026)
+
+Since November–December 2026 some TSPU deployments reset TCP connections after the first
+~16 KB of data. The handshake succeeds, some data is delivered, then the stream stalls or a RST
+arrives. Reports point to two mechanisms:
+
+1. **Network-level:** TCP to specific foreign hosting ASNs (Hetzner, OVH, Vultr and others) is
+   cut regardless of payload.
+2. **Payload heuristic:** the device reads ~16 KB after the handshake and drops the session if
+   the stream looks like random noise (unstructured ciphertext).
+
+What to try, in order:
+
+- **UDP.** Enable UDP next to TCP. If only TCP is cut, the mieru UDP transport may pass.
+- **TSPU preset.** On the Server page choose the **TSPU (16 KB)** traffic pattern: low entropy
+  56, 20 ms TCP fragmentation, printable nonce, no padding. If it is not enough, raise low
+  entropy to 40 or 32 (more traffic overhead, but removes more “noise”).
+- **Multiplexing.** Set LOW or OFF: more separate TCP connections, each with its own 16 KB
+  budget; a single large stream may still hit the limit.
+- **Port range.** A wider range makes the client pick a new port and 5-tuple more often.
+- **AS/hosting.** If the cut repeats towards one network, settings will not help: change the AS,
+  add a fallback server or use an entry in another network (see freeze-check below).
+
+What does not help against a hard byte limit: MTU, padding (it can even hurt by adding random
+bytes), or changing the port inside one connection. TCP fragmentation helps packet-level analysis
+but does not raise the byte budget.
+
+Clients: Clash/mihomo and the official mieru client receive the traffic pattern from the
+subscription. Hiddify/sing-box does not support traffic patterns, but the server-side pattern
+still shapes the server → client (download) direction.
+
+### Test matrix
+
+| Test | Change | Expected |
+|---|---|---|
+| 1 | TSPU preset, TCP | If the download works, low entropy/fragmentation helped |
+| 2 | `?transport=udp` | If it works, only TCP is cut |
+| 3 | mux HIGH → LOW/OFF | Helps when one tunnel consumes the 16 KB budget |
+| 4 | Another AS/server | Helps when the cut is tied to the hosting network |
+
+Download a file larger than 1 MB and note where the stream stalls. If every new connection
+stops at ~16 KB, it is a network-level limit; low entropy and fragmentation cannot bypass it.
+
 ## Recommended setup
 
 | Risk | Measure |

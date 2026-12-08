@@ -130,7 +130,7 @@
 
 {{$tp := $c.TrafficPattern}}
 <section class="card">
-  <div class="card-head"><h2>{{.T "server.traffic_pattern"}}</h2><span class="badge badge-muted">{{if eq .Data.Preset "off"}}{{.T "server.preset_off"}}{{else if eq .Data.Preset "medium"}}{{.T "server.preset_medium"}}{{else if eq .Data.Preset "strong"}}{{.T "server.preset_strong"}}{{else}}{{.T "server.preset_light"}}{{end}}</span></div>
+  <div class="card-head"><h2>{{.T "server.traffic_pattern"}}</h2><span class="badge badge-muted">{{if eq .Data.Preset "off"}}{{.T "server.preset_off"}}{{else if eq .Data.Preset "medium"}}{{.T "server.preset_medium"}}{{else if eq .Data.Preset "strong"}}{{.T "server.preset_strong"}}{{else if eq .Data.Preset "tspu"}}{{.T "server.preset_tspu"}}{{else}}{{.T "server.preset_light"}}{{end}}</span></div>
   <div class="card-body stack">
     <p class="hint">{{.T "server.preset_help"}}</p>
     <div class="segmented" data-tp-preset>
@@ -138,12 +138,14 @@
       <button type="button" data-preset="light" class="{{if eq .Data.Preset "light"}}active{{end}}">{{.T "server.preset_light"}}</button>
       <button type="button" data-preset="medium" class="{{if eq .Data.Preset "medium"}}active{{end}}">{{.T "server.preset_medium"}}</button>
       <button type="button" data-preset="strong" class="{{if eq .Data.Preset "strong"}}active{{end}}">{{.T "server.preset_strong"}}</button>
+      <button type="button" data-preset="tspu" class="{{if eq .Data.Preset "tspu"}}active{{end}}">{{.T "server.preset_tspu"}}</button>
     </div>
     <div class="grid grid-4 compact">
       <div><b>{{.T "server.preset_off"}}</b><p class="hint">{{.T "server.preset_off_desc"}}</p></div>
       <div><b>{{.T "server.preset_light"}}</b><p class="hint">{{.T "server.preset_light_desc"}}</p></div>
       <div><b>{{.T "server.preset_medium"}}</b><p class="hint">{{.T "server.preset_medium_desc"}}</p></div>
       <div><b>{{.T "server.preset_strong"}}</b><p class="hint">{{.T "server.preset_strong_desc"}}</p></div>
+      <div><b>{{.T "server.preset_tspu"}}</b><p class="hint">{{.T "server.preset_tspu_desc"}}</p></div>
     </div>
     <input type="hidden" name="preset" value="{{default "light" .Data.Preset}}" data-preset-input>
     <label class="switch-row"><input type="checkbox" name="tp_enable" data-tp-enable {{if $tp}}checked{{end}}>
