@@ -91,6 +91,7 @@
       <div class="howto"><b>Android / Chrome</b><span>{{.T "pwa.android"}}</span></div>
       <div class="howto"><b>Desktop / Chrome</b><span>{{.T "pwa.desktop"}}</span></div>
       <div class="banner banner-warn">{{template "i-alert"}} {{.T "pwa.https_note"}}</div>
+      <div class="banner banner-warn" data-pwa-insecure hidden>{{template "i-alert"}} {{.T "pwa.insecure_note"}}</div>
       <div class="actions"><button class="btn btn-primary" type="button" data-pwa-prompt hidden>{{.T "pwa.install_now"}}</button></div>
     </div>
   </div>

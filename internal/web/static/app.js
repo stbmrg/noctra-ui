@@ -390,8 +390,13 @@
     if (pwaPromptButton) pwaPromptButton.hidden = true;
     if (pwaDialog) pwaDialog.close();
   });
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  const pwaInsecure = () => {
+    $$("[data-pwa-insecure]").forEach((el) => { el.hidden = false; });
+  };
+  if (!("serviceWorker" in navigator) || location.protocol !== "https:") {
+    pwaInsecure();
+  } else {
+    navigator.serviceWorker.register("/sw.js").catch(pwaInsecure);
   }
 
   // sticky form action: enabled only when the form differs from its initial state

@@ -10,20 +10,22 @@ import (
 
 // Config holds process level configuration (flags + environment).
 type Config struct {
-	Addr      string
-	LocalAddr string
-	DataDir   string
-	Demo      bool
-	TLSCert   string
-	TLSKey    string
-	MitaBin   string
-	MieruBin  string
-	Version   string
-	PanelURL  string
+	Addr            string
+	LocalAddr       string
+	DataDir         string
+	Demo            bool
+	TLSCert         string
+	TLSKey          string
+	MitaBin         string
+	InitialTCPPort  string
+	InitialUDPRange string
+	MieruBin        string
+	Version         string
+	PanelURL        string
 }
 
 // Version is set at build time with -ldflags "-X .../internal/config.Version=...".
-var Version = "1.0.1"
+var Version = "1.0.2"
 
 func env(key, def string) string {
 	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
@@ -53,6 +55,8 @@ func Load() *Config {
 	flag.BoolVar(&c.Demo, "demo", false, "run with a mock mita backend (for UI development)")
 	flag.StringVar(&c.TLSCert, "tls-cert", env("NOCTRA_TLS_CERT", ""), "path to TLS certificate (PEM)")
 	flag.StringVar(&c.TLSKey, "tls-key", env("NOCTRA_TLS_KEY", ""), "path to TLS private key (PEM)")
+	flag.StringVar(&c.InitialTCPPort, "tcp-port", env("NOCTRA_TCP_PORT", "42242"), "initial mieru TCP port (first install only)")
+	flag.StringVar(&c.InitialUDPRange, "udp-range", env("NOCTRA_UDP_RANGE", "20200-20210"), "initial mieru UDP range, e.g. 20200-20210 or none (first install only)")
 	flag.StringVar(&c.MitaBin, "mita-bin", env("NOCTRA_MITA_BIN", "/usr/bin/mita"), "path to the mita binary")
 	flag.StringVar(&c.MieruBin, "mieru-bin", env("NOCTRA_MIERU_BIN", "/usr/local/bin/mieru"), "path to the mieru client binary used by cascades")
 	flag.StringVar(&c.PanelURL, "panel-url", env("NOCTRA_PANEL_URL", ""), "public panel URL used for subscription links, e.g. https://panel.example.com")

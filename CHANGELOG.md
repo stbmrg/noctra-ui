@@ -1,5 +1,38 @@
 # История изменений / Changelog
 
+## 1.0.2 — установщик, CLI и PWA / installer, CLI and PWA
+
+### Русский
+
+- **Установщик спрашивает порты mieru.** Кроме порта панели теперь запрашиваются TCP-порт
+  (`--tcp-port`, по умолчанию 42242) и UDP-диапазон (`--udp-range`, по умолчанию 20200-20210;
+  `none` отключает UDP). Значения валидируются, попадают в первый `server_config` mita, в
+  systemd-окружение и в подсказки firewall.
+- **CLI стал цветным.** Интерактивное меню `sudo noctra-ui` использует аккуратные ANSI-акценты;
+  цвета автоматически отключаются при перенаправлении вывода и с `NO_COLOR`. В «Параметрах
+  доступа» показывается, что сертификат самоподписанный и PWA с ним не установится.
+- **Карточка диска:** бейдж «Свободно» заменён на «Использовано» — теперь он соответствует
+  проценту занятого места, а свободный объём по-прежнему указан в деталях.
+- **PWA и TLS:** установщик громко предупреждает, что self-signed не подходит для PWA, проверяет
+  занятость порта 80 перед HTTP-01 и подсказывает переустановку с `--ip-cert` или `--domain`.
+  В диалоге PWA появляется объяснение, если service worker не зарегистрирован из-за недоверенного
+  сертификата.
+
+### English
+
+- **The installer now asks for mieru ports.** Besides the panel port it prompts for the TCP port
+  (`--tcp-port`, default 42242) and UDP range (`--udp-range`, default 20200-20210; `none` disables
+  UDP). Values are validated and applied to the initial mita `server_config`, the systemd
+  environment and firewall hints.
+- **Colored CLI.** The `sudo noctra-ui` menu uses subtle ANSI accents and disables colors when
+  output is redirected or `NO_COLOR` is set. Access details now flag a self-signed certificate and
+  explain that PWA will not install with it.
+- **Disk card:** the badge now reads “Used” instead of “Free”, matching the used-percent value;
+  free space remains in the details line.
+- **PWA and TLS:** the installer clearly warns that self-signed certificates block PWA, pre-checks
+  whether port 80 is busy before HTTP-01 and suggests reinstalling with `--ip-cert` or `--domain`.
+  The PWA dialog explains when the service worker is blocked by an untrusted certificate.
+
 ## 1.0.1 — TSPU/16 КБ и клиентский traffic pattern
 
 ### Русский

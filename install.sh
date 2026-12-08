@@ -5,13 +5,17 @@ set -euo pipefail
 
 REPO="${NOCTRA_REPO:-stbmrg/noctra-ui}"
 REF="${NOCTRA_REF:-refs/heads/main}"
-PANEL_VERSION="${NOCTRA_VERSION:-1.0.1}"
+PANEL_VERSION="${NOCTRA_VERSION:-1.0.2}"
 LOCAL_ADDR="${NOCTRA_LOCAL_ADDR:-}"
 BIN_NAME="noctra-ui"
 PREFIX="/usr/local/bin"
 ETC_DIR="/etc/noctra-ui"
 SERVICE="/etc/systemd/system/noctra-ui.service"
 PORT="${NOCTRA_PORT:-2096}"
+MIERU_TCP_PORT="${NOCTRA_TCP_PORT:-42242}"
+MIERU_UDP_RANGE="${NOCTRA_UDP_RANGE:-20200-20210}"
+TCP_PORT_SET="no"
+UDP_RANGE_SET="no"
 LISTEN="0.0.0.0"
 TLS_CERT=""
 TLS_KEY=""
@@ -43,6 +47,8 @@ Usage:
 
 Options:
   --port N            panel port (default 2096; interactive prompt on a TTY)
+  --tcp-port N        mieru TCP port (default 42242; interactive prompt on a TTY)
+  --udp-range A-B     mieru UDP port range (default 20200-20210; "none" disables UDP)
   --listen ADDR       listen address (default 0.0.0.0)
   --local-addr ADDR   optional localhost-only metrics/health address (e.g. 127.0.0.1:2088)
   --domain DOMAIN     domain for the panel certificate / Let's Encrypt
@@ -111,6 +117,8 @@ choose_language() {
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --port) PORT="${2:?}"; PORT_SET="yes"; shift 2 ;;
+    --tcp-port) MIERU_TCP_PORT="${2:?}"; TCP_PORT_SET="yes"; shift 2 ;;
+    --udp-range) MIERU_UDP_RANGE="${2:?}"; UDP_RANGE_SET="yes"; shift 2 ;;
     --listen) LISTEN="${2:?}"; shift 2 ;;
     --local-addr) LOCAL_ADDR="${2:?}"; shift 2 ;;
     --domain) PANEL_DOMAIN="${2:?}"; shift 2 ;;
@@ -191,11 +199,21 @@ if [[ "$YES" != "yes" && "$DRY_RUN" != "yes" && -r /dev/tty ]]; then
     read -r _answer < /dev/tty || _answer=""
     [[ -n "${_answer:-}" ]] && PORT="$_answer"
   fi
+  if [[ "$TCP_PORT_SET" != "yes" ]]; then
+    printf '%s' "$(say "mieru TCP port" "TCP-порт mieru") [${MIERU_TCP_PORT}]: " >/dev/tty
+    read -r _answer < /dev/tty || _answer=""
+    [[ -n "${_answer:-}" ]] && MIERU_TCP_PORT="$_answer"
+  fi
+  if [[ "$UDP_RANGE_SET" != "yes" ]]; then
+    printf '%s' "$(say "mieru UDP range" "UDP-диапазон mieru") [${MIERU_UDP_RANGE}]: " >/dev/tty
+    read -r _answer < /dev/tty || _answer=""
+    [[ -n "${_answer:-}" ]] && MIERU_UDP_RANGE="$_answer"
+  fi
   if [[ "$TLS_MODE" == "ask" ]]; then
     if [[ "$INSTALL_LANG" == "ru" ]]; then
-      printf '\nСертификат HTTPS:\n  1) Let\x27s Encrypt для IP — короткоживущий, автопродление (нужен порт 80)\n  2) Let\x27s Encrypt для домена\n  3) самоподписанный (браузер покажет предупреждение)\n  4) только HTTP (не рекомендуется)\nВыбор [1]: ' >/dev/tty
+      printf '\nСертификат HTTPS:\n  1) Let\x27s Encrypt для IP — короткоживущий, автопродление (порт 80 или 443)\n  2) Let\x27s Encrypt для домена\n  3) самоподписанный (браузер покажет предупреждение)\n  4) только HTTP (не рекомендуется)\nВыбор [1]: ' >/dev/tty
     else
-      printf '\nHTTPS certificate:\n  1) Let\x27s Encrypt for IP — short-lived, auto-renewing (needs port 80)\n  2) Let\x27s Encrypt for a domain\n  3) self-signed (browser warning)\n  4) HTTP only (not recommended)\nChoose [1]: ' >/dev/tty
+      printf '\nHTTPS certificate:\n  1) Let\x27s Encrypt for IP — short-lived, auto-renewing (port 80 or 443)\n  2) Let\x27s Encrypt for a domain\n  3) self-signed (browser warning)\n  4) HTTP only (not recommended)\nChoose [1]: ' >/dev/tty
     fi
     read -r _tls_choice < /dev/tty || _tls_choice=""
     case "${_tls_choice:-1}" in
@@ -234,6 +252,31 @@ if [[ "$TLS_MODE" == "ip" && -z "$PUBLIC_IP" ]]; then
 fi
 if ! [[ "$PORT" =~ ^[0-9]+$ ]] || (( PORT < 1 || PORT > 65535 )); then
   diet "invalid panel port: $PORT" "неверный порт панели: $PORT"
+fi
+if ! [[ "$MIERU_TCP_PORT" =~ ^[0-9]+$ ]] || (( MIERU_TCP_PORT < 1025 || MIERU_TCP_PORT > 65535 )); then
+  diet "invalid mieru TCP port: $MIERU_TCP_PORT" "неверный TCP-порт mieru: $MIERU_TCP_PORT"
+fi
+if (( MIERU_TCP_PORT == PORT )); then
+  diet "mieru TCP port must differ from the panel port" "TCP-порт mieru должен отличаться от порта панели"
+fi
+MIERU_UDP_LO=0
+MIERU_UDP_HI=0
+UFW_UDP_LINE=""
+if [[ "$MIERU_UDP_RANGE" != "none" && "$MIERU_UDP_RANGE" != "off" && "$MIERU_UDP_RANGE" != "" ]]; then
+  if ! [[ "$MIERU_UDP_RANGE" =~ ^([0-9]+)-([0-9]+)$ ]]; then
+    diet "invalid mieru UDP range: $MIERU_UDP_RANGE (use A-B or none)" "неверный UDP-диапазон mieru: $MIERU_UDP_RANGE (A-B или none)"
+  fi
+  MIERU_UDP_LO="${BASH_REMATCH[1]}"
+  MIERU_UDP_HI="${BASH_REMATCH[2]}"
+  if (( MIERU_UDP_LO < 1025 || MIERU_UDP_HI > 65535 || MIERU_UDP_LO >= MIERU_UDP_HI )); then
+    diet "mieru UDP range must be 1025-65535 and LO < HI" "UDP-диапазон mieru: 1025-65535 и LO < HI"
+  fi
+  if (( PORT >= MIERU_UDP_LO && PORT <= MIERU_UDP_HI )); then
+    diet "panel port must not fall inside the mieru UDP range" "порт панели не должен попадать в UDP-диапазон mieru"
+  fi
+  UFW_UDP_LINE="       ufw allow ${MIERU_UDP_LO}:${MIERU_UDP_HI}/udp"
+else
+  MIERU_UDP_RANGE="none"
 fi
 
 TMP_DIR="$(mktemp -d)"
@@ -278,8 +321,8 @@ fi
 
 if [[ "$DRY_RUN" == "yes" ]]; then
   logt "Dry run: archive downloaded and verified successfully" "Dry run: архив скачан и проверен"
-  printf '  binary:  %s\n  target:  %s\n  data:    %s\n  service: %s (%s:%s)\n  tls:     %s\n' \
-    "$SRC" "${PREFIX}/${BIN_NAME}" "$ETC_DIR" "$SERVICE" "$LISTEN" "$PORT" "$TLS_MODE"
+  printf '  binary:  %s\n  target:  %s\n  data:    %s\n  service: %s (%s:%s)\n  mieru:   tcp/%s udp/%s\n  tls:     %s\n' \
+    "$SRC" "${PREFIX}/${BIN_NAME}" "$ETC_DIR" "$SERVICE" "$LISTEN" "$PORT" "$MIERU_TCP_PORT" "$MIERU_UDP_RANGE" "$TLS_MODE"
   if [[ "$WITH_MITA" == "yes" ]]; then
     printf '  mita:    would install %s\n' "${MITA_VERSION:-latest}"
   fi
@@ -411,9 +454,20 @@ acme_issue_ip() {
   if ! "$acme" --issue -d "$ip" --keylength 2048 --standalone --listen-v4 \
       --server letsencrypt --certificate-profile shortlived --days 6 \
       --httpport 80 --force >/tmp/noctra-acme-issue.log 2>&1; then
-    warnt "ACME issuance failed; see /tmp/noctra-acme-issue.log" \
-      "выпуск ACME не удался; смотрите /tmp/noctra-acme-issue.log"
-    return 1
+    warnt "HTTP-01 failed; trying TLS-ALPN-01 on port 443" \
+      "HTTP-01 не прошёл; пробую TLS-ALPN-01 на порту 443"
+    if command -v ss >/dev/null 2>&1 && ss -lnt '( sport = :443 )' 2>/dev/null | grep -q LISTEN; then
+      warnt "TCP port 443 is already in use; TLS-ALPN-01 is unavailable" \
+        "TCP-порт 443 уже занят; TLS-ALPN-01 недоступен"
+      return 1
+    fi
+    if ! "$acme" --issue -d "$ip" --keylength 2048 --alpn --tlsport 443 --listen-v4 \
+        --server letsencrypt --certificate-profile shortlived --days 6 \
+        --force >>/tmp/noctra-acme-issue.log 2>&1; then
+      warnt "ACME issuance failed (HTTP-01 and TLS-ALPN-01); see /tmp/noctra-acme-issue.log" \
+        "выпуск ACME не удался (HTTP-01 и TLS-ALPN-01); смотрите /tmp/noctra-acme-issue.log"
+      return 1
+    fi
   fi
   if ! "$acme" --install-cert -d "$ip" \
       --key-file "${TLS_DIR}/panel.key" \
@@ -461,6 +515,10 @@ prepare_tls() {
       return 0 ;;
     self) self_signed_cert; return 0 ;;
     ip)
+      if command -v ss >/dev/null 2>&1 && ss -lnt '( sport = :80 )' 2>/dev/null | grep -q LISTEN; then
+        warnt "TCP port 80 is already in use; HTTP-01 validation may fail. Stop the service on port 80 or use a domain with DNS validation" \
+          "TCP-порт 80 уже занят; HTTP-01 может не пройти. Остановите службу на порту 80 или используйте домен с DNS-валидацией"
+      fi
       if [[ -z "$PUBLIC_IP" ]]; then
         warnt "no public IP for an IP certificate; using self-signed" "нет публичного IP для сертификата; использую самоподписанный"
         self_signed_cert
@@ -475,14 +533,18 @@ prepare_tls() {
         TLS_CERT="${TLS_DIR}/panel.crt"
         TLS_KEY="${TLS_DIR}/panel.key"
       else
-        warnt "IP certificate failed; using self-signed. See /tmp/noctra-acme-issue.log" \
-          "не удалось выпустить IP-сертификат; использую самоподписанный. Смотрите /tmp/noctra-acme-issue.log"
+        warnt "IP certificate failed; using self-signed (browsers will show Not secure, PWA disabled). Check port 80 and /tmp/noctra-acme-issue.log" \
+          "не удалось выпустить IP-сертификат; использую самоподписанный (браузер покажет «Небезопасно», PWA отключится). Проверьте порт 80 и /tmp/noctra-acme-issue.log"
         self_signed_cert
       fi
       return 0 ;;
     le)
       [[ -n "$PANEL_DOMAIN" ]] || { warn "no domain for Let's Encrypt; using self-signed"; self_signed_cert; return 0; }
       [[ "$PANEL_DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || { warn "invalid domain; using self-signed"; self_signed_cert; return 0; }
+      if command -v ss >/dev/null 2>&1 && ss -lnt '( sport = :80 )' 2>/dev/null | grep -q LISTEN; then
+        warnt "TCP port 80 is already in use; HTTP-01 validation may fail. Stop the service on port 80 or use DNS validation" \
+          "TCP-порт 80 уже занят; HTTP-01 может не пройти. Остановите службу на порту 80 или используйте DNS-валидацию"
+      fi
       if ! install_certbot; then
         warnt "certbot is unavailable; using self-signed" "certbot недоступен; использую самоподписанный сертификат"
         self_signed_cert
@@ -545,6 +607,8 @@ Wants=network-online.target
 Type=simple
 User=root
 ExecStart=${PREFIX}/${BIN_NAME} --addr ${LISTEN}:${PORT} --data-dir ${ETC_DIR}${EXTRA_ARGS}
+Environment=NOCTRA_TCP_PORT=${MIERU_TCP_PORT}
+Environment=NOCTRA_UDP_RANGE=${MIERU_UDP_RANGE}
 Restart=on-failure
 RestartSec=3
 PrivateTmp=true
@@ -584,11 +648,14 @@ $(printf '\033[1;32mNoctra UI установлен\033[0m')
   Служба:   systemctl status noctra-ui
   Логи:     journalctl -u noctra-ui -f
   Меню:     sudo noctra-ui
+  Mieru:    TCP ${MIERU_TCP_PORT} · UDP ${MIERU_UDP_RANGE}
 EOF
   if [[ "$SCHEME" == "https" && "$TLS_MODE" == "self" ]]; then
-    echo "  TLS:      самоподписанный сертификат (браузер покажет предупреждение)"
+    echo "  TLS:      самоподписанный сертификат: браузер покажет «Небезопасно», PWA не установится"
+    echo "  PWA:      для установки нужен доверенный сертификат: --ip-cert (порт 80 или 443 свободен и открыт из интернета)"
+    echo "            или --domain + --letsencrypt. Переустановка сохраняет данные панели."
   elif [[ "$TLS_MODE" == "ip" ]]; then
-    echo "  TLS:      Let's Encrypt для IP, автопродление (нужен порт 80 для renewal)"
+    echo "  TLS:      Let's Encrypt для IP, автопродление (порт 80 или 443 для renewal)"
   fi
 else
   cat <<EOF
@@ -600,11 +667,14 @@ $(printf '\033[1;32mNoctra UI installed\033[0m')
   Service:  systemctl status noctra-ui
   Logs:     journalctl -u noctra-ui -f
   Menu:     sudo noctra-ui
+  Mieru:    TCP ${MIERU_TCP_PORT} · UDP ${MIERU_UDP_RANGE}
 EOF
   if [[ "$SCHEME" == "https" && "$TLS_MODE" == "self" ]]; then
-    echo "  TLS:      self-signed certificate (the browser will show a warning)"
+    echo "  TLS:      self-signed certificate: browsers show Not secure and PWA will not install"
+    echo "  PWA:      a trusted certificate is required: --ip-cert (port 80 or 443 free and reachable from the internet) or --domain + --letsencrypt."
+    echo "            Reinstalling keeps the panel data."
   elif [[ "$TLS_MODE" == "ip" ]]; then
-    echo "  TLS:      Let's Encrypt IP certificate, auto-renewing (port 80 is required for renewal)"
+    echo "  TLS:      Let's Encrypt IP certificate, auto-renewing (port 80 or 443 is required for renewal)"
   fi
 fi
 echo
@@ -641,8 +711,8 @@ if [[ "$INSTALL_LANG" == "ru" ]]; then
      Клиент mieru для каскадов установлен в /usr/local/bin/mieru.
   3. Откройте порты панели и mieru в firewall/security group:
        ufw allow ${PORT}/tcp
-       ufw allow 42242/tcp
-       ufw allow 20200:20210/udp
+       ufw allow ${MIERU_TCP_PORT}/tcp
+${UFW_UDP_LINE}
   4. Импортируйте Hiddify-подписку или прямую ссылку.
   5. Обновления mieru — в «Диагностика → Обновить mieru».
   6. Управление панелью — команда sudo noctra-ui.
@@ -658,8 +728,8 @@ Next steps:
      The mieru client used by cascades is installed at /usr/local/bin/mieru.
   3. Open the panel and mieru ports in your firewall/security group:
        ufw allow ${PORT}/tcp
-       ufw allow 42242/tcp
-       ufw allow 20200:20210/udp
+       ufw allow ${MIERU_TCP_PORT}/tcp
+${UFW_UDP_LINE}
   4. Import the Hiddify subscription or direct link into your client.
   5. Future mieru updates are available from Diagnostics → Update mieru.
   6. Manage the panel with: sudo noctra-ui

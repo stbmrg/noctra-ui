@@ -10,6 +10,8 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -187,11 +189,29 @@ func seed(st *store.Store, cfg *config.Config) error {
 	if cur, err := st.GetServerConfig(); err != nil {
 		return err
 	} else if cur == "" {
-		initial := `{
-  "portBindings": [
-    {"port": 42242, "protocol": "TCP"},
-    {"portRange": "20200-20210", "protocol": "UDP"}
-  ],
+		tcpPort := 42242
+		if v, err := strconv.Atoi(strings.TrimSpace(cfg.InitialTCPPort)); err == nil && v >= 1025 && v <= 65535 {
+			tcpPort = v
+		}
+		bindings := fmt.Sprintf(`{"port": %d, "protocol": "TCP"}`, tcpPort)
+		udpRange := strings.TrimSpace(cfg.InitialUDPRange)
+		if udpRange == "" {
+			udpRange = "20200-20210"
+		}
+		if udpRange != "none" && udpRange != "off" {
+			valid := false
+			if parts := strings.SplitN(udpRange, "-", 2); len(parts) == 2 {
+				lo, err1 := strconv.Atoi(parts[0])
+				hi, err2 := strconv.Atoi(parts[1])
+				valid = err1 == nil && err2 == nil && lo >= 1025 && hi <= 65535 && lo < hi
+			}
+			if !valid {
+				udpRange = "20200-20210"
+			}
+			bindings += fmt.Sprintf(`, {"portRange": %q, "protocol": "UDP"}`, udpRange)
+		}
+		initial := fmt.Sprintf(`{
+  "portBindings": [%s],
   "loggingLevel": "INFO",
   "mtu": 1400,
   "dns": {"dualStack": "PREFER_IPv4"},
@@ -200,7 +220,7 @@ func seed(st *store.Store, cfg *config.Config) error {
     "metricsLoggingInterval": "10m",
     "tcpIdleTimeout": "15m"
   }
-}`
+}`, bindings)
 		if err := st.SetServerConfig(initial); err != nil {
 			return err
 		}

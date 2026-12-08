@@ -45,7 +45,7 @@
     <div class="sys-card-head">
       <span class="sys-card-icon">{{template "i-backup"}}</span>
       <span class="sys-card-label" id="sys-disk-title">{{.T "sys.disk"}}</span>
-      <span class="badge badge-muted">{{if $sysOK}}{{.T "sys.free"}}{{else}}—{{end}}</span>
+      <span class="badge badge-muted">{{if $sysOK}}{{.T "sys.used"}}{{else}}—{{end}}</span>
     </div>
     <div class="sys-big"><span data-sys-value="disk_percent">{{if $sysOK}}{{f1 $s.Disk.Percent}}{{else}}—{{end}}</span><small>%</small></div>
     <div class="sys-detail" data-sys-text="disk_detail">

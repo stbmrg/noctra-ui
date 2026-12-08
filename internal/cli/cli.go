@@ -39,6 +39,7 @@ type accessInfo struct {
 	Listen         string
 	DataDir        string
 	TLSCert        string
+	TLSSelfSigned  bool
 	Unit           string
 	Version        string
 	AdminTxt       string
@@ -112,19 +113,24 @@ func Run() error {
 
 func printMenu() {
 	fmt.Println()
-	fmt.Println("Noctra UI — управление / management")
-	fmt.Println("  1) Проверить статус службы / Service status")
-	fmt.Println("  2) Остановить / Stop")
-	fmt.Println("  3) Перезапустить / Restart")
-	fmt.Println("  4) Запустить / Start")
-	fmt.Println("  5) Параметры доступа / Access details")
-	fmt.Println("  6) Полное удаление / Full uninstall")
-	fmt.Println("  7) Сбросить пароль администратора / Reset admin password")
-	fmt.Println("  8) Бэкапы / Backups")
-	fmt.Println("  9) Переустановить панель / Reinstall panel")
-	fmt.Println(" 10) Обновить / Update")
-	fmt.Println(" 11) Сбросить 2FA / Reset 2FA")
-	fmt.Println("  0) Выход / Exit")
+	fmt.Println(cyan(bold("Noctra UI")) + dim(" — управление / management"))
+	rows := [][2]string{
+		{"1", "Проверить статус службы / Service status"},
+		{"2", "Остановить / Stop"},
+		{"3", "Перезапустить / Restart"},
+		{"4", "Запустить / Start"},
+		{"5", "Параметры доступа / Access details"},
+		{"6", "Полное удаление / Full uninstall"},
+		{"7", "Сбросить пароль администратора / Reset admin password"},
+		{"8", "Бэкапы / Backups"},
+		{"9", "Переустановить панель / Reinstall panel"},
+		{"10", "Обновить / Update"},
+		{"11", "Сбросить 2FA / Reset 2FA"},
+		{"0", "Выход / Exit"},
+	}
+	for _, row := range rows {
+		fmt.Printf("  %s %s\n", cyan(fmt.Sprintf("%2s)", row[0])), row[1])
+	}
 }
 
 func readLine(r *bufio.Reader, prompt string) (string, error) {
@@ -150,11 +156,11 @@ func serviceActive() bool {
 }
 
 func printStatus() {
-	fmt.Printf("Служба / service: %s\n", serviceName)
+	fmt.Printf("%s %s\n", bold("Служба / service:"), serviceName)
 	if serviceActive() {
-		fmt.Println("Состояние / state: active (running)")
+		fmt.Printf("%s %s\n", bold("Состояние / state:"), green("active (running)"))
 	} else {
-		fmt.Println("Состояние / state: inactive")
+		fmt.Printf("%s %s\n", bold("Состояние / state:"), red("inactive"))
 	}
 	cmd := exec.Command("systemctl", "--no-pager", "--lines=8", "status", serviceName)
 	cmd.Stdout = os.Stdout
@@ -167,10 +173,10 @@ func runService(action, success string) {
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
-		fmt.Printf("Ошибка / error: %v\n", err)
+		fmt.Printf("%s %v\n", red("Ошибка / error:"), err)
 		return
 	}
-	fmt.Println(success)
+	fmt.Println(green(success))
 	if action == "start" || action == "restart" {
 		printStatus()
 	}
@@ -270,6 +276,7 @@ func accessDetails() accessInfo {
 		}
 		info.URL = scheme + "://" + host
 	}
+	info.TLSSelfSigned = certSelfSigned(info.TLSCert)
 	if b, err := os.ReadFile(info.DataDir + "/initial_admin.txt"); err == nil {
 		info.AdminTxt = string(b)
 	}
@@ -284,12 +291,16 @@ func accessDetails() accessInfo {
 func printAccess() {
 	info := accessDetails()
 	fmt.Println()
-	fmt.Println("Параметры доступа / Access details")
-	fmt.Printf("  URL:      %s\n", info.URL)
-	fmt.Printf("  Listen:   %s\n", info.Listen)
-	fmt.Printf("  Data:     %s\n", info.DataDir)
-	fmt.Printf("  TLS:      %s\n", info.TLSCert)
-	fmt.Printf("  Version:  %s\n", info.Version)
+	fmt.Println(cyan(bold("Параметры доступа / Access details")))
+	fmt.Printf("  %-9s %s\n", "URL:", cyan(info.URL))
+	fmt.Printf("  %-9s %s\n", "Listen:", info.Listen)
+	fmt.Printf("  %-9s %s\n", "Data:", info.DataDir)
+	tls := info.TLSCert
+	if info.TLSSelfSigned {
+		tls += " " + yellow("(самоподписанный / self-signed: браузер покажет предупреждение, PWA не установится)")
+	}
+	fmt.Printf("  %-9s %s\n", "TLS:", tls)
+	fmt.Printf("  %-9s %s\n", "Version:", info.Version)
 	if info.PasswordStored {
 		fmt.Println("  Credentials (current):")
 		if info.AdminLogin != "" {
@@ -311,10 +322,33 @@ func printAccess() {
 		fmt.Printf("  Password storage error: %s\n", info.PasswordError)
 	}
 	if serviceActive() {
-		fmt.Println("  Service:  active")
+		fmt.Printf("  %-9s %s\n", "Service:", green("active"))
 	} else {
-		fmt.Println("  Service:  inactive")
+		fmt.Printf("  %-9s %s\n", "Service:", red("inactive"))
 	}
+}
+
+// certSelfSigned reports whether the panel certificate is self-signed (issuer
+// equals subject). It is best-effort: openssl may be absent.
+func certSelfSigned(path string) bool {
+	if _, err := os.Stat(path); err != nil {
+		return false
+	}
+	out, err := exec.Command("openssl", "x509", "-in", path, "-noout", "-issuer", "-subject").Output()
+	if err != nil {
+		return false
+	}
+	var issuer, subject string
+	for _, line := range strings.Split(string(out), "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "issuer=") {
+			issuer = strings.TrimSpace(strings.TrimPrefix(line, "issuer="))
+		}
+		if strings.HasPrefix(line, "subject=") {
+			subject = strings.TrimSpace(strings.TrimPrefix(line, "subject="))
+		}
+	}
+	return issuer != "" && issuer == subject
 }
 
 func resetAdminPassword(r *bufio.Reader) bool {

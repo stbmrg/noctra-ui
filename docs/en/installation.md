@@ -47,6 +47,8 @@ sudo bash /tmp/noctra-install.sh
 | Option | Default | Description |
 |---|---|---|
 | `--port N` | `2096` (interactive) | panel HTTPS/HTTP port; asked during a normal install |
+| `--tcp-port N` | `42242` (interactive) | mieru TCP port; asked on first install |
+| `--udp-range A-B` | `20200-20210` (interactive) | mieru UDP range; `none` disables UDP |
 | `--listen ADDR` | `0.0.0.0` | listen address; use `127.0.0.1` behind a reverse proxy |
 | `--domain DOMAIN` | — | domain for the certificate / Let’s Encrypt |
 | `--email EMAIL` | — | Let’s Encrypt account email (optional) |
@@ -57,7 +59,7 @@ sudo bash /tmp/noctra-install.sh
 | `--no-tls` | off | serve over HTTP only |
 | `--tls-cert PATH` / `--tls-key PATH` | — | serve the panel over HTTPS directly |
 | `--panel-url URL` | — | public base URL used in subscription links (e.g. `https://panel.example.com`) |
-| `--version V` | `1.0.1` | panel version to download |
+| `--version V` | `1.0.2` | panel version to download |
 | `--ref REF` | `refs/heads/main` | git ref (branch, tag, commit) for downloads |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | download source repository (forks) |
 | `--binary PATH` | — | install a local binary, skip download |
@@ -75,7 +77,7 @@ sudo bash /tmp/noctra-install.sh
 3. Installs `/usr/local/bin/noctra-ui` (0755).
 4. Creates `/etc/noctra-ui` (0700) for the database, AES key and initial credentials.
 5. Installs the official `mita`/mieru package automatically (unless `--no-mita`) and enables its service.
-6. Obtains a trusted short-lived Let’s Encrypt IP certificate via `acme.sh` (auto-renewed), a domain certificate, or a self-signed certificate, then writes `/etc/systemd/system/noctra-ui.service`.
+6. Obtains a trusted short-lived Let’s Encrypt IP certificate via `acme.sh` (HTTP-01, falling back to TLS-ALPN-01 on 443; auto-renewed), a domain certificate, or a self-signed certificate, then writes `/etc/systemd/system/noctra-ui.service`.
 7. Starts the panel over HTTPS and waits for `/healthz` (the first login URL uses `https://`).
 8. Prints the URL and the generated administrator credentials.
 
@@ -100,13 +102,38 @@ go build -trimpath -ldflags "-s -w -X github.com/stbmrg/noctra-ui/internal/confi
 You can pass the result to the installer with `--binary build/noctra-ui`. Release archives are built
 by GitHub Actions and attached to Release Assets; they are not committed under `dist/`.
 
+## “Not secure” in the browser and PWA does not install
+
+This means the panel uses a self-signed certificate; it is not a panel bug. Check it:
+
+```bash
+echo | openssl s_client -connect YOUR_IP:PORT -servername YOUR_IP 2>/dev/null \
+  | openssl x509 -noout -issuer -subject
+```
+
+If `issuer` and `subject` are equal, the certificate is self-signed: browsers show “Not secure”
+and the service worker (and PWA) is blocked. Issue a trusted certificate by reinstalling the panel
+(panel data is preserved):
+
+```bash
+# short-lived Let’s Encrypt certificate for the IP; TCP port 80 must be free and reachable
+sudo bash install.sh --ip-cert --port 2541
+# or for a domain
+sudo bash install.sh --domain panel.example.com --letsencrypt
+```
+
+If port 80 is busy or blocked, the installer automatically tries TLS-ALPN-01 on port 443. Free
+and open 80 or 443 (for an IP certificate), or use a domain with DNS validation. After issuance
+the panel restarts with the trusted certificate and PWA installation becomes available. Check
+ports with `ss -lntp 'sport = :80'` and `ss -lntp 'sport = :443'`.
+
 ## First login
 
-1. Open the HTTPS URL printed by the installer (for a self-signed certificate, confirm the browser warning).
+1. Open the HTTPS URL printed by the installer. With a self-signed certificate the browser shows “Not secure”; this is expected.
 2. Log in with the credentials from the installer output or `initial_admin.txt`.
 3. Change the password — the panel requires it before any other page.
 4. Language (RU/EN) and theme are switched in the top bar and in **Settings**.
-5. Over HTTPS the panel can be installed as a PWA using the install button or the browser menu.
+5. PWA installation requires HTTPS with a trusted certificate (Let’s Encrypt for the IP or a domain). A self-signed certificate blocks the service worker, so the install button will not appear.
 
 ## Management
 
