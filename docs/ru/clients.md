@@ -94,6 +94,28 @@ proxies:
 mieru explain config "mieru://..."
 ```
 
+## AWG Manager на Keenetic (Entware)
+
+[AWG Manager](https://github.com/hoaxisr/awg-manager) поддерживает mieru через sing-box:
+импорт `mieru://`/`mierus://`, Clash YAML, sing-box JSON и канонического `client.json`
+(формат `mieru apply config`), в том числе **URL-подписки с автообновлением**. Traffic pattern,
+включая low entropy, сохраняется при импорте.
+
+1. Возьмите ссылку подписки:
+   - один сервер — `https://panel/sub/ТОКЕН/json` (лучший вариант для TSPU: pattern сохраняется);
+   - несколько серверов/нод — `https://panel/sub/ТОКЕН/clash` (failover-группы, pattern сохраняется)
+     или `/hiddify` (без pattern);
+   - только UDP — `https://panel/sub/ТОКЕН/json?transport=udp`.
+2. AWG Manager → Sing-box → Подписки → Добавить по URL; выберите автообновление (6/12/24 ч).
+   Для вставки вручную автообновления нет — список замораживается.
+3. Включите на сервере пресет **TSPU (16 КБ)**; при обновлении подписки AWG Manager получит
+   traffic pattern и будет фрагментировать/снижать энтропию на клиенте.
+4. Проверьте оба outbound'а TCP и UDP; при обрыве TCP переключитесь на UDP-подписку.
+
+Требования: свежий AWG Manager с поддержкой mieru JSON (issue #449) и mieru 3.35+
+(для low entropy). Ограничения: `/json` импортирует активный профиль (один сервер); для
+нескольких серверов используйте Clash YAML. Hiddify/sing-box JSON не переносит traffic pattern.
+
 ## QR-код
 
 На странице пользователя есть два QR-кода:

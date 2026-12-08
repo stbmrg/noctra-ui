@@ -93,6 +93,28 @@ Verify a link without importing:
 mieru explain config "mieru://..."
 ```
 
+## AWG Manager on Keenetic (Entware)
+
+[AWG Manager](https://github.com/hoaxisr/awg-manager) supports mieru through sing-box:
+import of `mieru://`/`mierus://`, Clash YAML, sing-box JSON and the canonical `client.json`
+(`mieru apply config` format), including **URL subscriptions with auto-refresh**. The traffic
+pattern, including low entropy, is preserved on import.
+
+1. Pick a subscription URL:
+   - one server — `https://panel/sub/TOKEN/json` (best for TSPU: the pattern is preserved);
+   - several servers/nodes — `https://panel/sub/TOKEN/clash` (failover groups, pattern preserved)
+     or `/hiddify` (no pattern);
+   - UDP only — `https://panel/sub/TOKEN/json?transport=udp`.
+2. AWG Manager → Sing-box → Subscriptions → Add by URL; choose auto-refresh (6/12/24 h).
+   Pasted inline lists are frozen and have no auto-refresh.
+3. Enable the **TSPU (16 KB)** preset on the server; on refresh AWG Manager receives the traffic
+   pattern and fragments/lowers entropy on the client.
+4. Check both TCP and UDP outbounds; if TCP is cut, switch to the UDP subscription.
+
+Requires a recent AWG Manager with mieru JSON support (issue #449) and mieru 3.35+ (for low
+entropy). Limitation: `/json` imports the active profile (one server); use Clash YAML for several
+servers. Hiddify/sing-box JSON does not carry the traffic pattern.
+
 ## QR code
 
 The user page has two QR codes:
