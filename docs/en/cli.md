@@ -50,7 +50,7 @@ Exit codes:
 | `noctra-ui user quota <username> <SIZE\|off> [--days N] [--dry-run]` | set a quota (`50GB`, `500MB`, a plain number means GB) or remove it (`off`) |
 | `noctra-ui user show <username> ...` | same as `noctra-ui show` |
 
-A quota only works together with a window in days: for a new quota `--days` defaults to `30`. After every change the mita configuration is rebuilt and applied (restart or reload, as in the panel); when `mita` is not installed, the user is still saved and the command prints a warning.
+A quota only works together with a window in days: for a new quota `--days` defaults to `30`. After every change the mita configuration is rebuilt and applied (restart or reload, as in the panel); when `mita` is not installed, the user is still saved and the command prints a warning. CLI changes are applied to the local mita server; managed nodes are synced by the panel on the next change made through the web UI or via the “Sync” button in the Nodes section.
 
 `--dry-run` is supported by every mutating command: it prints the plan without touching the database or mita.
 
