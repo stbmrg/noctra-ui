@@ -41,7 +41,7 @@ func NewMock() *Mock {
 
 func (m *Mock) Available() bool { return true }
 
-func (m *Mock) Version(ctx context.Context) (string, error) { return "mita 3.40.0 (demo)", nil }
+func (m *Mock) Version(ctx context.Context) (string, error) { return "mita 3.41.0 (demo)", nil }
 
 func (m *Mock) Status(ctx context.Context) (string, error) {
 	m.mu.Lock()

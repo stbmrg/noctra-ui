@@ -27,7 +27,7 @@ same IP it enters**. Use a SOCKS5 proxy on a second server for outbound traffic.
 - mieru does not use TLS and is not fingerprinted like VLESS/Reality, but it still runs over TCP or UDP.
 - TCP is faster; UDP survives TCP freezing. Keep **both** transports enabled.
 - Several ports per transport improve resilience — the client chooses one at random.
-- MTU 1400 (or 1280 on mobile), `userHintIsMandatory=true`, NTP and BBR (enabled in Settings) are
+- MTU 1400 (or 1280 on mobile), user hint (mandatory since mieru 3.41.0), NTP and BBR (enabled in Settings) are
   baseline requirements.
 - Traffic pattern can help under active DPI; start with Light, escalate only if needed.
 
@@ -46,8 +46,9 @@ What to try, in order:
 
 - **UDP.** Enable UDP next to TCP. If only TCP is cut, the mieru UDP transport may pass.
 - **TSPU preset.** On the Server page choose the **TSPU (16 KB)** traffic pattern: low entropy
-  56, 20 ms TCP fragmentation, printable nonce, no padding. If it is not enough, raise low
-  entropy to 40 or 32 (more traffic overhead, but removes more “noise”).
+  56, first-segment fragmentation 8–16 bytes / 2 fragments (mieru 3.41.0+), 20 ms pause,
+  printable nonce, no padding. If it is not enough, raise low entropy to 40 or 32
+  (more traffic overhead, but removes more “noise”).
 - **Multiplexing.** Set LOW or OFF: more separate TCP connections, each with its own 16 KB
   budget; a single large stream may still hit the limit.
 - **Port range.** A wider range makes the client pick a new port and 5-tuple more often.
@@ -110,7 +111,7 @@ A download that completes abroad and stalls in Russia means the network is froze
 
 1. Choose a hosting AS that passes the freeze test from your region.
 2. Install Noctra UI; enable TCP and UDP; open every port.
-3. Set MTU 1400, enable user hint and NTP; enable BBR in **Settings → Network and acceleration**.
+3. Set MTU 1400, enable NTP; user hint is mandatory since mieru 3.41.0 and always enabled; enable BBR in **Settings → Network and acceleration**.
 4. Create users; import the Hiddify/Clash subscription.
 5. Keep a spare server in a different AS; TTL 300–600 for fast DNS moves.
 6. Separate entry and exit IPs (SOCKS5 on a second server, or a Russian VPS for local traffic).

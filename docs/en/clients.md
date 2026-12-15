@@ -5,6 +5,12 @@
 Every user page contains QR codes, a Hiddify link, a subscription URL and alternative formats.
 Use the format that matches your client.
 
+## Minimum client versions
+
+With mieru **3.41.0** the user hint is mandatory: clients **mieru ≤ 3.30.1** and **mihomo ≤ 1.19.23**
+will not connect to the updated server. Update the client to mieru 3.31+ or mihomo 1.19.24+.
+The panel no longer shows the user hint toggle — it is always enabled.
+
 ## Formats
 
 | Format | Where | Use with |
@@ -112,7 +118,7 @@ pattern, including low entropy, is preserved on import.
 4. Check both TCP and UDP outbounds; if TCP is cut, switch to the UDP subscription.
 
 Requires a recent AWG Manager with mieru JSON support (issue #449) and mieru 3.35+ (for low
-entropy). Limitation: `/json` imports the active profile (one server); use Clash YAML for several
+entropy; user hint is mandatory since mieru 3.41.0). Limitation: `/json` imports the active profile (one server); use Clash YAML for several
 servers. Hiddify/sing-box JSON does not carry the traffic pattern.
 
 ## QR code

@@ -142,6 +142,34 @@ func nodeTPFragmentMS(n *store.Node) int32 {
 	return 10
 }
 
+func nodeTPFragTarget(n *store.Node) string {
+	if tp := nodeTP(n); tp != nil && tp.TCPFragment != nil && tp.TCPFragment.Target != "" {
+		return tp.TCPFragment.Target
+	}
+	return mita.TCPFragmentTargetSession
+}
+
+func nodeTPFragMin(n *store.Node) int32 {
+	if tp := nodeTP(n); tp != nil && tp.TCPFragment != nil {
+		return tp.TCPFragment.MinLen
+	}
+	return 0
+}
+
+func nodeTPFragMax(n *store.Node) int32 {
+	if tp := nodeTP(n); tp != nil && tp.TCPFragment != nil {
+		return tp.TCPFragment.MaxLen
+	}
+	return 0
+}
+
+func nodeTPFragMaxFragments(n *store.Node) int32 {
+	if tp := nodeTP(n); tp != nil && tp.TCPFragment != nil {
+		return tp.TCPFragment.MaxFragments
+	}
+	return 0
+}
+
 func nodeTPNonce(n *store.Node) string {
 	if tp := nodeTP(n); tp != nil && tp.Nonce != nil && tp.Nonce.Type != "" {
 		return tp.Nonce.Type

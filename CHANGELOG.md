@@ -1,5 +1,41 @@
 # История изменений / Changelog
 
+## 1.0.4 — mieru 3.41.0: расширенная TCP-фрагментация и обязательный user hint
+
+### Русский
+
+- **Поддержка mieru 3.41.0.** Новые поля `tcpFragment`: `target` (`SESSION` / `FIRST_WRITE`),
+  `minLen` / `maxLen` (0–1024), `maxFragments` (0 или 2–16). `FIRST_WRITE` ограничивает только
+  первый TCP-сегмент соединения — рекомендованный mieru приём против эвристик вроде обрыва
+  на ~16 КБ. Поля доступны в тонкой настройке на страницах «Сервер» и в форме ноды.
+- **Пресет TSPU (16 КБ)** теперь включает `FIRST_WRITE`, 8–16 байт и 2 фрагмента (действует
+  на mita 3.41.0+).
+- **Клиентский traffic pattern** (Clash/mihomo, `mieru://`, `client.json`) кодирует новые поля;
+  старые клиенты их игнорируют.
+- **User hint стал обязательным в mieru 3.41.0.** Тумблер «Требовать подсказку пользователя»
+  убран из интерфейса, панель всегда отправляет `userHintIsMandatory: true` (для старых mita
+  это безопасно). Клиенты **mieru ≤ 3.30.1** и **mihomo ≤ 1.19.23** к серверу 3.41.0 не
+  подключатся — предупреждение добавлено в окно обновления mieru и в документацию.
+- **Совместимость со старыми mita.** На серверах и нодах с mita < 3.41.0 новые поля фрагментации
+  не отправляются, чтобы `mita apply config` не падал на неизвестных полях.
+
+### English
+
+- **mieru 3.41.0 support.** New `tcpFragment` fields: `target` (`SESSION` / `FIRST_WRITE`),
+  `minLen` / `maxLen` (0–1024), `maxFragments` (0 or 2–16). `FIRST_WRITE` caps only the first
+  TCP segment of a connection — the mieru recommendation against heuristics such as the ~16 KB
+  cutoff. The fields are available in fine-tuning on the Server page and in the node form.
+- **TSPU (16 KB) preset** now enables `FIRST_WRITE`, 8–16 bytes and 2 fragments (effective on
+  mita 3.41.0+).
+- **Client traffic pattern** (Clash/mihomo, `mieru://`, `client.json`) encodes the new fields;
+  older clients ignore them.
+- **User hint is mandatory in mieru 3.41.0.** The “Require user hint” toggle was removed from
+  the UI; the panel always sends `userHintIsMandatory: true` (safe for older mita). Clients
+  **mieru ≤ 3.30.1** and **mihomo ≤ 1.19.23** will not connect to a 3.41.0 server — a warning
+  was added to the mieru update dialog and to the documentation.
+- **Older mita compatibility.** On servers and nodes with mita < 3.41.0 the new fragmentation
+  fields are not sent, so `mita apply config` does not fail on unknown fields.
+
 ## 1.0.3 — вкладки настроек / settings tabs
 
 ### Русский

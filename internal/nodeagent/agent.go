@@ -339,6 +339,13 @@ func (s *Server) applyUsers(ctx context.Context, users []nodeapi.User, network *
 		cfg.MTU = network.MTU
 		cfg.TrafficPattern = network.TrafficPattern
 	}
+	// mita before v3.41.0 rejects unknown JSON fields; drop the extended
+	// tcpFragment fields so a mixed-version node still syncs.
+	if cfg.TrafficPattern != nil && cfg.TrafficPattern.TCPFragment != nil && cfg.TrafficPattern.TCPFragment.Extended() {
+		if ver, verErr := s.runner.Version(ctx); verErr != nil || !mita.SupportsExtendedTCPFragment(ver) {
+			cfg.TrafficPattern.TCPFragment.StripExtended()
+		}
+	}
 	restart := beforeNetwork != networkFingerprint(cfg)
 	cfg.Users = make([]mita.User, 0, len(users))
 	for _, u := range users {

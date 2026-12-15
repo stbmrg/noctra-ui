@@ -66,7 +66,7 @@ mieru может одновременно слушать TCP и UDP. В Noctra U
 
 | Настройка | Значение |
 |---|---|
-| **Требовать user hint** (`userHintIsMandatory`) | блокирует клиентов mieru старше 3.31 и снижает CPU-нагрузку |
+| User hint (`userHintIsMandatory`) | с mieru 3.41.0 обязателен всегда; тумблер убран из интерфейса. Клиенты mieru ≤ 3.30.1 и mihomo ≤ 1.19.23 не подключатся |
 | Интервал метрик | как часто mita пишет метрики в journal (например, `10m`) |
 | TCP idle timeout | закрывает простаивающие TCP-underlay через заданное время (`15m`); пусто — выключено |
 
@@ -92,6 +92,7 @@ Traffic pattern управляет размерами пакетов, padding, n
 | Лёгкий | 10 мс | printable subset | по умолчанию | выкл |
 | Средний | 30 мс | printable | 32 / 64 | выкл |
 | Сильный | 60 мс | fixed hex | 64 / 128 | 40 бит |
+| TSPU (16 КБ) | первый сегмент 8–16 Б, 2 фрагмента, 20 мс | printable subset | без padding | 56 бит |
 
 Компромисс: сильнее маскировка — ниже скорость. Начинайте с **Лёгкого**; **Средний/Сильный**
 включайте при троттлинге или активной фильтрации.
@@ -100,6 +101,7 @@ Traffic pattern управляет размерами пакетов, padding, n
 
 - `seed` — стабильная генерация неявных паттернов;
 - `tcpFragment.enable` / `maxSleepMs` (0–100);
+- `tcpFragment.target` — `SESSION` (по умолчанию) или `FIRST_WRITE` (только первый TCP-сегмент соединения), `minLen`/`maxLen` (0–1024, `0` — автоматически), `maxFragments` (`0` — до 16, или 2–16). Эти поля требуют mieru **3.41.0+**; на старых mita панель их не отправляет;
 - `nonce.type` — `RANDOM`, `PRINTABLE`, `PRINTABLE_SUBSET`, `FIXED` (+ custom hex, ≤ 12 байт);
 - `padding.maxMiddlePaddingLen`, `maxEndPaddingLen` (0–255);
 - `lowEntropy.mode` — `OFF`, `32`, `40`, `48`, `56` бит на 64-битный чанк.

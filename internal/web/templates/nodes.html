@@ -211,6 +211,18 @@
           <label class="field"><span>{{.T "server.tp_seed"}}</span><input class="input" type="number" name="tp_seed" value="{{nodeTPSeed $d.Edit}}"><small class="hint">{{.T "server.tp_seed_help"}}</small></label>
           <label class="field"><span>{{.T "server.tp_frag_ms"}}</span><input class="input" type="number" min="0" max="100" name="tp_frag_ms" value="{{nodeTPFragmentMS $d.Edit}}"><small class="hint">{{.T "server.tp_frag_ms_help"}}</small></label>
         </div>
+        <div class="grid grid-4 compact">
+          <label class="field"><span>{{.T "server.tp_frag_target"}}</span>
+            <select class="select" name="tp_frag_target">
+              <option value="TCP_FRAGMENT_TARGET_SESSION" {{if eq (nodeTPFragTarget $d.Edit) "TCP_FRAGMENT_TARGET_SESSION"}}selected{{end}}>{{.T "server.tp_frag_target_session"}}</option>
+              <option value="TCP_FRAGMENT_TARGET_FIRST_WRITE" {{if eq (nodeTPFragTarget $d.Edit) "TCP_FRAGMENT_TARGET_FIRST_WRITE"}}selected{{end}}>{{.T "server.tp_frag_target_first_write"}}</option>
+            </select>
+            <small class="hint">{{.T "server.tp_frag_target_help"}}</small>
+          </label>
+          <label class="field"><span>{{.T "server.tp_frag_min"}}</span><input class="input" type="number" min="0" max="1024" name="tp_frag_min" value="{{nodeTPFragMin $d.Edit}}"><small class="hint">{{.T "server.tp_frag_min_help"}}</small></label>
+          <label class="field"><span>{{.T "server.tp_frag_max"}}</span><input class="input" type="number" min="0" max="1024" name="tp_frag_max" value="{{nodeTPFragMax $d.Edit}}"><small class="hint">{{.T "server.tp_frag_max_help"}}</small></label>
+          <label class="field"><span>{{.T "server.tp_frag_max_fragments"}}</span><input class="input" type="number" min="0" max="16" name="tp_frag_max_fragments" value="{{nodeTPFragMaxFragments $d.Edit}}"><small class="hint">{{.T "server.tp_frag_max_fragments_help"}}</small></label>
+        </div>
         <div class="grid grid-3 compact">
           <label class="field"><span>{{.T "server.tp_nonce"}}</span>
             <select class="select" name="tp_nonce">

@@ -30,6 +30,25 @@ func TestTrafficPatternBase64(t *testing.T) {
 	}
 }
 
+func TestTrafficPatternExtendedTCPFragment(t *testing.T) {
+	tp := &mita.TrafficPattern{
+		TCPFragment: &mita.TCPFragment{
+			Enable: true, MaxSleepMs: 20,
+			Target: mita.TCPFragmentTargetFirstWrite, MinLen: 8, MaxLen: 16, MaxFragments: 2,
+		},
+	}
+	const want = "GgwIARAUGAEgCCgQMAI="
+	if got := TrafficPatternBase64(tp); got != want {
+		t.Fatalf("TrafficPatternBase64 = %q, want %q", got, want)
+	}
+	session := &mita.TrafficPattern{TCPFragment: &mita.TCPFragment{Enable: true, MaxSleepMs: 20, Target: mita.TCPFragmentTargetSession}}
+	plain := &mita.TrafficPattern{TCPFragment: &mita.TCPFragment{Enable: true, MaxSleepMs: 20}}
+	if TrafficPatternBase64(session) != TrafficPatternBase64(plain) {
+		t.Fatalf("explicit SESSION target must match the default: %q vs %q",
+			TrafficPatternBase64(session), TrafficPatternBase64(plain))
+	}
+}
+
 func TestClientJSONIncludesTrafficPattern(t *testing.T) {
 	tp := &mita.TrafficPattern{LowEntropy: &mita.LowEntropyPattern{Mode: "LOW_ENTROPY_MODE_56", MaskRotation: "LOW_ENTROPY_MASK_ROTATE_RIGHT_4"}}
 	p := Profile{

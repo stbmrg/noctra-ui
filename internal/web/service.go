@@ -117,6 +117,12 @@ func (s *Server) buildConfig(ctx context.Context) ([]byte, error) {
 		}
 		cfg.Users = append(cfg.Users, u)
 	}
+	if cfg.AdvancedSettings == nil {
+		cfg.AdvancedSettings = &mita.AdvancedSettings{}
+	}
+	// User hint is mandatory since mieru v3.41.0 and the toggle was removed
+	// from the UI; keep the field enabled for older mita versions as well.
+	cfg.AdvancedSettings.UserHintIsMandatory = true
 	if err := s.applyCascadeEgress(&cfg); err != nil {
 		return nil, err
 	}
@@ -142,6 +148,20 @@ func prepareEgressRules(cfg *mita.ServerConfig) {
 	cfg.Egress.Rules = rules
 }
 
+// stripUnsupportedTrafficPattern removes mieru 3.41.0 fragment fields that
+// older mita versions reject as unknown JSON fields. It reports whether the
+// config was changed.
+func stripUnsupportedTrafficPattern(cfg *mita.ServerConfig, version string) bool {
+	if cfg == nil || cfg.TrafficPattern == nil || cfg.TrafficPattern.TCPFragment == nil {
+		return false
+	}
+	if mita.SupportsExtendedTCPFragment(version) || !cfg.TrafficPattern.TCPFragment.Extended() {
+		return false
+	}
+	cfg.TrafficPattern.TCPFragment.StripExtended()
+	return true
+}
+
 func networkFingerprint(c *mita.ServerConfig) string {
 	clone := *c
 	clone.Users = nil
@@ -161,8 +181,17 @@ func networkFingerprint(c *mita.ServerConfig) string {
 		}
 		clone.Egress = &e
 	}
-	if adv := clone.AdvancedSettings; adv != nil && !adv.UserHintIsMandatory && adv.MetricsLoggingInterval == "" && adv.TCPIdleTimeout == "" {
-		clone.AdvancedSettings = nil
+	if adv := clone.AdvancedSettings; adv != nil {
+		// User hint is mandatory since mieru v3.41.0 and is not a network
+		// setting: exclude it from the fingerprint so it cannot trigger
+		// restarts or spurious diffs against configs written by old mita.
+		normalized := *adv
+		normalized.UserHintIsMandatory = false
+		if normalized.MetricsLoggingInterval == "" && normalized.TCPIdleTimeout == "" {
+			clone.AdvancedSettings = nil
+		} else {
+			clone.AdvancedSettings = &normalized
+		}
 	}
 	if tp := clone.TrafficPattern; tp != nil && tp.Seed == 0 && !tp.UnlockAll && tp.TCPFragment == nil && tp.Nonce == nil && tp.Padding == nil && tp.LowEntropy == nil {
 		clone.TrafficPattern = nil
@@ -182,6 +211,19 @@ func (s *Server) applyConfig(ctx context.Context) error {
 	var next mita.ServerConfig
 	if err := json.Unmarshal(desired, &next); err != nil {
 		return err
+	}
+	// mita before v3.41.0 rejects unknown JSON fields, so strip the extended
+	// tcpFragment fields when the installed server is older.
+	if next.TrafficPattern != nil && next.TrafficPattern.TCPFragment != nil && next.TrafficPattern.TCPFragment.Extended() {
+		ver, verErr := s.mita.Version(ctx)
+		if verErr != nil {
+			ver = ""
+		}
+		if stripUnsupportedTrafficPattern(&next, ver) {
+			if desired, err = json.MarshalIndent(&next, "", "  "); err != nil {
+				return err
+			}
+		}
 	}
 	restart := true
 	if prevBytes, err := s.mita.DescribeConfig(ctx); err == nil {

@@ -24,6 +24,20 @@ func TrafficPatternBase64(tp *mita.TrafficPattern) string {
 		var b []byte
 		b = append(b, pbInt(1, 1)...)
 		b = append(b, pbInt(2, int64(f.MaxSleepMs))...)
+		// Fields 3-6 were added in mieru v3.41.0. Older clients ignore
+		// unknown protobuf fields, so they are safe to emit unconditionally.
+		if f.Target == mita.TCPFragmentTargetFirstWrite {
+			b = append(b, pbInt(3, 1)...)
+		}
+		if f.MinLen > 0 {
+			b = append(b, pbInt(4, int64(f.MinLen))...)
+		}
+		if f.MaxLen > 0 {
+			b = append(b, pbInt(5, int64(f.MaxLen))...)
+		}
+		if f.MaxFragments > 0 {
+			b = append(b, pbInt(6, int64(f.MaxFragments))...)
+		}
 		out = append(out, pbBytes(3, b)...)
 	}
 	if n := tp.Nonce; n != nil {

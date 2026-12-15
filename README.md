@@ -13,14 +13,14 @@
 Лёгкая альтернатива 3x-ui для одного протокола: пользователи, квоты, трафик, транспорты TCP/UDP,
 подписки и конфигурации, совместимые с Hiddify и Clash.
 
-> **Noctra UI 1.0.3 — стабильный релиз.** Вкладки настроек, пути к TLS-сертификатам, порты mieru в установщике и цветной CLI; бета-сборки следующих изменений публикуются в [noctra-ui-dev/releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
+> **Noctra UI 1.0.4 — стабильный релиз.** Поддержка mieru 3.41.0: расширенная TCP-фрагментация (FIRST_WRITE, размеры фрагментов), обновлённый пресет TSPU и обязательный user hint; бета-сборки следующих изменений публикуются в [noctra-ui-dev/releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
 >
 > Управление mieru, ноды, подписки, Telegram, лимиты IP и Scanner Shield — в одном бинарнике без Xray и лишнего стека.
 
 ## Почему Noctra UI
 
 - **Создана под mieru.** Официальный `mita`, TCP/UDP, traffic pattern, порты и диапазоны, обновление mieru — без Xray и лишнего стека.
-- **Для сетей с DPI.** TCP и UDP одновременно, client-side port hopping по диапазону, traffic pattern (включая пресет TSPU против обрыва на ~16 КБ), MTU и user hint; Scanner Shield и защита подписки против сканеров и утечек.
+- **Для сетей с DPI.** TCP и UDP одновременно, client-side port hopping по диапазону, traffic pattern (включая пресет TSPU против обрыва на ~16 КБ), MTU и обязательный user hint (mieru 3.41.0+); Scanner Shield и защита подписки против сканеров и утечек.
 - **Один бинарник, минимум эксплуатации.** SQLite, systemd, установка одной командой, SSH-меню, бэкапы и обновления с pre-update backup и автооткатом.
 - **Надёжные раскатки.** Managed nodes с отдельными паролями и HTTPS pinning, ревизии, commit-confirm, тестовая нода и автоматический откат.
 - **Клиенты и подписки.** Hiddify/sing-box, mihomo/Clash, `mieru://`, QR, несколько серверов с failover и режим «Россия напрямую».
@@ -47,7 +47,7 @@
 - **Конфигурации клиентов**: Hiddify/sing-box JSON, mihomo/Clash Meta YAML, официальные `mieru://`
   (protobuf) и `mierus://` (simple), `client.json`, QR-коды и персональные подписки.
 - **Настройки сервера**: порты и диапазоны, адрес прослушивания, MTU, DNS-политика и статические хосты,
-  `userHintIsMandatory`, интервал метрик, TCP idle timeout, traffic patterns; история конфигурации с diff и откатом.
+  интервал метрик, TCP idle timeout, traffic patterns (включая расширенную фрагментацию mieru 3.41.0); история конфигурации с diff и откатом.
 - **Мониторинг**: защищённые токеном Prometheus `/metrics` и JSON `/api/monitoring`, готовый шаблон Zabbix.
 - **Дашборд сервера**: CPU и per-core, память и swap, диск и I/O, сеть, TCP/UDP-соединения, uptime,
   нагрузка, процессы, история метрик за час и живое обновление.
@@ -222,7 +222,7 @@ curl -fsSL https://raw.githubusercontent.com/stbmrg/noctra-ui/main/uninstall.sh 
 
 ## Статус
 
-Текущая стабильная версия — **1.0.3**. Ветка `dev` содержит ту же версию; следующие изменения публикуются в бета-сборках. Первый полноценный релиз — **0.8.0**. Исходный код открыт, релизные архивы собираются в GitHub Actions и
+Текущая стабильная версия — **1.0.4**. Ветка `dev` содержит ту же версию; следующие изменения публикуются в бета-сборках. Первый полноценный релиз — **0.8.0**. Исходный код открыт, релизные архивы собираются в GitHub Actions и
 публикуются в Release Assets. Полный список изменений — в [CHANGELOG.md](CHANGELOG.md). Перед установкой можно
 проверить исходники и собрать панель самостоятельно.
 

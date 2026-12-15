@@ -90,9 +90,6 @@
         </select>
         <small class="hint">{{.T "server.logging_help"}}</small>
       </label>
-      <label class="switch-row"><input type="checkbox" name="user_hint" {{if and $c.AdvancedSettings $c.AdvancedSettings.UserHintIsMandatory}}checked{{end}}>
-        <span><b>{{.T "server.user_hint"}}</b><small>{{.T "server.user_hint_help"}}</small></span>
-      </label>
       <div class="grid grid-2 compact">
         <label class="field"><span>{{.T "server.metrics_interval"}}</span>
           <input class="input mono" name="metrics_interval" value="{{if $c.AdvancedSettings}}{{$c.AdvancedSettings.MetricsLoggingInterval}}{{end}}" placeholder="10m">
@@ -162,6 +159,28 @@
         <label class="field"><span>{{.T "server.tp_frag_ms"}}</span>
           <input class="input" type="number" min="0" max="100" name="tp_frag_ms" value="{{if and $tp $tp.TCPFragment}}{{$tp.TCPFragment.MaxSleepMs}}{{else}}10{{end}}">
           <small class="hint">{{.T "server.tp_frag_ms_help"}}</small>
+        </label>
+      </div>
+      <div class="grid grid-4 compact">
+        <label class="field"><span>{{.T "server.tp_frag_target"}}</span>
+          {{$fragTarget := "TCP_FRAGMENT_TARGET_SESSION"}}{{if and $tp $tp.TCPFragment}}{{$fragTarget = $tp.TCPFragment.Target}}{{end}}
+          <select class="select" name="tp_frag_target">
+            <option value="TCP_FRAGMENT_TARGET_SESSION" {{if or (eq $fragTarget "") (eq $fragTarget "TCP_FRAGMENT_TARGET_SESSION")}}selected{{end}}>{{.T "server.tp_frag_target_session"}}</option>
+            <option value="TCP_FRAGMENT_TARGET_FIRST_WRITE" {{if eq $fragTarget "TCP_FRAGMENT_TARGET_FIRST_WRITE"}}selected{{end}}>{{.T "server.tp_frag_target_first_write"}}</option>
+          </select>
+          <small class="hint">{{.T "server.tp_frag_target_help"}}</small>
+        </label>
+        <label class="field"><span>{{.T "server.tp_frag_min"}}</span>
+          <input class="input" type="number" min="0" max="1024" name="tp_frag_min" value="{{if and $tp $tp.TCPFragment}}{{$tp.TCPFragment.MinLen}}{{else}}0{{end}}">
+          <small class="hint">{{.T "server.tp_frag_min_help"}}</small>
+        </label>
+        <label class="field"><span>{{.T "server.tp_frag_max"}}</span>
+          <input class="input" type="number" min="0" max="1024" name="tp_frag_max" value="{{if and $tp $tp.TCPFragment}}{{$tp.TCPFragment.MaxLen}}{{else}}0{{end}}">
+          <small class="hint">{{.T "server.tp_frag_max_help"}}</small>
+        </label>
+        <label class="field"><span>{{.T "server.tp_frag_max_fragments"}}</span>
+          <input class="input" type="number" min="0" max="16" name="tp_frag_max_fragments" value="{{if and $tp $tp.TCPFragment}}{{$tp.TCPFragment.MaxFragments}}{{else}}0{{end}}">
+          <small class="hint">{{.T "server.tp_frag_max_fragments_help"}}</small>
         </label>
       </div>
       <div class="grid grid-3 compact">

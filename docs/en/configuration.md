@@ -65,7 +65,7 @@ replacement for `/etc/hosts` and do not support wildcards.
 
 | Setting | Meaning |
 |---|---|
-| **Require user hint** (`userHintIsMandatory`) | blocks mieru clients older than 3.31 and reduces server CPU usage |
+| User hint (`userHintIsMandatory`) | mandatory since mieru 3.41.0; the toggle was removed from the UI. Clients mieru ≤ 3.30.1 and mihomo ≤ 1.19.23 will not connect |
 | Metrics interval | how often mita writes metrics to the journal (e.g. `10m`) |
 | TCP idle timeout | closes idle TCP underlays after the given time (e.g. `15m`); empty disables it |
 
@@ -91,6 +91,7 @@ Traffic pattern shapes packet sizes, padding, nonces and TCP fragmentation. Pres
 | Light | 10 ms | printable subset | default | off |
 | Medium | 30 ms | printable | 32 / 64 | off |
 | Strong | 60 ms | fixed hex | 64 / 128 | 40-bit |
+| TSPU (16 KB) | first segment 8–16 B, 2 fragments, 20 ms | printable subset | no padding | 56-bit |
 
 Trade-off: stronger patterns are harder to classify but reduce throughput. Start with **Light**;
 switch to **Medium/Strong** only if the connection is throttled or actively filtered.
@@ -99,6 +100,7 @@ Fine-tuning fields:
 
 - `seed` — stable implicit pattern generation;
 - `tcpFragment.enable` / `maxSleepMs` (0–100);
+- `tcpFragment.target` — `SESSION` (default) or `FIRST_WRITE` (first TCP segment of a connection only), `minLen`/`maxLen` (0–1024, `0` means automatic), `maxFragments` (`0` — up to 16, or 2–16). These fields require mieru **3.41.0+**; the panel does not send them to older mita;
 - `nonce.type` — `RANDOM`, `PRINTABLE`, `PRINTABLE_SUBSET`, `FIXED` (+ custom hex strings, ≤ 12 bytes);
 - `padding.maxMiddlePaddingLen`, `maxEndPaddingLen` (0–255);
 - `lowEntropy.mode` — `OFF`, `32`, `40`, `48`, `56` bits per 64-bit chunk.

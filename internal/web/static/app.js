@@ -310,10 +310,10 @@
   // traffic pattern presets
   const presets = {
     off: { enable: false },
-    light: { enable: true, frag: true, ms: 10, nonce: "NONCE_TYPE_PRINTABLE_SUBSET", mid: 0, end: 0, le: "LOW_ENTROPY_MODE_OFF" },
-    medium: { enable: true, frag: true, ms: 30, nonce: "NONCE_TYPE_PRINTABLE", mid: 32, end: 64, le: "LOW_ENTROPY_MODE_OFF" },
-    strong: { enable: true, frag: true, ms: 60, nonce: "NONCE_TYPE_FIXED", mid: 64, end: 128, le: "LOW_ENTROPY_MODE_40" },
-    tspu: { enable: true, frag: true, ms: 20, nonce: "NONCE_TYPE_PRINTABLE_SUBSET", mid: 0, end: 0, le: "LOW_ENTROPY_MODE_56" }
+    light: { enable: true, frag: true, ms: 10, ft: "TCP_FRAGMENT_TARGET_SESSION", fmin: 0, fmax: 0, ffrag: 0, nonce: "NONCE_TYPE_PRINTABLE_SUBSET", mid: 0, end: 0, le: "LOW_ENTROPY_MODE_OFF" },
+    medium: { enable: true, frag: true, ms: 30, ft: "TCP_FRAGMENT_TARGET_SESSION", fmin: 0, fmax: 0, ffrag: 0, nonce: "NONCE_TYPE_PRINTABLE", mid: 32, end: 64, le: "LOW_ENTROPY_MODE_OFF" },
+    strong: { enable: true, frag: true, ms: 60, ft: "TCP_FRAGMENT_TARGET_SESSION", fmin: 0, fmax: 0, ffrag: 0, nonce: "NONCE_TYPE_FIXED", mid: 64, end: 128, le: "LOW_ENTROPY_MODE_40" },
+    tspu: { enable: true, frag: true, ms: 20, ft: "TCP_FRAGMENT_TARGET_FIRST_WRITE", fmin: 8, fmax: 16, ffrag: 2, nonce: "NONCE_TYPE_PRINTABLE_SUBSET", mid: 0, end: 0, le: "LOW_ENTROPY_MODE_56" }
   };
   const presetRoot = $("[data-tp-preset]");
   if (presetRoot) {
@@ -338,6 +338,10 @@
         if (!p.enable) return;
         check("tp_frag_enable", p.frag);
         set("tp_frag_ms", String(p.ms));
+        set("tp_frag_target", p.ft || "TCP_FRAGMENT_TARGET_SESSION");
+        set("tp_frag_min", String(p.fmin || 0));
+        set("tp_frag_max", String(p.fmax || 0));
+        set("tp_frag_max_fragments", String(p.ffrag || 0));
         set("tp_nonce", p.nonce);
         set("tp_padding_mid", String(p.mid));
         set("tp_padding_end", String(p.end));

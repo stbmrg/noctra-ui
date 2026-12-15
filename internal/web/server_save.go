@@ -27,7 +27,33 @@ func buildTrafficPattern(r *http.Request) (*mita.TrafficPattern, []string) {
 		if ms < 0 || ms > 100 {
 			errs = append(errs, "tcpFragment.maxSleepMs must be 0..100")
 		}
-		tp.TCPFragment = &mita.TCPFragment{Enable: true, MaxSleepMs: int32(ms)}
+		frag := &mita.TCPFragment{Enable: true, MaxSleepMs: int32(ms)}
+		switch target := strings.TrimSpace(r.FormValue("tp_frag_target")); target {
+		case "", mita.TCPFragmentTargetSession:
+		case mita.TCPFragmentTargetFirstWrite:
+			frag.Target = target
+		default:
+			errs = append(errs, "tcpFragment.target must be SESSION or FIRST_WRITE")
+		}
+		minLen := parseIntDefault(r.FormValue("tp_frag_min"), 0)
+		maxLen := parseIntDefault(r.FormValue("tp_frag_max"), 0)
+		maxFragments := parseIntDefault(r.FormValue("tp_frag_max_fragments"), 0)
+		if minLen < 0 || minLen > 1024 {
+			errs = append(errs, "tcpFragment.minLen must be 0..1024")
+		}
+		if maxLen < 0 || maxLen > 1024 {
+			errs = append(errs, "tcpFragment.maxLen must be 0..1024")
+		}
+		if minLen > 0 && maxLen > 0 && minLen > maxLen {
+			errs = append(errs, "tcpFragment.minLen must not exceed maxLen")
+		}
+		if maxFragments != 0 && (maxFragments < 2 || maxFragments > 16) {
+			errs = append(errs, "tcpFragment.maxFragments must be 0 or 2..16")
+		}
+		frag.MinLen = int32(minLen)
+		frag.MaxLen = int32(maxLen)
+		frag.MaxFragments = int32(maxFragments)
+		tp.TCPFragment = frag
 	}
 	nonce := r.FormValue("tp_nonce")
 	if nonce != "" && nonce != "NONCE_TYPE_RANDOM" {
@@ -108,7 +134,7 @@ func (s *Server) handleServerSave(w http.ResponseWriter, r *http.Request) {
 		errs = append(errs, "tcp idle timeout must look like 15m")
 	}
 	cfg.AdvancedSettings = &mita.AdvancedSettings{
-		UserHintIsMandatory:    r.FormValue("user_hint") == "on",
+		UserHintIsMandatory:    true,
 		MetricsLoggingInterval: metrics,
 		TCPIdleTimeout:         idle,
 	}

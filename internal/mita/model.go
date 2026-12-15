@@ -37,9 +37,40 @@ type DNS struct {
 	Hosts     map[string]string `json:"hosts,omitempty"`
 }
 
+// TCPFragment mirrors mita's tcpFragment traffic pattern. Target, MinLen,
+// MaxLen and MaxFragments were added in mieru v3.41.0; older mita versions
+// reject unknown JSON fields, so strip them before sending to old servers.
 type TCPFragment struct {
-	Enable     bool  `json:"enable"`
-	MaxSleepMs int32 `json:"maxSleepMs,omitempty"`
+	Enable       bool   `json:"enable"`
+	MaxSleepMs   int32  `json:"maxSleepMs,omitempty"`
+	Target       string `json:"target,omitempty"`
+	MinLen       int32  `json:"minLen,omitempty"`
+	MaxLen       int32  `json:"maxLen,omitempty"`
+	MaxFragments int32  `json:"maxFragments,omitempty"`
+}
+
+const (
+	TCPFragmentTargetSession    = "TCP_FRAGMENT_TARGET_SESSION"
+	TCPFragmentTargetFirstWrite = "TCP_FRAGMENT_TARGET_FIRST_WRITE"
+)
+
+// Extended reports whether the fragment pattern uses fields added in mieru v3.41.0.
+func (f *TCPFragment) Extended() bool {
+	if f == nil {
+		return false
+	}
+	return (f.Target != "" && f.Target != TCPFragmentTargetSession) || f.MinLen > 0 || f.MaxLen > 0 || f.MaxFragments > 0
+}
+
+// StripExtended removes fields added in mieru v3.41.0 for older servers.
+func (f *TCPFragment) StripExtended() {
+	if f == nil {
+		return
+	}
+	f.Target = ""
+	f.MinLen = 0
+	f.MaxLen = 0
+	f.MaxFragments = 0
 }
 
 type NoncePattern struct {
