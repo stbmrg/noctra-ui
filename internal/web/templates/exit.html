@@ -1,0 +1,43 @@
+{{define "content"}}
+<div class="banner banner-info">{{template "i-info"}} {{.T "exit.intro"}}</div>
+{{if .Demo}}<div class="banner banner-warn">{{template "i-alert"}} {{.T "exit.demo_disabled"}}</div>{{end}}
+{{if and .Data.ModeWarp (not .Data.InterfaceUp) (not .Demo)}}
+<div class="banner banner-warn">{{template "i-alert"}} {{.T "exit.warp_down_warning"}}</div>
+{{end}}
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-head"><h2>{{.T "exit.mode"}}</h2>
+      <span class="badge {{if .Data.ModeWarp}}badge-ok{{else}}badge-muted{{end}}">{{if .Data.ModeWarp}}{{.T "exit.mode_warp"}}{{else}}{{.T "exit.mode_direct"}}{{end}}</span>
+    </div>
+    <form class="card-body stack" method="post" action="/exit">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label class="check"><input type="radio" name="mode" value="direct" {{if not .Data.ModeWarp}}checked{{end}}> <b>{{.T "exit.mode_direct"}}</b></label>
+      <p class="hint">{{.T "exit.mode_direct_desc"}}</p>
+      <label class="check"><input type="radio" name="mode" value="warp" {{if .Data.ModeWarp}}checked{{end}}> <b>{{.T "exit.mode_warp"}}</b></label>
+      <p class="hint">{{.T "exit.mode_warp_desc"}}</p>
+      {{if and (not .Data.Supported) (not .Demo)}}<div class="banner banner-warn">{{template "i-alert"}} {{.T "exit.unsupported"}}: {{.Data.SupportReason}}</div>{{end}}
+      <button class="btn btn-primary" type="submit" {{if .Demo}}disabled{{end}}>{{.T "exit.apply"}}</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>{{.T "exit.status"}}</h2></div>
+    <div class="card-body stack">
+      <dl class="kv">
+        <dt>{{.T "exit.interface"}}</dt><dd>{{if .Data.InterfaceUp}}<span class="badge badge-ok">{{.T "exit.iface_up"}}</span>{{else}}<span class="badge badge-muted">{{.T "exit.iface_down"}}</span>{{end}}</dd>
+        <dt>{{.T "exit.uid"}}</dt><dd class="mono">{{if .Data.UID}}{{.Data.UID}}{{else}}—{{end}}</dd>
+        <dt>{{.T "exit.exit_ip"}}</dt><dd class="mono">{{default "—" .Data.ExitIP}}</dd>
+        <dt>{{.T "exit.direct_ip"}}</dt><dd class="mono">{{default "—" .Data.DirectIP}}</dd>
+        <dt>{{.T "exit.warp_state"}}</dt><dd>{{if .Data.WarpOn}}<span class="badge badge-ok">{{.T "exit.warp_on"}}</span>{{else}}<span class="badge badge-muted">{{.T "exit.warp_off"}}</span>{{end}}</dd>
+        <dt>{{.T "exit.checked_at"}}</dt><dd>{{if .Data.CheckedAt}}{{shortTime .Data.CheckedAt}}{{else}}—{{end}}</dd>
+      </dl>
+      {{if .Data.CheckError}}<p class="hint">{{.T "exit.check_error"}}: {{.Data.CheckError}}</p>{{end}}
+      {{if .Data.DNSStub}}<div class="banner banner-warn">{{template "i-alert"}} {{.T "exit.dns_stub"}}</div>{{end}}
+      <form method="post" action="/exit/check"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-muted" type="submit" {{if .Demo}}disabled{{end}}>{{.T "exit.check"}}</button></form>
+    </div>
+  </section>
+</div>
+
+<div class="banner banner-warn">{{template "i-alert"}} {{.T "exit.warp_notes"}}</div>
+{{end}}

@@ -1,5 +1,43 @@
 # История изменений / Changelog
 
+## 1.1.0 — выход через Cloudflare WARP
+
+### Русский
+
+- **Новый раздел «Выход».** Режим определяет, какой IP-адрес видят сайты для трафика mita:
+  - **Напрямую** — IP сервера, как раньше;
+  - **Cloudflare WARP** — панель регистрирует устройство WARP через API Cloudflare, создаёт
+    WireGuard-интерфейс `noctra-warp` через systemd-networkd и направляет в таблицу 51820 только
+    трафик пользователя `mita` (policy rule `uidrange`). Панель, SSH, обновления и остальные
+    службы остаются на прямом маршруте сервера.
+- **Проверка exit IP.** Страница показывает IP, который видят сайты (запрос к `cdn-cgi/trace`
+  от имени `mita`), прямой IP сервера и статус `warp=on/off`.
+- **Безопасное переключение.** Перед включением панель проверяет `warp=on`; при неудаче конфиги
+  удаляются, правила откатываются, режим остаётся прямым. При выключении удаляются файлы
+  `90-noctra-warp.*`, правило и таблица. Файлы создаются с правами `root:systemd-network 0640`,
+  приватный ключ недоступен другим пользователям. Если DNS идёт через systemd-resolved
+  (127.0.0.53), панель предупреждает, что DNS-запросы mita не попадают в WARP.
+- **Требования:** systemd-networkd, модуль WireGuard, `setpriv` (util-linux), пользователь `mita`.
+- Документация: `docs/ru/exit.md`, `docs/en/exit.md`.
+
+### English
+
+- **New Exit section.** The mode selects which IP address websites see for mita traffic:
+  - **Direct** — the server IP, as before;
+  - **Cloudflare WARP** — the panel registers a WARP device via the Cloudflare API, creates the
+    `noctra-warp` WireGuard interface through systemd-networkd and routes only the `mita` user's
+    traffic into table 51820 (uidrange policy rule). The panel, SSH, updates and other services
+    stay on the server's direct route.
+- **Exit IP check.** The page shows the IP websites see (`cdn-cgi/trace` as `mita`), the direct
+  server IP and the `warp=on/off` status.
+- **Safe switching.** Before enabling, the panel verifies `warp=on`; on failure configs are removed
+  and changes rolled back, keeping direct mode. Disabling removes the `90-noctra-warp.*` files,
+  the rule and the table. Files are created as `root:systemd-network 0640` so the private key is
+  not readable by other users. If DNS goes through systemd-resolved (127.0.0.53), the panel warns
+  that mita's DNS queries do not reach WARP.
+- **Requirements:** systemd-networkd, the WireGuard module, `setpriv` (util-linux), the `mita` user.
+- Docs: `docs/ru/exit.md`, `docs/en/exit.md`.
+
 ## 1.0.4 — mieru 3.41.0: расширенная TCP-фрагментация и обязательный user hint
 
 ### Русский

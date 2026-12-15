@@ -26,6 +26,7 @@ import (
 	"github.com/stbmrg/noctra-ui/internal/store"
 	"github.com/stbmrg/noctra-ui/internal/sysmon"
 	"github.com/stbmrg/noctra-ui/internal/telegram"
+	"github.com/stbmrg/noctra-ui/internal/warp"
 )
 
 //go:embed templates/*.html
@@ -55,6 +56,7 @@ type Server struct {
 	enrollAttempts  map[string][]time.Time
 	subLimiter      *subRateLimiter
 	rules           *rules.Manager
+	warp            *warp.Manager
 
 	// telegram bot state
 	tgMu       sync.Mutex
@@ -107,6 +109,7 @@ func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *S
 	s.cascades = cascade.NewManager(cfg.DataDir, cfg.MieruBin)
 	s.nodes = nodepkg.NewManager(st, key)
 	s.rules = rules.NewManager(cfg.DataDir)
+	s.warp = warp.NewManager()
 	s.backups = backup.NewManager(backup.DefaultRoot, cfg.DataDir, cfg.Version)
 	s.ensureShieldPorts()
 	funcs := template.FuncMap{
@@ -159,7 +162,7 @@ func New(cfg *config.Config, st *store.Store, runner mita.Runner, key []byte) *S
 		"nodeTPLowEntropy":       nodeTPLowEntropy,
 	}
 	s.pages = buildTemplates(funcs, []string{
-		"login", "login2fa", "dashboard", "users", "user", "connections", "server", "nodes", "outbounds", "terminal", "diagnostics", "settings", "backups", "config_history", "config_version", "whatsnew", "updates", "sub",
+		"login", "login2fa", "dashboard", "users", "user", "connections", "server", "nodes", "outbounds", "terminal", "diagnostics", "settings", "backups", "config_history", "config_version", "whatsnew", "updates", "sub", "exit",
 	})
 	s.startBackground()
 	return s
@@ -317,6 +320,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /outbounds/cascade/toggle", s.auth(http.HandlerFunc(s.handleCascadeToggle)))
 	mux.Handle("POST /outbounds/cascade/delete", s.auth(http.HandlerFunc(s.handleCascadeDelete)))
 	mux.Handle("POST /outbounds/cascade/test", s.auth(http.HandlerFunc(s.handleCascadeTest)))
+	mux.Handle("GET /exit", s.auth(http.HandlerFunc(s.handleExitPage)))
+	mux.Handle("POST /exit", s.auth(http.HandlerFunc(s.handleExitSave)))
+	mux.Handle("POST /exit/check", s.auth(http.HandlerFunc(s.handleExitCheck)))
 	mux.Handle("GET /terminal", s.auth(http.HandlerFunc(s.handleTerminal)))
 	mux.Handle("GET /terminal/ws", s.auth(http.HandlerFunc(s.handleTerminalWS)))
 	mux.Handle("GET /diagnostics", s.auth(http.HandlerFunc(s.handleDiagnostics)))

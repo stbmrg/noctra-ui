@@ -1,4 +1,4 @@
-# Noctra UI 1.0.4 documentation
+# Noctra UI 1.1.0 documentation
 
 [Русский](../ru/index.md) · **English**
 
@@ -35,7 +35,7 @@ separate `noctra-node` agent. The source is open in the
 | RAM | 512 MB for the panel; 1 GB+ recommended with mita |
 | Ports | panel port (2096/tcp) + mieru ports (42242/tcp, 20200-20210/udp by default; the installer asks for the TCP port and UDP range); managed nodes also need a private agent port (chosen at init) |
 
-## Capabilities and limitations (1.0.4)
+## Capabilities and limitations (1.1.0)
 
 | Capability | Status | Note |
 |---|---|---|
@@ -53,6 +53,7 @@ separate `noctra-node` agent. The source is open in the
 | Scanner Shield: traps and scanner bans | ✅ | 15–30 random ports per install, monitor by default |
 | Client traffic pattern and the TSPU (16 KB) preset | ✅ | Clash/mihomo and official mieru; extended fragmentation and the TSPU preset with FIRST_WRITE require mieru 3.41.0+; Hiddify/sing-box does not support patterns |
 | Transport selection in subscriptions | ✅ | `?transport=udp` or `?transport=tcp` |
+| Cloudflare WARP exit | ✅ | mita traffic only; requires systemd-networkd, WireGuard and setpriv; exit IP check |
 | Prometheus `/metrics` and the Zabbix template | ✅ | token; local `--local-addr` listener without a token |
 | Cluster-wide quota | ❌ | quotas and traffic are counted per server |
 | Panel high availability (HA) | ❌ | single instance, SQLite |
@@ -110,6 +111,7 @@ go test ./...
 | [Installation](installation.md) | one-command install, flags, TLS, firewall, update |
 | [Uninstall](uninstall.md) | one-command removal, data and mita cleanup, verification |
 | [Server and users](configuration.md) | transports, ports, MTU, DNS, traffic pattern, SOCKS5 connections, users, quotas |
+| [Internet exit](exit.md) | direct mode and Cloudflare WARP: which address websites see, exit IP checks |
 | [Server cascade](cascades.md) | entry A → exit B through a local mieru connector, routes, rule priority, Via cascade action and FAQ |
 | [Managed nodes](nodes.md) | `noctra-node` agent, HTTPS + pinning, per-node passwords, user sync, revoke and diagnostics |
 | [Bulk operations](users-bulk.md) | tags, CSV/JSON import/export, bulk changes |
