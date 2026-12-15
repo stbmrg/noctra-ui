@@ -39,7 +39,7 @@ Port rules: `1025–65535`, a range like `20200-20210` must have the lower bound
 duplicates are rejected by mita. Several ports increase resilience: the client randomly picks one.
 Open every configured port in the firewall and in the cloud security group.
 
-Defaults: `42242/tcp` and `20200-20210/udp`.
+By default the installer picks a random free TCP port and UDP range (previously `42242/tcp` and `20200-20210/udp` — a well-known mieru fingerprint); any valid ports can be set manually.
 
 ## Listen address
 

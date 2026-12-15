@@ -1,8 +1,8 @@
-# Exit IP
+# WARP
 
 [Русский](../ru/exit.md) · **English**
 
-The **Exit IP** section selects which IP address websites see when user traffic goes through `mita`.
+The **WARP** section selects which IP address websites see when user traffic goes through `mita`.
 
 | Mode | Websites see | When to use |
 |---|---|---|

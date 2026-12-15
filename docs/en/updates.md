@@ -28,7 +28,7 @@ button changes to **Install mieru**, which is the supported rollback path.
 
 ## Dashboard and automatic checks
 
-The dashboard version card shows a short panel version without the commit, for example `1.1.0`.
+The dashboard version card shows a short panel version without the commit, for example `1.2.0`.
 When signing in, the panel checks for panel and mieru updates automatically, at most once every
 15 minutes. If either component has an update, the card shows a glowing **Update available** link to
 the Updates section. Otherwise it shows a **Check for updates** link. The dashboard never installs an
@@ -95,6 +95,8 @@ the build commit.
    button is enabled only for a different version.
 3. Click **Update mieru** for a newer version or **Install mieru** for a rollback.
 4. Wait for the job to finish and for the panel configuration to be applied.
+5. If the new version does not start or does not answer `mita status`, the panel automatically
+   reinstalls the previous package version and verifies it; the error reports the rollback result.
 
 Manual mieru updates are no longer in Diagnostics; Diagnostics now contains only health checks and
 service controls.
@@ -103,8 +105,10 @@ service controls.
 
 - **Panel:** if the health check fails after an automatic update, `/usr/local/bin/noctra-ui.bak` is
   restored automatically. For a manual rollback, restore that file and restart the service.
-- **mieru:** select an older stable version in the mieru check dialog. There is no automatic package
-  rollback; use the version selector or the package manager.
+- **mieru:** if the service fails to start or does not answer `mita status` after the update, the
+  panel automatically rolls back to the previous package version and verifies it again; if the
+  rollback fails, the error contains both reasons. Manually, you can pick any stable version in the
+  mieru check dialog or use the package manager.
 
 ## Updating from the CLI
 

@@ -4,6 +4,7 @@ package cli
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -16,6 +17,7 @@ import (
 	"github.com/stbmrg/noctra-ui/internal/backup"
 	"github.com/stbmrg/noctra-ui/internal/config"
 	"github.com/stbmrg/noctra-ui/internal/cryptox"
+	"github.com/stbmrg/noctra-ui/internal/lockfile"
 	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
@@ -61,6 +63,13 @@ func Run() error {
 	}
 	if _, err := exec.LookPath("systemctl"); err != nil {
 		fmt.Println("systemctl not found: management menu is available on Linux with systemd")
+		return nil
+	}
+	lock, lockErr := lockfile.Acquire(filepath.Join(dataDir, "operation.lock"))
+	if lockErr == nil {
+		defer lock.Release()
+	} else if errors.Is(lockErr, lockfile.ErrLocked) {
+		fmt.Println("Другая операция Noctra UI уже выполняется / another Noctra UI operation is already running")
 		return nil
 	}
 	reader := bufio.NewReader(os.Stdin)

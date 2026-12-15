@@ -27,6 +27,16 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "status", "doctor":
+			os.Exit(cli.RunStatus(os.Args[2:], os.Stdout, os.Stderr))
+		case "show":
+			os.Exit(cli.RunShow(os.Args[2:], os.Stdout, os.Stderr))
+		case "user":
+			os.Exit(cli.RunUser(os.Args[2:], os.Stdout, os.Stderr))
+		}
+	}
 	if len(os.Args) == 1 && cli.IsInteractive() {
 		if err := cli.Run(); err != nil {
 			log.Fatal(err)

@@ -3,7 +3,6 @@ package web
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -11,6 +10,7 @@ import (
 	"github.com/stbmrg/noctra-ui/internal/cascade"
 	"github.com/stbmrg/noctra-ui/internal/cryptox"
 	"github.com/stbmrg/noctra-ui/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/ops"
 	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
@@ -312,55 +312,5 @@ func (s *Server) handleCascadeTest(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) applyCascadeEgress(cfg *mita.ServerConfig) error {
-	list, err := s.st.ListCascades()
-	if err != nil {
-		return err
-	}
-	var active *store.Cascade
-	for _, c := range list {
-		if c.Enabled {
-			active = c
-			break
-		}
-	}
-	if active == nil {
-		if cfg.Egress != nil {
-			for _, rule := range cfg.Egress.Rules {
-				if !rule.Disabled && rule.Action == "CASCADE" {
-					return fmt.Errorf("rule %q: the Via cascade action requires an active cascade", rule.Name)
-				}
-			}
-		}
-		return nil
-	}
-	managedRule := cascade.EgressRuleFor(active)
-	needsProxy := len(managedRule.IPRanges) > 0 || len(managedRule.DomainNames) > 0
-	if !needsProxy && cfg.Egress != nil {
-		for _, rule := range cfg.Egress.Rules {
-			if !rule.Disabled && rule.Action == "CASCADE" {
-				needsProxy = true
-				break
-			}
-		}
-	}
-	if !needsProxy {
-		return nil
-	}
-	if cfg.Egress == nil {
-		cfg.Egress = &mita.Egress{}
-	}
-	proxy := cascade.EgressProxyFor(active)
-	cfg.Egress.Proxies = append(cfg.Egress.Proxies, proxy)
-	if len(managedRule.IPRanges) > 0 || len(managedRule.DomainNames) > 0 {
-		cfg.Egress.Rules = append(cfg.Egress.Rules, managedRule)
-	}
-	for i := range cfg.Egress.Rules {
-		r := &cfg.Egress.Rules[i]
-		if r.Disabled || r.Action != "CASCADE" {
-			continue
-		}
-		r.Action = "PROXY"
-		r.ProxyNames = []string{proxy.Name}
-	}
-	return nil
+	return ops.ApplyCascadeEgress(s.st, cfg)
 }

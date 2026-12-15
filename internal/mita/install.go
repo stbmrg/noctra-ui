@@ -167,8 +167,109 @@ func download(ctx context.Context, url, path string, log func(string, ...any)) e
 // InstallMita downloads and installs the mita package, then enables the service.
 var mitaVersionRE = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z]+)*$`)
 
+var versionCoreRE = regexp.MustCompile(`[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z]+)*`)
+
+// Hooks kept as variables so tests can simulate installs without root.
+var (
+	installDistro           = detectDistro
+	installRunStream        = runStream
+	installDownload         = download
+	currentInstalledVersion = InstalledVersion
+	installVerify           = verifyMitaInstall
+)
+
+func normalizeMitaVersion(v string) string {
+	v = strings.TrimSpace(v)
+	if m := versionCoreRE.FindString(v); m != "" {
+		return m
+	}
+	return v
+}
+
+func mitaSystemdActive(ctx context.Context) string {
+	cctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	out, _ := exec.CommandContext(cctx, "systemctl", "is-active", "mita").CombinedOutput()
+	return strings.TrimSpace(string(out))
+}
+
+// verifyMitaInstall waits for the mita service, checks the installed version
+// and confirms that the daemon answers status requests.
+func verifyMitaInstall(ctx context.Context, log func(string, ...any), bin, want string) error {
+	deadline := time.Now().Add(15 * time.Second)
+	var state string
+	for {
+		state = mitaSystemdActive(ctx)
+		if state == "active" {
+			break
+		}
+		if time.Now().After(deadline) {
+			if state == "" {
+				state = "inactive"
+			}
+			return fmt.Errorf("mita service is %s after install", state)
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	got := normalizeMitaVersion(InstalledVersion(ctx, bin))
+	if want != "" && got != normalizeMitaVersion(want) {
+		return fmt.Errorf("installed mita version is %q, expected %q", got, normalizeMitaVersion(want))
+	}
+	c := NewCLI(bin)
+	status, err := c.Status(ctx)
+	if err != nil {
+		return fmt.Errorf("mita status: %w", err)
+	}
+	if status != "RUNNING" && status != "IDLE" {
+		return fmt.Errorf("mita status is %s", status)
+	}
+	if log != nil {
+		log("Verified mita %s: service active, daemon responds (%s)", got, status)
+	}
+	return nil
+}
+
+func installMitaPackage(ctx context.Context, version string, d distro, opts InstallOptions) error {
+	url := packageURL(version, d)
+	tmp, err := os.CreateTemp("", "mita-*."+d.Kind)
+	if err != nil {
+		return err
+	}
+	tmp.Close()
+	defer os.Remove(tmp.Name())
+	if err := installDownload(ctx, url, tmp.Name(), opts.Log); err != nil {
+		return err
+	}
+	if d.Kind == "deb" {
+		opts.logf("Running dpkg -i …")
+		if err := installRunStream(ctx, opts.Log, "dpkg", "-i", tmp.Name()); err != nil {
+			return fmt.Errorf("dpkg: %w", err)
+		}
+	} else {
+		opts.logf("Running rpm -Uvh --force …")
+		if err := installRunStream(ctx, opts.Log, "rpm", "-Uvh", "--force", tmp.Name()); err != nil {
+			return fmt.Errorf("rpm: %w", err)
+		}
+	}
+	opts.logf("Enabling mita service…")
+	if err := installRunStream(ctx, opts.Log, "systemctl", "daemon-reload"); err != nil {
+		opts.logf("daemon-reload: %v", err)
+	}
+	if err := installRunStream(ctx, opts.Log, "systemctl", "enable", "--now", "mita"); err != nil {
+		return fmt.Errorf("systemctl enable mita: %w", err)
+	}
+	// The package upgrade may leave the old process running; restart so the
+	// verification below talks to the new binary.
+	if err := installRunStream(ctx, opts.Log, "systemctl", "restart", "mita"); err != nil {
+		return fmt.Errorf("systemctl restart mita: %w", err)
+	}
+	return nil
+}
+
+// InstallMita downloads and installs mita. When the new version does not start,
+// it rolls back to the previously installed version.
 func InstallMita(ctx context.Context, opts InstallOptions) error {
-	d, err := detectDistro()
+	d, err := installDistro()
 	if err != nil {
 		return err
 	}
@@ -184,34 +285,28 @@ func InstallMita(ctx context.Context, opts InstallOptions) error {
 			return err
 		}
 	}
+	prev := normalizeMitaVersion(currentInstalledVersion(ctx, ""))
+	if prev != "" && prev == normalizeMitaVersion(version) {
+		opts.logf("mita %s is already installed", version)
+		return nil
+	}
 	opts.logf("Installing mita %s", version)
-	url := packageURL(version, d)
-	tmp, err := os.CreateTemp("", "mita-*."+d.Kind)
-	if err != nil {
+	if err := installMitaPackage(ctx, version, d, opts); err != nil {
 		return err
 	}
-	tmp.Close()
-	defer os.Remove(tmp.Name())
-	if err := download(ctx, url, tmp.Name(), opts.Log); err != nil {
-		return err
-	}
-	if d.Kind == "deb" {
-		opts.logf("Running dpkg -i …")
-		if err := runStream(ctx, opts.Log, "dpkg", "-i", tmp.Name()); err != nil {
-			return fmt.Errorf("dpkg: %w", err)
+	if err := installVerify(ctx, opts.Log, "", version); err != nil {
+		opts.logf("mita %s failed verification: %v", version, err)
+		if prev != "" && prev != normalizeMitaVersion(version) {
+			opts.logf("Rolling back to mita %s…", prev)
+			if rbErr := installMitaPackage(ctx, prev, d, opts); rbErr != nil {
+				return fmt.Errorf("mita %s failed to start (%v); rollback to %s failed: %w", version, err, prev, rbErr)
+			}
+			if rbErr := installVerify(ctx, opts.Log, "", prev); rbErr != nil {
+				return fmt.Errorf("mita %s failed to start (%v); rolled back to %s but verification failed: %w", version, err, prev, rbErr)
+			}
+			return fmt.Errorf("mita %s failed to start (%v); rolled back to %s", version, err, prev)
 		}
-	} else {
-		opts.logf("Running rpm -Uvh --force …")
-		if err := runStream(ctx, opts.Log, "rpm", "-Uvh", "--force", tmp.Name()); err != nil {
-			return fmt.Errorf("rpm: %w", err)
-		}
-	}
-	opts.logf("Enabling mita service…")
-	if err := runStream(ctx, opts.Log, "systemctl", "daemon-reload"); err != nil {
-		opts.logf("daemon-reload: %v", err)
-	}
-	if err := runStream(ctx, opts.Log, "systemctl", "enable", "--now", "mita"); err != nil {
-		return fmt.Errorf("systemctl enable mita: %w", err)
+		return fmt.Errorf("mita %s failed to start: %w", version, err)
 	}
 	opts.logf("mita %s installed successfully", version)
 	return nil

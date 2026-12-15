@@ -68,9 +68,9 @@ inactive, check `journalctl -u mita -e` and the configuration errors reported by
 **Diagnostics**, click **Check service status** — the card shows the full `systemctl status mita`
 instead of `n/a`.
 
-## Port 42242 is busy
+## The mieru port is busy
 
-Another mita/Hiddify instance already listens on the port:
+Another mita/Hiddify instance already listens on the port (use the mieru TCP port from your settings; the example below uses 42242):
 
 ```bash
 ss -tlnp | grep 42242

@@ -14,7 +14,7 @@ var messages = map[string][2]string{
 	"nav.server":      {"Сервер", "Server"},
 	"nav.nodes":       {"Ноды", "Nodes"},
 	"nav.outbounds":   {"Подключения", "Connections"},
-	"nav.exit":        {"Выходной IP", "Exit IP"},
+	"nav.exit":        {"WARP", "WARP"},
 	"nav.terminal":    {"Терминал", "Terminal"},
 	"nav.diagnostics": {"Диагностика mieru", "mieru diagnostics"},
 	"nav.backups":     {"Бэкапы", "Backups"},
@@ -466,7 +466,7 @@ var messages = map[string][2]string{
 	"server.recommended_cascade_text":   {"Если нужен постоянный выход через другую страну, настройте каскад в «Подключениях», а не меняйте порты. Каскад добавляет выходной сервер B после ваших правил, поэтому явные правила «Напрямую», «Через SOCKS5» и «Блокировать» остаются приоритетнее. В ручном правиле выберите действие «Через каскад», чтобы направить на B только нужные домены или IP; режим «Только по правилам» не забирает весь трафик.", "If you need a permanent exit in another country, configure a cascade under Connections instead of changing ports. The cascade appends exit server B after your rules, so explicit Direct, Via SOCKS5 and Block rules still take priority. Select the Via cascade action in a manual rule to send only the required domains or IPs to B; the Only via rules mode does not take all traffic."},
 	"server.recommended_cascade_link":   {"Открыть настройки каскада →", "Open cascade settings →"},
 
-	"exit.title":             {"Выходной IP", "Exit IP"},
+	"exit.title":             {"WARP", "WARP"},
 	"exit.intro":             {"Режим определяет, какой IP-адрес видят сайты, когда трафик идёт через mita. Прямой режим использует адрес сервера; Cloudflare WARP отправляет трафик mita через выходной узел Cloudflare. Панель, SSH и остальные службы сервера работают как раньше.", "The mode selects which IP address websites see for traffic proxied by mita. Direct uses the server address; Cloudflare WARP sends mita traffic through a Cloudflare exit. The panel, SSH and other services keep working as before."},
 	"exit.mode":              {"Режим выхода", "Exit mode"},
 	"exit.mode_direct":       {"Напрямую", "Direct"},

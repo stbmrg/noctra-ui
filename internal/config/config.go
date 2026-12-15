@@ -25,7 +25,7 @@ type Config struct {
 }
 
 // Version is set at build time with -ldflags "-X .../internal/config.Version=...".
-var Version = "1.1.0"
+var Version = "1.2.0"
 
 func env(key, def string) string {
 	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
@@ -44,6 +44,12 @@ func defaultDataDir() string {
 	}
 	return filepath.Join(home, ".noctra-ui")
 }
+
+// DefaultDataDir returns the default data directory for the current user.
+func DefaultDataDir() string { return defaultDataDir() }
+
+// EnvOr returns the environment value for key or def when it is empty.
+func EnvOr(key, def string) string { return env(key, def) }
 
 // Load parses command line flags and environment variables.
 func Load() *Config {

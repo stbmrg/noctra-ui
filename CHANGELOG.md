@@ -1,10 +1,32 @@
 # История изменений / Changelog
 
+## 1.2.0 — CLI, откат mita и случайные порты
+
+### Русский
+
+- **Раздел «WARP».** Пункт меню и страница выхода переименованы в «WARP» (раньше — «Выход» / «Выходной IP»).
+- **`noctra-ui status` / `doctor`.** Проверка базы, службы панели, TLS, mita (версия, служба, состояние прокси), пользователей и выхода (режим, WARP-интерфейс, фактический exit IP). `--json` для машинного вывода; коды выхода: `0` — ok, `1` — предупреждения, `2` — ошибки, `3` — ошибка аргументов.
+- **`noctra-ui show <user>`.** Форматы `link` (`mierus://`), `hiddify`, `links`, `json` (`client.json`), `mihomo`/`clash`, `singbox`; `--copy`/`--osc52` копирует результат в буфер обмена терминала через OSC52; `--host` переопределяет адрес.
+- **CLI-команды пользователей:** `noctra-ui user list|add|del|passwd|quota|show`. Пароли шифруются тем же ключом, изменения пишутся в аудит и применяются к mita (перезапуск или reload, как в панели). `--dry-run` у всех изменяющих команд; неблокирующая single-instance блокировка `/etc/noctra-ui/operation.lock` (её же берёт интерактивное меню).
+- **Откат mita при неудачном обновлении.** После установки пакета панель ждёт запуска службы, проверяет версию и ответ `mita status`; при ошибке автоматически возвращает предыдущую версию и проверяет её.
+- **Случайные свободные порты mieru в установщике.** По умолчанию `install.sh` выбирает случайные свободный TCP-порт и UDP-диапазон (фиксированные `42242/tcp` и `20200-20210/udp` были известным отпечатком); `--tcp-port`, `--udp-range` и переменные `NOCTRA_TCP_PORT`, `NOCTRA_UDP_RANGE` по-прежнему работают.
+- Документация: `docs/ru/cli.md`, `docs/en/cli.md`; обновлены установка, обновления и конфигурация.
+
+### English
+
+- **WARP section.** The menu item and exit page are renamed to “WARP” (previously “Exit” / “Exit IP”).
+- **`noctra-ui status` / `doctor`.** Checks the database, panel service, TLS, mita (version, service, proxy state), users and the exit (mode, WARP interface, real exit IP). `--json` for machine-readable output; exit codes: `0` — ok, `1` — warnings, `2` — failures, `3` — usage error.
+- **`noctra-ui show <user>`.** Formats `link` (`mierus://`), `hiddify`, `links`, `json` (`client.json`), `mihomo`/`clash`, `singbox`; `--copy`/`--osc52` copies the output to the terminal clipboard via OSC52; `--host` overrides the address.
+- **User CLI commands:** `noctra-ui user list|add|del|passwd|quota|show`. Passwords are encrypted with the same key, changes are audited and applied to mita (restart or reload as in the panel). `--dry-run` on every mutating command; a non-blocking single-instance lock at `/etc/noctra-ui/operation.lock` (the interactive menu uses it too).
+- **mita rollback on failed updates.** After installing the package the panel waits for the service, checks the version and the `mita status` reply; on failure it automatically reinstalls and verifies the previous version.
+- **Random free mieru ports in the installer.** By default `install.sh` picks a random free TCP port and UDP range (fixed `42242/tcp` and `20200-20210/udp` were a well-known fingerprint); `--tcp-port`, `--udp-range` and `NOCTRA_TCP_PORT`, `NOCTRA_UDP_RANGE` still work.
+- Docs: `docs/ru/cli.md`, `docs/en/cli.md`; installation, updates and configuration pages updated.
+
 ## 1.1.0 — выход через Cloudflare WARP
 
 ### Русский
 
-- **Новый раздел «Выходной IP».** Режим определяет, какой IP-адрес видят сайты для трафика mita:
+- **Новый раздел «WARP».** Режим определяет, какой IP-адрес видят сайты для трафика mita:
   - **Напрямую** — IP сервера, как раньше;
   - **Cloudflare WARP** — панель регистрирует устройство WARP через API Cloudflare, создаёт
     WireGuard-интерфейс `noctra-warp` через systemd-networkd и направляет в таблицу 51820 только
@@ -25,7 +47,7 @@
 
 ### English
 
-- **New Exit IP section.** The mode selects which IP address websites see for mita traffic:
+- **New WARP section.** The mode selects which IP address websites see for mita traffic:
   - **Direct** — the server IP, as before;
   - **Cloudflare WARP** — the panel registers a WARP device via the Cloudflare API, creates the
     `noctra-warp` WireGuard interface through systemd-networkd and routes only the `mita` user's

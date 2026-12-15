@@ -2,18 +2,17 @@ package web
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"strconv"
 	"time"
 
 	"github.com/stbmrg/noctra-ui/internal/cryptox"
 	"github.com/stbmrg/noctra-ui/internal/mita"
+	"github.com/stbmrg/noctra-ui/internal/ops"
 	"github.com/stbmrg/noctra-ui/internal/store"
 )
 
-var errNoActiveUsers = errors.New("no active users")
+var errNoActiveUsers = ops.ErrNoActiveUsers
 
 type userView struct {
 	User       *store.User
@@ -84,191 +83,25 @@ func (s *Server) userViews(ctx context.Context) ([]*userView, error) {
 }
 
 func (s *Server) buildConfig(ctx context.Context) ([]byte, error) {
-	raw, err := s.st.GetServerConfig()
-	if err != nil {
-		return nil, err
-	}
-	var cfg mita.ServerConfig
-	if raw != "" {
-		if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
-			return nil, fmt.Errorf("stored server config: %w", err)
-		}
-	}
-	if len(cfg.PortBindings) == 0 {
-		cfg.PortBindings = []mita.PortBinding{{Port: 42242, Protocol: "TCP"}}
-	}
-	views, err := s.userViews(ctx)
-	if err != nil {
-		return nil, err
-	}
-	cfg.Users = make([]mita.User, 0, len(views))
-	for _, v := range views {
-		if !v.Active() {
-			continue
-		}
-		u := mita.User{
-			Name:            v.User.Username,
-			Password:        v.Password,
-			AllowPrivateIP:  v.User.AllowPrivate,
-			AllowLoopbackIP: v.User.AllowLoopback,
-		}
-		if v.User.QuotaDays > 0 && v.User.QuotaMB > 0 {
-			u.Quotas = []mita.Quota{{Days: int32(v.User.QuotaDays), Megabytes: int32(v.User.QuotaMB)}}
-		}
-		cfg.Users = append(cfg.Users, u)
-	}
-	if cfg.AdvancedSettings == nil {
-		cfg.AdvancedSettings = &mita.AdvancedSettings{}
-	}
-	// User hint is mandatory since mieru v3.41.0 and the toggle was removed
-	// from the UI; keep the field enabled for older mita versions as well.
-	cfg.AdvancedSettings.UserHintIsMandatory = true
-	if err := s.applyCascadeEgress(&cfg); err != nil {
-		return nil, err
-	}
-	prepareEgressRules(&cfg)
-	return json.MarshalIndent(cfg, "", "  ")
+	_ = ctx
+	return ops.BuildConfig(s.st, s.key)
 }
 
-// Rule names and the disabled flag are panel-only UX metadata; mita expects
-// the protobuf JSON schema without them. Disabled rules are not sent at all.
 func prepareEgressRules(cfg *mita.ServerConfig) {
-	if cfg == nil || cfg.Egress == nil {
-		return
-	}
-	rules := cfg.Egress.Rules[:0]
-	for _, rule := range cfg.Egress.Rules {
-		if rule.Disabled {
-			continue
-		}
-		rule.Name = ""
-		rule.Disabled = false
-		rules = append(rules, rule)
-	}
-	cfg.Egress.Rules = rules
+	ops.PrepareEgressRules(cfg)
 }
 
-// stripUnsupportedTrafficPattern removes mieru 3.41.0 fragment fields that
-// older mita versions reject as unknown JSON fields. It reports whether the
-// config was changed.
 func stripUnsupportedTrafficPattern(cfg *mita.ServerConfig, version string) bool {
-	if cfg == nil || cfg.TrafficPattern == nil || cfg.TrafficPattern.TCPFragment == nil {
-		return false
-	}
-	if mita.SupportsExtendedTCPFragment(version) || !cfg.TrafficPattern.TCPFragment.Extended() {
-		return false
-	}
-	cfg.TrafficPattern.TCPFragment.StripExtended()
-	return true
+	return ops.StripUnsupportedTrafficPattern(cfg, version)
 }
 
 func networkFingerprint(c *mita.ServerConfig) string {
-	clone := *c
-	clone.Users = nil
-	clone.LoggingLevel = ""
-	if clone.DNS != nil && clone.DNS.DualStack == "" && len(clone.DNS.Hosts) == 0 {
-		clone.DNS = nil
-	}
-	if clone.Egress != nil && len(clone.Egress.Proxies) == 0 && len(clone.Egress.Rules) == 0 {
-		clone.Egress = nil
-	}
-	if clone.Egress != nil {
-		e := *clone.Egress
-		e.Rules = append([]mita.EgressRule(nil), e.Rules...)
-		for i := range e.Rules {
-			e.Rules[i].Name = ""
-			e.Rules[i].Disabled = false
-		}
-		clone.Egress = &e
-	}
-	if adv := clone.AdvancedSettings; adv != nil {
-		// User hint is mandatory since mieru v3.41.0 and is not a network
-		// setting: exclude it from the fingerprint so it cannot trigger
-		// restarts or spurious diffs against configs written by old mita.
-		normalized := *adv
-		normalized.UserHintIsMandatory = false
-		if normalized.MetricsLoggingInterval == "" && normalized.TCPIdleTimeout == "" {
-			clone.AdvancedSettings = nil
-		} else {
-			clone.AdvancedSettings = &normalized
-		}
-	}
-	if tp := clone.TrafficPattern; tp != nil && tp.Seed == 0 && !tp.UnlockAll && tp.TCPFragment == nil && tp.Nonce == nil && tp.Padding == nil && tp.LowEntropy == nil {
-		clone.TrafficPattern = nil
-	}
-	b, _ := json.Marshal(clone)
-	return string(b)
+	return ops.NetworkFingerprint(c)
 }
 
 func (s *Server) applyConfig(ctx context.Context) error {
 	if !s.mita.Available() {
 		return fmt.Errorf("%s", T("ru", "errors.mita_missing"))
 	}
-	desired, err := s.buildConfig(ctx)
-	if err != nil {
-		return err
-	}
-	var next mita.ServerConfig
-	if err := json.Unmarshal(desired, &next); err != nil {
-		return err
-	}
-	// mita before v3.41.0 rejects unknown JSON fields, so strip the extended
-	// tcpFragment fields when the installed server is older.
-	if next.TrafficPattern != nil && next.TrafficPattern.TCPFragment != nil && next.TrafficPattern.TCPFragment.Extended() {
-		ver, verErr := s.mita.Version(ctx)
-		if verErr != nil {
-			ver = ""
-		}
-		if stripUnsupportedTrafficPattern(&next, ver) {
-			if desired, err = json.MarshalIndent(&next, "", "  "); err != nil {
-				return err
-			}
-		}
-	}
-	restart := true
-	if prevBytes, err := s.mita.DescribeConfig(ctx); err == nil {
-		if prev, err := mita.ParseServerConfig(prevBytes); err == nil {
-			restart = networkFingerprint(prev) != networkFingerprint(&next)
-		}
-	}
-	if active, _ := s.mita.SystemdActive(ctx); active != "active" {
-		if err := s.mita.SystemctlStart(ctx); err != nil {
-			return err
-		}
-		time.Sleep(1200 * time.Millisecond)
-	}
-	if err := s.mita.ReplaceConfig(ctx, desired); err != nil {
-		return err
-	}
-	if len(next.Users) == 0 {
-		// mita cannot serve without users. Stop a previously running proxy so
-		// that disabling the last user actually revokes access, then let the
-		// caller guide the admin to create a user.
-		if st, err := s.mita.Status(ctx); err == nil && st == "RUNNING" {
-			if err := s.mita.Stop(ctx); err != nil {
-				return err
-			}
-		}
-		return errNoActiveUsers
-	}
-	if restart {
-		// mita returns an error when the proxy is already IDLE; only stop a running proxy.
-		if st, err := s.mita.Status(ctx); err == nil && st == "RUNNING" {
-			if err := s.mita.Stop(ctx); err != nil {
-				return err
-			}
-		}
-		if err := s.mita.Start(ctx); err != nil {
-			return err
-		}
-	} else if st, err := s.mita.Status(ctx); err == nil && st == "RUNNING" {
-		// Reload only works on a running proxy. If it is IDLE, start it below.
-		if err := s.mita.Reload(ctx); err != nil {
-			return err
-		}
-	}
-	if st, err := s.mita.Status(ctx); err == nil && st != "RUNNING" {
-		return s.mita.Start(ctx)
-	}
-	return nil
+	return ops.ApplyConfig(ctx, s.st, s.key, s.mita)
 }

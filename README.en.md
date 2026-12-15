@@ -13,7 +13,7 @@ Web control panel for the [mieru](https://github.com/enfein/mieru) proxy (`mita`
 A lightweight single-binary alternative to 3x-ui for one protocol: users, quotas, traffic,
 TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 
-> **Noctra UI 1.1.0 is the stable release.** Cloudflare WARP exit for mita traffic (websites do not see the server IP), mieru 3.41.0 support: extended TCP fragmentation, an updated TSPU preset and mandatory user hint; builds of upcoming changes are published at [noctra-ui-dev/releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
+> **Noctra UI 1.2.0 is the stable release.** WARP section (mita traffic via Cloudflare WARP), CLI (`status`/`doctor`, `show` with OSC52, user management, `--dry-run`), mita rollback on failed updates and random free mieru ports in the installer; mieru 3.41.0 support. Builds of upcoming changes are published at [noctra-ui-dev/releases/tag/beta](https://github.com/stbmrg/noctra-ui-dev/releases/tag/beta).
 >
 > mieru management, nodes, subscriptions, Telegram, IP limits and Scanner Shield in one binary — no Xray, no extra stack.
 
@@ -44,7 +44,8 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 - **Client routing**: Russia-direct mode for Clash/mihomo, Russian rule sets, an MIT-only
   rules mirror and custom direct/proxy/block lists.
 - **Traffic**: 1/7/30-day usage from `mita get users`, quota status, 30-day trend chart.
-- **Exit IP**: direct mode or Cloudflare WARP — mita traffic exits through Cloudflare so websites do not see the server IP; actual exit IP checks.
+- **WARP**: exit mode — direct or via Cloudflare WARP (mita traffic exits through Cloudflare so websites do not see the server IP); actual exit IP checks.
+- **CLI**: `status`/`doctor` (JSON and exit codes), `show <user>` (link/JSON/mihomo/sing-box + OSC52 clipboard copy), user management (`user add/del/passwd/quota/list`) with `--dry-run` and a single-instance lock.
 - **Client configs**: Hiddify/sing-box JSON, mihomo/Clash Meta YAML, official `mieru://` (protobuf),
   `mierus://` (simple), `client.json`, QR codes and per-user subscriptions.
 - **Server settings**: ports and ranges, listen address, MTU, DNS policy and static hosts,
@@ -127,8 +128,8 @@ automatically when signing in, and the **Updates** section shows versions and av
 | Option | Description |
 |---|---|
 | `--port N` | panel port (default `2096`, prompted interactively) |
-| `--tcp-port N` | mieru TCP port (default `42242`, prompted interactively; first install only) |
-| `--udp-range A-B` | mieru UDP range (default `20200-20210`; `none` disables UDP) |
+| `--tcp-port N` | mieru TCP port (default: random free port, prompted interactively; first install only) |
+| `--udp-range A-B` | mieru UDP range (default: random free range; `none` disables UDP) |
 | `--listen ADDR` | listen address (default `0.0.0.0`) |
 | `--domain DOMAIN`, `--email EMAIL` | Let’s Encrypt certificate for a domain |
 | `--ip-cert` | trusted short-lived Let’s Encrypt certificate for the public IP |
@@ -148,14 +149,14 @@ After installation:
    (also stored in `/etc/noctra-ui/initial_admin.txt`).
 2. Change the password when prompted.
 3. Create the first user — mieru starts automatically.
-4. Open the panel and mieru ports in your firewall/security group (`2096/tcp`, `42242/tcp`,
-   `20200-20210/udp` by default).
+4. Open the panel and mieru ports in your firewall/security group (`2096/tcp` and the mieru
+   ports printed by the installer; by default it picks a random free TCP port and UDP range).
 5. Create users and import the Hiddify link or subscription URL.
 6. Manage the panel with `sudo noctra-ui`; **Access details** shows the URL, login and initial
    password if it has not been changed yet.
 
 Full instructions: [Installation](docs/en/installation.md) ·
-[Configuration](docs/en/configuration.md) · [Server cascade](docs/en/cascades.md) ·
+[Configuration](docs/en/configuration.md) · [CLI](docs/en/cli.md) · [Server cascade](docs/en/cascades.md) ·
 [Clients](docs/en/clients.md).
 
 ## Uninstall
@@ -220,7 +221,7 @@ reported through [Issues](https://github.com/stbmrg/noctra-ui/issues).
 
 ## Status
 
-The current stable version is **1.1.0**. The `dev` branch carries the same version; upcoming changes are published as beta builds. The first full release was **0.8.0**. The source code is open; release archives are built in GitHub Actions and
+The current stable version is **1.2.0**. The `dev` branch carries the same version; upcoming changes are published as beta builds. The first full release was **0.8.0**. The source code is open; release archives are built in GitHub Actions and
 published as Release Assets. See [CHANGELOG.md](CHANGELOG.md) for the full list of changes. You can inspect
 the source and build the panel yourself before installing it.
 

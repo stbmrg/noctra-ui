@@ -47,8 +47,8 @@ sudo bash /tmp/noctra-install.sh
 | Option | Default | Description |
 |---|---|---|
 | `--port N` | `2096` (interactive) | panel HTTPS/HTTP port; asked during a normal install |
-| `--tcp-port N` | `42242` (interactive) | mieru TCP port; asked on first install |
-| `--udp-range A-B` | `20200-20210` (interactive) | mieru UDP range; `none` disables UDP |
+| `--tcp-port N` | random free port (interactive) | mieru TCP port; asked on first install |
+| `--udp-range A-B` | random free range (interactive) | mieru UDP range; `none` disables UDP |
 | `--listen ADDR` | `0.0.0.0` | listen address; use `127.0.0.1` behind a reverse proxy |
 | `--domain DOMAIN` | — | domain for the certificate / Let’s Encrypt |
 | `--email EMAIL` | — | Let’s Encrypt account email (optional) |
@@ -59,7 +59,7 @@ sudo bash /tmp/noctra-install.sh
 | `--no-tls` | off | serve over HTTP only |
 | `--tls-cert PATH` / `--tls-key PATH` | — | serve the panel over HTTPS directly |
 | `--panel-url URL` | — | public base URL used in subscription links (e.g. `https://panel.example.com`) |
-| `--version V` | `1.1.0` | panel version to download |
+| `--version V` | `1.2.0` | panel version to download |
 | `--ref REF` | `refs/heads/main` | git ref (branch, tag, commit) for downloads |
 | `--repo OWNER/REPO` | `stbmrg/noctra-ui` | download source repository (forks) |
 | `--binary PATH` | — | install a local binary, skip download |
@@ -220,10 +220,12 @@ when signing in. **Start / Stop / Restart / Reload** remain available in Diagnos
 | Port | Purpose |
 |---|---|
 | `2096/tcp` | panel (restrict by IP/VPN or put behind HTTPS) |
-| `42242/tcp` | mieru TCP (default, editable) |
-| `20200-20210/udp` | mieru UDP range (default, editable) |
+| mieru TCP port | picked by the installer from free ports at random (for example `42242/tcp`); set it with `--tcp-port` |
+| mieru UDP range | picked at random (for example `20200-20210/udp`); `--udp-range none` disables UDP |
 
-UFW:
+Random ports are the default on purpose: fixed `42242/tcp` and `20200-20210/udp` are a well-known mieru fingerprint. The installer prints the exact ports at the end.
+
+UFW (use the ports printed by the installer; the example below uses `42242/tcp` and `20200-20210/udp`):
 
 ```bash
 ufw allow 2096/tcp
@@ -235,7 +237,7 @@ ufw reload
 In cloud providers also open the same ports in the security group. The panel never changes the
 firewall automatically.
 
-Verify listeners:
+Verify listeners (for the example above):
 
 ```bash
 ss -tlnp | grep -E '2096|42242'

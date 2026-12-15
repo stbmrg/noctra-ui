@@ -175,7 +175,7 @@ func TestExitPageRendersInDemo(t *testing.T) {
 		t.Fatalf("status = %d", rec.Code)
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, "Выходной IP") || !strings.Contains(body, "Cloudflare WARP") {
+	if !strings.Contains(body, "<title>WARP") || !strings.Contains(body, "Cloudflare WARP") {
 		t.Fatalf("exit page content is missing, body starts with: %.500s", body)
 	}
 }

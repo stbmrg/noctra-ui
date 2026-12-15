@@ -5,15 +5,15 @@ set -euo pipefail
 
 REPO="${NOCTRA_REPO:-stbmrg/noctra-ui}"
 REF="${NOCTRA_REF:-refs/heads/main}"
-PANEL_VERSION="${NOCTRA_VERSION:-1.1.0}"
+PANEL_VERSION="${NOCTRA_VERSION:-1.2.0}"
 LOCAL_ADDR="${NOCTRA_LOCAL_ADDR:-}"
 BIN_NAME="noctra-ui"
 PREFIX="/usr/local/bin"
 ETC_DIR="/etc/noctra-ui"
 SERVICE="/etc/systemd/system/noctra-ui.service"
 PORT="${NOCTRA_PORT:-2096}"
-MIERU_TCP_PORT="${NOCTRA_TCP_PORT:-42242}"
-MIERU_UDP_RANGE="${NOCTRA_UDP_RANGE:-20200-20210}"
+MIERU_TCP_PORT="${NOCTRA_TCP_PORT:-}"
+MIERU_UDP_RANGE="${NOCTRA_UDP_RANGE:-}"
 TCP_PORT_SET="no"
 UDP_RANGE_SET="no"
 LISTEN="0.0.0.0"
@@ -47,8 +47,8 @@ Usage:
 
 Options:
   --port N            panel port (default 2096; interactive prompt on a TTY)
-  --tcp-port N        mieru TCP port (default 42242; interactive prompt on a TTY)
-  --udp-range A-B     mieru UDP port range (default 20200-20210; "none" disables UDP)
+  --tcp-port N        mieru TCP port (default: random free port; interactive prompt on a TTY)
+  --udp-range A-B     mieru UDP port range (default: random free range; "none" disables UDP)
   --listen ADDR       listen address (default 0.0.0.0)
   --local-addr ADDR   optional localhost-only metrics/health address (e.g. 127.0.0.1:2088)
   --domain DOMAIN     domain for the panel certificate / Let's Encrypt
@@ -148,6 +148,63 @@ while [[ $# -gt 0 ]]; do
 done
 
 choose_language
+
+# Default mieru ports are random free ports: fixed defaults (42242/20200-20210)
+# are a well-known fingerprint. Explicit flags or env still take precedence.
+port_in_use() {
+  local p="$1" proto="${2:-tcp}" out
+  command -v ss >/dev/null 2>&1 || return 1
+  if [[ "$proto" == "udp" ]]; then
+    out="$(ss -H -lun 2>/dev/null || true)"
+  else
+    out="$(ss -H -ltn 2>/dev/null || true)"
+  fi
+  printf '%s\n' "$out" | grep -Eq "[:.]${p}([[:space:]]|$)"
+}
+
+rand_between() {
+  local lo="$1" hi="$2" span=$(( $2 - $1 + 1 )) r=""
+  if [[ -r /dev/urandom ]]; then
+    r="$(od -An -N4 -tu4 /dev/urandom 2>/dev/null | tr -d '[:space:]')"
+  fi
+  if [[ ! "${r:-}" =~ ^[0-9]+$ ]]; then
+    r="$(( (RANDOM << 15) | RANDOM ))"
+  fi
+  echo $(( lo + (r % span) ))
+}
+
+random_free_tcp_port() {
+  local tries=0 p
+  while (( tries < 200 )); do
+    p="$(rand_between 20000 60000)"
+    if (( p == PORT )); then tries=$((tries + 1)); continue; fi
+    if ! port_in_use "$p" tcp; then echo "$p"; return 0; fi
+    tries=$((tries + 1))
+  done
+  echo 42242
+}
+
+random_free_udp_range() {
+  local tries=0 lo hi
+  while (( tries < 200 )); do
+    lo="$(rand_between 20000 55000)"
+    hi=$(( lo + 10 ))
+    if (( PORT >= lo && PORT <= hi )); then tries=$((tries + 1)); continue; fi
+    if [[ -n "${MIERU_TCP_PORT:-}" ]] && (( MIERU_TCP_PORT >= lo && MIERU_TCP_PORT <= hi )); then
+      tries=$((tries + 1)); continue
+    fi
+    if ! port_in_use "$lo" udp && ! port_in_use "$hi" udp; then echo "${lo}-${hi}"; return 0; fi
+    tries=$((tries + 1))
+  done
+  echo "20200-20210"
+}
+
+if [[ -z "$MIERU_TCP_PORT" ]]; then
+  MIERU_TCP_PORT="$(random_free_tcp_port)"
+fi
+if [[ -z "$MIERU_UDP_RANGE" ]]; then
+  MIERU_UDP_RANGE="$(random_free_udp_range)"
+fi
 
 if [[ "${EUID}" -ne 0 && "$DRY_RUN" != "yes" ]]; then
   die "run as root:
