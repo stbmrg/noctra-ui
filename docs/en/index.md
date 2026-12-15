@@ -111,7 +111,7 @@ go test ./...
 | [Installation](installation.md) | one-command install, flags, TLS, firewall, update |
 | [Uninstall](uninstall.md) | one-command removal, data and mita cleanup, verification |
 | [Server and users](configuration.md) | transports, ports, MTU, DNS, traffic pattern, SOCKS5 connections, users, quotas |
-| [Internet exit](exit.md) | direct mode and Cloudflare WARP: which address websites see, exit IP checks |
+| [Exit IP](exit.md) | direct mode and Cloudflare WARP: which address websites see, exit IP checks |
 | [Server cascade](cascades.md) | entry A → exit B through a local mieru connector, routes, rule priority, Via cascade action and FAQ |
 | [Managed nodes](nodes.md) | `noctra-node` agent, HTTPS + pinning, per-node passwords, user sync, revoke and diagnostics |
 | [Bulk operations](users-bulk.md) | tags, CSV/JSON import/export, bulk changes |

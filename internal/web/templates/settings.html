@@ -62,12 +62,12 @@
     <div class="card-head"><h2>{{.T "settings.account"}}</h2></div>
     <div class="card-body stack">
       <label class="field"><span>{{.T "settings.username"}}</span><input class="input" value="{{.Admin.Username}}" readonly></label>
-      <form class="stack" method="post" action="/settings/password">
+      <form class="stack" method="post" action="/settings/password" data-dirty-form>
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         <label class="field"><span>{{.T "settings.current_password"}}</span><input class="input" type="password" name="current_password" required autocomplete="current-password"></label>
         <label class="field"><span>{{.T "settings.new_password"}}</span><input class="input" type="password" name="new_password" required minlength="10" autocomplete="new-password"></label>
         <label class="field"><span>{{.T "settings.confirm_password"}}</span><input class="input" type="password" name="confirm_password" required minlength="10" autocomplete="new-password"></label>
-        <button class="btn btn-primary" type="submit">{{.T "settings.change_password"}}</button>
+        <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "settings.change_password"}}</button>
       </form>
     </div>
   </section>
@@ -179,7 +179,7 @@
       {{else}}<span class="badge badge-err">{{.T "diag.cert_untrusted"}}</span>{{end}}
     {{else}}<span class="badge badge-muted">{{.T "settings.tls_disabled"}}</span>{{end}}
   </div>
-  <form class="card-body stack" method="post" action="/settings/tls">
+  <form class="card-body stack" method="post" action="/settings/tls" data-dirty-form>
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     {{if not .Data.TLSCurrentlyHTTPS}}<div class="banner banner-warn">{{template "i-alert"}} {{.T "settings.tls_http_warning"}}</div>{{end}}
     <p class="hint">{{.T "settings.tls_help"}}</p>
@@ -209,7 +209,7 @@
     <div class="howto"><b>Caddy</b><span>{{.T "settings.tls_where_caddy"}}</span></div>
     <p class="hint mono">sudo nginx -T | grep -E 'ssl_certificate(_key)? '</p>
     <p class="hint">{{.T "settings.tls_hostname_hint"}}</p>
-    <div class="actions"><button class="btn btn-primary" type="submit">{{.T "settings.tls_save"}}</button></div>
+    <div class="actions"><button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "settings.tls_save"}}</button></div>
     <p class="hint">{{.T "settings.tls_restart_hint"}}</p>
   </form>
 </section>
@@ -223,10 +223,10 @@
     {{end}}
     {{if .Data.TOTPEnabled}}
     <p class="hint">{{.T "settings.totp_enabled_help"}}</p>
-    <form method="post" action="/settings/2fa/policy" class="stack">
+    <form method="post" action="/settings/2fa/policy" class="stack" data-dirty-form>
       <input type="hidden" name="csrf" value="{{.CSRF}}">
       <label class="switch-row"><input type="checkbox" name="require_2fa" {{if .Data.Require2FA}}checked{{end}}><span><b>{{.T "settings.totp_require"}}</b><small>{{.T "settings.totp_require_help"}}</small></span></label>
-      <div><button class="btn btn-ghost btn-sm" type="submit">{{.T "common.save"}}</button></div>
+      <div><button class="btn btn-muted btn-sm" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button></div>
     </form>
     {{else if .Data.TOTPPending}}
     <div class="grid grid-2 compact">
@@ -253,7 +253,7 @@
   <div class="settings-panel" data-settings-panel="notifications" id="settings-panel-notifications" role="tabpanel" aria-labelledby="settings-tab-notifications" tabindex="0">
 <section class="card">
   <div class="card-head"><h2>{{.T "settings.monitoring"}}</h2></div>
-  <form class="card-body stack" method="post" action="/settings/monitoring">
+  <form class="card-body stack" method="post" action="/settings/monitoring" data-dirty-form>
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <p class="hint">{{.T "settings.monitoring_help"}}</p>
     <label class="switch-row"><input type="checkbox" name="monitoring_enabled" {{if .Data.MonitoringEnabled}}checked{{end}}><span><b>{{.T "settings.monitoring_enabled"}}</b><small>{{.T "settings.monitoring_enabled_help"}}</small></span></label>
@@ -264,7 +264,7 @@
     <p class="hint mono">/metrics · /api/monitoring · Authorization: Bearer &lt;token&gt;</p>
     {{end}}
     <div class="actions">
-      <button class="btn btn-primary" type="submit">{{.T "common.save"}}</button>
+      <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button>
       {{if .Data.MonitoringToken}}<button class="btn btn-ghost" type="submit" formaction="/settings/monitoring/token" data-confirm="{{.T "settings.monitoring_rotate_confirm"}}">{{.T "settings.monitoring_rotate"}}</button>{{end}}
     </div>
   </form>
@@ -272,7 +272,7 @@
 
 <section class="card">
   <div class="card-head"><h2>{{.T "settings.telegram"}}</h2>{{if .Data.TelegramEnabled}}<span class="badge badge-ok">{{.T "common.enabled"}}</span>{{else}}<span class="badge badge-muted">{{.T "common.disabled"}}</span>{{end}}</div>
-  <form class="card-body stack" method="post" action="/settings/telegram">
+  <form class="card-body stack" method="post" action="/settings/telegram" data-dirty-form>
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <p class="hint">{{.T "settings.telegram_help"}}</p>
     <label class="switch-row"><input type="checkbox" name="telegram_enabled" {{if .Data.TelegramEnabled}}checked{{end}}><span><b>{{.T "settings.telegram_enabled"}}</b><small>{{.T "settings.telegram_enabled_help"}}</small></span></label>
@@ -315,7 +315,7 @@
     <label class="check"><input type="checkbox" name="telegram_clear_token"> <span>{{.T "settings.telegram_clear"}}</span></label>
     <p class="hint">{{.T "settings.telegram_security"}}</p>
     <div class="actions">
-      <button class="btn btn-primary" type="submit">{{.T "common.save"}}</button>
+      <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button>
     </div>
   </form>
   <form class="card-body" method="post" action="/settings/telegram/test">
@@ -329,7 +329,7 @@
   <div class="settings-panel" data-settings-panel="protection" id="settings-panel-protection" role="tabpanel" aria-labelledby="settings-tab-protection" tabindex="0">
 <section class="card">
   <div class="card-head"><h2>{{.T "settings.subguard"}}</h2>{{if .Data.SubguardEnabled}}<span class="badge badge-ok">{{.T "common.enabled"}}</span>{{else}}<span class="badge badge-muted">{{.T "common.disabled"}}</span>{{end}}</div>
-  <form class="card-body stack" method="post" action="/settings/subguard">
+  <form class="card-body stack" method="post" action="/settings/subguard" data-dirty-form>
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <p class="hint">{{.T "settings.subguard_help"}}</p>
     <label class="switch-row"><input type="checkbox" name="subguard_enabled" {{if .Data.SubguardEnabled}}checked{{end}}><span><b>{{.T "settings.subguard_enabled"}}</b><small>{{.T "settings.subguard_enabled_help"}}</small></span></label>
@@ -356,13 +356,13 @@
       <small class="hint">{{.T "settings.subguard_whitelist_help"}}</small>
     </label>
     <p class="hint">{{.T "settings.subguard_privacy"}}</p>
-    <div class="actions"><button class="btn btn-primary" type="submit">{{.T "common.save"}}</button></div>
+    <div class="actions"><button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button></div>
   </form>
 </section>
 
 <section class="card">
   <div class="card-head"><h2>{{.T "settings.globalguard"}}</h2>{{if .Data.GlobalguardEnabled}}<span class="badge badge-ok">{{.T "common.enabled"}}</span>{{else}}<span class="badge badge-muted">{{.T "common.disabled"}}</span>{{end}}</div>
-  <form class="card-body stack" method="post" action="/settings/globalguard">
+  <form class="card-body stack" method="post" action="/settings/globalguard" data-dirty-form>
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <p class="hint">{{.T "settings.globalguard_help"}}</p>
     <label class="switch-row"><input type="checkbox" name="globalguard_enabled" {{if .Data.GlobalguardEnabled}}checked{{end}}><span><b>{{.T "settings.globalguard_enabled"}}</b><small>{{.T "settings.globalguard_enabled_help"}}</small></span></label>
@@ -390,13 +390,13 @@
       {{.T "settings.globalguard_count"}}: {{.Data.GlobalguardCount}} · {{if .Data.GlobalguardAvailable}}{{.T "settings.globalguard_nft_ok"}}{{else}}{{.T "settings.globalguard_nft_missing"}}{{end}}{{if .Data.GlobalguardApplied}} · {{.T "settings.globalguard_applied"}}{{end}}
       {{if .Data.GlobalguardError}}<br><span class="text-danger">{{.Data.GlobalguardError}}</span>{{end}}
     </div>
-    <div class="actions"><button class="btn btn-primary" type="submit">{{.T "common.save"}}</button></div>
+    <div class="actions"><button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button></div>
   </form>
 </section>
 
 <section class="card">
   <div class="card-head"><h2>{{.T "settings.shield"}}</h2>{{if .Data.ShieldEnabled}}<span class="badge badge-ok">{{.T "common.enabled"}}</span>{{else}}<span class="badge badge-muted">{{.T "common.disabled"}}</span>{{end}}</div>
-  <form class="card-body stack" method="post" action="/settings/shield">
+  <form class="card-body stack" method="post" action="/settings/shield" data-dirty-form>
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <p class="hint">{{.T "settings.shield_help"}}</p>
     <label class="switch-row"><input type="checkbox" name="shield_enabled" {{if .Data.ShieldEnabled}}checked{{end}}><span><b>{{.T "settings.shield_enabled"}}</b><small>{{.T "settings.shield_enabled_help"}}</small></span></label>
@@ -429,7 +429,7 @@
       {{.T "settings.shield_scanners"}}: {{.Data.ShieldScanners}} · {{.T "settings.shield_banned"}}: {{.Data.ShieldBanned}}
       {{if .Data.ShieldError}}<br><span class="text-danger">{{.Data.ShieldError}}</span>{{end}}
     </div>
-    <div class="actions"><button class="btn btn-primary" type="submit">{{.T "common.save"}}</button></div>
+    <div class="actions"><button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button></div>
   </form>
   <form class="card-body" method="post" action="/settings/shield/regenerate">
     <input type="hidden" name="csrf" value="{{.CSRF}}">

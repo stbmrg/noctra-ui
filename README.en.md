@@ -44,7 +44,7 @@ TCP/UDP transports, subscriptions and Hiddify/Clash-compatible configurations.
 - **Client routing**: Russia-direct mode for Clash/mihomo, Russian rule sets, an MIT-only
   rules mirror and custom direct/proxy/block lists.
 - **Traffic**: 1/7/30-day usage from `mita get users`, quota status, 30-day trend chart.
-- **Internet exit**: direct mode or Cloudflare WARP — mita traffic exits through Cloudflare so websites do not see the server IP; actual exit IP checks.
+- **Exit IP**: direct mode or Cloudflare WARP — mita traffic exits through Cloudflare so websites do not see the server IP; actual exit IP checks.
 - **Client configs**: Hiddify/sing-box JSON, mihomo/Clash Meta YAML, official `mieru://` (protobuf),
   `mierus://` (simple), `client.json`, QR codes and per-user subscriptions.
 - **Server settings**: ports and ranges, listen address, MTU, DNS policy and static hosts,

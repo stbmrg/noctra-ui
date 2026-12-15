@@ -1,8 +1,8 @@
-# Internet exit
+# Exit IP
 
 [Русский](../ru/exit.md) · **English**
 
-The **Exit** section selects which IP address websites see when user traffic goes through `mita`.
+The **Exit IP** section selects which IP address websites see when user traffic goes through `mita`.
 
 | Mode | Websites see | When to use |
 |---|---|---|

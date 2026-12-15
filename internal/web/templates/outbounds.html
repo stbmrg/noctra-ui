@@ -80,7 +80,7 @@
     <div class="empty-inline muted">{{.T "cascade.empty"}}</div>
     {{end}}
 
-    <form method="post" action="/outbounds/cascade" class="stack">
+    <form method="post" action="/outbounds/cascade" class="stack" data-dirty-form>
       <input type="hidden" name="csrf" value="{{.CSRF}}">
       <input type="hidden" name="id" value="{{if $e}}{{$e.ID}}{{end}}">
       <div class="grid grid-3 compact">
@@ -109,7 +109,7 @@
       </div>
       <p class="hint">{{.T "cascade.route_fields_help"}}</p>
       <p class="hint">{{.T "cascade.managed_help"}}</p>
-      <div><button class="btn btn-primary" type="submit">{{.T "common.save"}}</button></div>
+      <div><button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button></div>
     </form>
   </div>
 </section>
@@ -206,7 +206,7 @@
     <p class="hint">{{.T "outbounds.endpoints_help"}} <a class="link" href="/nodes">{{.T "outbounds.endpoints_nodes_link"}}</a>.</p>
     <div class="banner banner-warn">{{template "i-alert"}} {{.T "outbounds.endpoints_warning"}}</div>
     <div class="banner banner-warn">{{template "i-alert"}} {{.T "outbounds.endpoints_scope"}}</div>
-    <form id="endpoints-form" method="post" action="/outbounds/endpoints" class="stack" data-max-endpoints="{{$d.EndpointLimit}}" data-empty="{{.T "outbounds.endpoints_empty"}}" data-limit="{{.T "outbounds.endpoint_limit_hint"}}">
+    <form id="endpoints-form" method="post" action="/outbounds/endpoints" class="stack" data-dirty-form data-max-endpoints="{{$d.EndpointLimit}}" data-empty="{{.T "outbounds.endpoints_empty"}}" data-limit="{{.T "outbounds.endpoint_limit_hint"}}">
       <input type="hidden" name="csrf" value="{{.CSRF}}">
       <div id="endpoint-list" class="stack">
         {{range $d.Endpoints}}
@@ -237,7 +237,7 @@
       </div>
       <div class="form-dock">
         <span class="form-dock-state hint">{{.T "outbounds.endpoints_hint"}}</span>
-        <button class="btn btn-primary" type="submit">{{.T "common.save"}}</button>
+        <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button>
       </div>
     </form>
   </div>

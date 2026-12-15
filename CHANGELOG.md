@@ -4,7 +4,7 @@
 
 ### Русский
 
-- **Новый раздел «Выход».** Режим определяет, какой IP-адрес видят сайты для трафика mita:
+- **Новый раздел «Выходной IP».** Режим определяет, какой IP-адрес видят сайты для трафика mita:
   - **Напрямую** — IP сервера, как раньше;
   - **Cloudflare WARP** — панель регистрирует устройство WARP через API Cloudflare, создаёт
     WireGuard-интерфейс `noctra-warp` через systemd-networkd и направляет в таблицу 51820 только
@@ -12,6 +12,9 @@
     службы остаются на прямом маршруте сервера.
 - **Проверка exit IP.** Страница показывает IP, который видят сайты (запрос к `cdn-cgi/trace`
   от имени `mita`), прямой IP сервера и статус `warp=on/off`.
+- **Кнопки сохранения по всей панели.** «Сохранить»/«Применить» в формах настроек (сервер,
+  выходной IP, настройки, бэкапы, ноды, подключения, обновления) подсвечиваются только при
+  наличии несохранённых изменений; без изменений кнопка приглушена и неактивна.
 - **Безопасное переключение.** Перед включением панель проверяет `warp=on`; при неудаче конфиги
   удаляются, правила откатываются, режим остаётся прямым. При выключении удаляются файлы
   `90-noctra-warp.*`, правило и таблица. Файлы создаются с правами `root:systemd-network 0640`,
@@ -22,7 +25,7 @@
 
 ### English
 
-- **New Exit section.** The mode selects which IP address websites see for mita traffic:
+- **New Exit IP section.** The mode selects which IP address websites see for mita traffic:
   - **Direct** — the server IP, as before;
   - **Cloudflare WARP** — the panel registers a WARP device via the Cloudflare API, creates the
     `noctra-warp` WireGuard interface through systemd-networkd and routes only the `mita` user's
@@ -30,6 +33,9 @@
     stay on the server's direct route.
 - **Exit IP check.** The page shows the IP websites see (`cdn-cgi/trace` as `mita`), the direct
   server IP and the `warp=on/off` status.
+- **Save buttons across the panel.** “Save”/“Apply” buttons in settings forms (server, exit IP,
+  settings, backups, nodes, connections, updates) are highlighted only when there are unsaved
+  changes; otherwise the button stays muted and disabled.
 - **Safe switching.** Before enabling, the panel verifies `warp=on`; on failure configs are removed
   and changes rolled back, keeping direct mode. Disabling removes the `90-noctra-warp.*` files,
   the rule and the table. Files are created as `root:systemd-network 0640` so the private key is

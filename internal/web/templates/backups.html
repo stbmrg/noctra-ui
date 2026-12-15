@@ -20,19 +20,19 @@
 
   <section class="card">
     <div class="card-head"><h2>{{.T "backups.password"}}</h2></div>
-    <form class="card-body stack" method="post" action="/backups/password">
+    <form class="card-body stack" method="post" action="/backups/password" data-dirty-form>
       <input type="hidden" name="csrf" value="{{.CSRF}}">
       <p class="hint">{{.T "backups.password_hint"}}</p>
       <label class="field"><span>{{.T "backups.password_new"}}</span><input class="input" type="password" name="backup_password" minlength="8" required autocomplete="new-password"></label>
       <label class="field"><span>{{.T "backups.password_confirm"}}</span><input class="input" type="password" name="backup_password_confirm" minlength="8" required autocomplete="new-password"></label>
-      <button class="btn btn-muted" type="submit">{{.T "backups.password_save"}}</button>
+      <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "backups.password_save"}}</button>
     </form>
   </section>
 </div>
 
 <section class="card">
   <div class="card-head"><h2>{{.T "backups.schedule"}}</h2></div>
-  <form class="card-body stack" method="post" action="/backups/settings">
+  <form class="card-body stack" method="post" action="/backups/settings" data-dirty-form>
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <div class="grid grid-2 compact">
       <label class="field"><span>{{.T "backups.schedule_mode"}}</span>
@@ -50,7 +50,7 @@
     </div>
     <p class="hint">{{.T "backups.schedule_hint"}}</p>
     {{if .Data.LastRun}}<p class="hint">{{.T "backups.last_run"}}: {{shortTime .Data.LastRun}}{{if .Data.LastStatus}} · {{.Data.LastStatus}}{{end}}</p>{{end}}
-    <button class="btn btn-primary" type="submit">{{.T "common.save"}}</button>
+    <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button>
   </form>
 </section>
 <section class="card">

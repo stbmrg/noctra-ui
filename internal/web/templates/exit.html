@@ -10,14 +10,17 @@
     <div class="card-head"><h2>{{.T "exit.mode"}}</h2>
       <span class="badge {{if .Data.ModeWarp}}badge-ok{{else}}badge-muted{{end}}">{{if .Data.ModeWarp}}{{.T "exit.mode_warp"}}{{else}}{{.T "exit.mode_direct"}}{{end}}</span>
     </div>
-    <form class="card-body stack" method="post" action="/exit">
+    <form class="card-body stack" method="post" action="/exit"{{if not .Demo}} data-dirty-form{{end}}>
       <input type="hidden" name="csrf" value="{{.CSRF}}">
       <label class="check"><input type="radio" name="mode" value="direct" {{if not .Data.ModeWarp}}checked{{end}}> <b>{{.T "exit.mode_direct"}}</b></label>
       <p class="hint">{{.T "exit.mode_direct_desc"}}</p>
       <label class="check"><input type="radio" name="mode" value="warp" {{if .Data.ModeWarp}}checked{{end}}> <b>{{.T "exit.mode_warp"}}</b></label>
       <p class="hint">{{.T "exit.mode_warp_desc"}}</p>
       {{if and (not .Data.Supported) (not .Demo)}}<div class="banner banner-warn">{{template "i-alert"}} {{.T "exit.unsupported"}}: {{.Data.SupportReason}}</div>{{end}}
-      <button class="btn btn-primary" type="submit" {{if .Demo}}disabled{{end}}>{{.T "exit.apply"}}</button>
+      <div class="actions">
+        <span class="form-dock-state" data-dirty-state data-clean="{{.T "common.no_changes"}}" data-dirty="{{.T "common.unsaved"}}">{{.T "common.no_changes"}}</span>
+        <button class="btn btn-muted" type="submit" {{if .Demo}}disabled{{else}}data-dirty-submit disabled{{end}}>{{.T "exit.apply"}}</button>
+      </div>
     </form>
   </section>
 

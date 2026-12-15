@@ -268,6 +268,7 @@
         const row = makeRow(add.dataset.addTransportPort, "");
         listFor(add.dataset.addTransportPort).insertBefore(row, add);
         row.querySelector("input.input").focus();
+        row.dispatchEvent(new Event("input", { bubbles: true }));
         return;
       }
       const rm = e.target.closest("[data-remove-port]");
@@ -278,6 +279,7 @@
           return;
         }
         row.remove();
+        transportsRoot.dispatchEvent(new Event("input", { bubbles: true }));
       }
     });
 
@@ -417,7 +419,7 @@
     const button = $("[data-dirty-submit]", form);
     const state = $("[data-dirty-state]", form);
     if (!button) return;
-    const initial = formSnapshot(form);
+    let initial = formSnapshot(form);
     const sync = () => {
       const dirty = formSnapshot(form) !== initial;
       button.disabled = !dirty;
@@ -429,6 +431,12 @@
     form.addEventListener("change", sync);
     form.addEventListener("reset", () => setTimeout(sync, 0));
     sync();
+    // Page scripts may disable fields or normalize hidden inputs while they
+    // initialize; re-capture the baseline once that synchronous setup is done.
+    setTimeout(() => {
+      initial = formSnapshot(form);
+      sync();
+    }, 0);
   });
 
   // localized date picker (native date inputs follow the OS locale, not the panel)
@@ -1216,6 +1224,7 @@
         const last = rows[rows.length - 1];
         const input = last && last.querySelector('input[name="endpoint_name"]');
         if (input) input.focus();
+        endpointsForm.dispatchEvent(new Event("input", { bubbles: true }));
       });
     }
     endpointsForm.addEventListener("click", (event) => {
@@ -1224,6 +1233,7 @@
       const row = button.closest("[data-endpoint-row]");
       if (row) row.remove();
       ensureEmpty();
+      endpointsForm.dispatchEvent(new Event("input", { bubbles: true }));
     });
   }
 

@@ -67,7 +67,7 @@
 </div>
 <section class="card">
   <div class="card-head"><h2>{{.T "updates.auto_title"}}</h2><span class="badge badge-muted">{{.T "updates.auto_badge"}}</span></div>
-  <form class="card-body stack" method="post" action="/settings/updates">
+  <form class="card-body stack" method="post" action="/settings/updates" data-dirty-form>
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <input type="hidden" name="next" value="/updates">
     <div class="grid grid-2 compact">
@@ -100,7 +100,7 @@
     {{if .Data.AutoCascadeSkippedAt}}<p class="hint">{{.T "updates.auto_cascade_skipped_at"}}: {{shortTime .Data.AutoCascadeSkippedAt}}</p>{{end}}
     {{if .Data.AutoLastPanel}}<p class="hint">{{.T "settings.auto_last_panel"}}: {{shortTime .Data.AutoLastPanel}}</p>{{end}}
     {{if .Data.AutoLastMita}}<p class="hint">{{.T "settings.auto_last_mita"}}: {{shortTime .Data.AutoLastMita}}</p>{{end}}
-    <div><button class="btn btn-primary" type="submit">{{.T "common.save"}}</button></div>
+    <div><button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button></div>
   </form>
 </section>
 <dialog class="modal update-modal" id="panel-update-dialog">

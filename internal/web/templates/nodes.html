@@ -161,7 +161,7 @@
   </div>
   <div class="card-body stack">
     <p class="hint">{{.T "nodes.intro"}}</p>
-    <form method="post" action="/nodes" class="stack">
+    <form method="post" action="/nodes" class="stack" data-dirty-form>
       <input type="hidden" name="csrf" value="{{.CSRF}}">
       <input type="hidden" name="id" value="{{if $d.Edit}}{{$d.Edit.ID}}{{end}}">
       <div class="grid grid-2 compact">
@@ -252,7 +252,7 @@
       </details>
       <label class="check"><input type="checkbox" name="enabled" {{if or (not $d.Edit) $d.Edit.Enabled}}checked{{end}}> <span>{{.T "nodes.enabled"}}</span></label>
       <div class="actions">
-        <button class="btn btn-primary" type="submit">{{.T "common.save"}}</button>
+        <button class="btn btn-muted" type="submit" data-dirty-submit disabled>{{.T "common.save"}}</button>
         {{if $d.Edit}}<a class="btn btn-ghost" href="/nodes">{{.T "common.cancel"}}</a>{{end}}
       </div>
     </form>
