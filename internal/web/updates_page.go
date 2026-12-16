@@ -130,7 +130,7 @@ func (s *Server) handleUpdatesPage(w http.ResponseWriter, r *http.Request) {
 			CascadeNames:         cascadeNames(activeCascades),
 			CascadeCount:         len(activeCascades),
 			AutoCascadeSkippedAt: s.setting("auto_update_cascade_skipped_at", ""),
-			JobID:                r.URL.Query().Get("job"),
+			JobID:                s.visibleJobID(r.URL.Query().Get("job")),
 		},
 	})
 }

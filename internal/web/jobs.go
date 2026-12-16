@@ -2,6 +2,7 @@ package web
 
 import (
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -84,4 +85,20 @@ func (jm *jobManager) get(id string) *Job {
 	cp := *j
 	cp.Log = append([]string(nil), j.Log...)
 	return &cp
+}
+
+// visibleJobID returns the job id only when the job exists and has not
+// finished successfully. A finished ("done") job makes the browser reload the
+// page; rendering it again from the ?job= query parameter would reload it
+// again and again, making the page blink.
+func (s *Server) visibleJobID(id string) string {
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return ""
+	}
+	job := s.jobs.get(id)
+	if job == nil || job.Status == "done" {
+		return ""
+	}
+	return id
 }

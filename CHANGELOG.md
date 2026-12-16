@@ -9,6 +9,7 @@
 - **`noctra-ui show <user>`.** Форматы `link` (`mierus://`), `hiddify`, `links`, `json` (`client.json`), `mihomo`/`clash`, `singbox`; `--copy`/`--osc52` копирует результат в буфер обмена терминала через OSC52; `--host` переопределяет адрес.
 - **CLI-команды пользователей:** `noctra-ui user list|add|del|passwd|quota|show`. Пароли шифруются тем же ключом, изменения пишутся в аудит и применяются к mita (перезапуск или reload, как в панели). `--dry-run` у всех изменяющих команд; неблокирующая single-instance блокировка `/etc/noctra-ui/operation.lock` (её же берёт интерактивное меню).
 - **Откат mita при неудачном обновлении.** После установки пакета панель ждёт запуска службы, проверяет версию и ответ `mita status`; при ошибке автоматически возвращает предыдущую версию и проверяет её.
+- **Исправлено моргание панели после обновления mieru.** Страница «Обновления» больше не перезагружается бесконечно после завершения задания: готовое задание (`done`) не рендерится повторно по `?job=`, а браузер после завершения переходит на URL без `job`.
 - **Случайные свободные порты mieru в установщике.** По умолчанию `install.sh` выбирает случайные свободный TCP-порт и UDP-диапазон (фиксированные `42242/tcp` и `20200-20210/udp` были известным отпечатком); `--tcp-port`, `--udp-range` и переменные `NOCTRA_TCP_PORT`, `NOCTRA_UDP_RANGE` по-прежнему работают.
 - Документация: `docs/ru/cli.md`, `docs/en/cli.md`; обновлены установка, обновления и конфигурация.
 
@@ -19,6 +20,7 @@
 - **`noctra-ui show <user>`.** Formats `link` (`mierus://`), `hiddify`, `links`, `json` (`client.json`), `mihomo`/`clash`, `singbox`; `--copy`/`--osc52` copies the output to the terminal clipboard via OSC52; `--host` overrides the address.
 - **User CLI commands:** `noctra-ui user list|add|del|passwd|quota|show`. Passwords are encrypted with the same key, changes are audited and applied to mita (restart or reload as in the panel). `--dry-run` on every mutating command; a non-blocking single-instance lock at `/etc/noctra-ui/operation.lock` (the interactive menu uses it too).
 - **mita rollback on failed updates.** After installing the package the panel waits for the service, checks the version and the `mita status` reply; on failure it automatically reinstalls and verifies the previous version.
+- **Fixed panel blinking after a mieru update.** The Updates page no longer reloads endlessly after a job finishes: a completed (`done`) job is not rendered again from `?job=`, and the browser navigates to a URL without the job id.
 - **Random free mieru ports in the installer.** By default `install.sh` picks a random free TCP port and UDP range (fixed `42242/tcp` and `20200-20210/udp` were a well-known fingerprint); `--tcp-port`, `--udp-range` and `NOCTRA_TCP_PORT`, `NOCTRA_UDP_RANGE` still work.
 - Docs: `docs/ru/cli.md`, `docs/en/cli.md`; installation, updates and configuration pages updated.
 

@@ -340,7 +340,7 @@ func (s *Server) diagnosticsData(ctx context.Context, lang, jobID string) *diagn
 		Ports:         listeningPorts(ctx),
 		Logs:          journalTail(ctx, 200),
 		Cert:          inspectTLSCert(s.cfg.TLSCert, s.cfg.TLSKey),
-		JobID:         jobID,
+		JobID:         s.visibleJobID(jobID),
 		ServiceStatus: s.serviceStatus(ctx, lang),
 	}
 	if d.NTP == "" {

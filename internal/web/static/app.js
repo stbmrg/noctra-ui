@@ -1710,7 +1710,15 @@
         if (data.status === "running") timer = setTimeout(tick, 1500);
         else if (data.status === "done") {
           toast("Installation finished");
-          if (job.dataset.jobReload) setTimeout(() => window.location.reload(), 900);
+          if (job.dataset.jobReload) {
+            // Drop ?job=<id> before reloading: otherwise the finished job is
+            // rendered again and the page keeps reloading in a loop.
+            setTimeout(() => {
+              const url = new URL(window.location.href);
+              url.searchParams.delete("job");
+              window.location.replace(url.toString());
+            }, 900);
+          }
         }
       } catch (e) {
         timer = setTimeout(tick, 4000);

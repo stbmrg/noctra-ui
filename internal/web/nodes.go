@@ -73,7 +73,7 @@ func (s *Server) handleNodes(w http.ResponseWriter, r *http.Request) {
 	lang := s.lang(r)
 	editID := int64(parseIntDefault(r.URL.Query().Get("edit"), 0))
 	d := s.nodesData(editID)
-	d.JobID = strings.TrimSpace(r.URL.Query().Get("job"))
+	d.JobID = s.visibleJobID(r.URL.Query().Get("job"))
 	s.render(w, r, "nodes", pageData{
 		Title: T(lang, "nodes.title"), Active: "nodes",
 		Data: d,
